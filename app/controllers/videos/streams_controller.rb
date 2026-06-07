@@ -82,9 +82,17 @@ class Videos::StreamsController < ApplicationController
     return head :not_found unless config
 
     result = Hls::StreamManager.instance.request_segment(@video, segment, config)
-    if result == :ok
+    case result
+    when :ok
       send_file Hls::StreamManager.instance.cache.hls_dir(@video.id).join("#{segment}.ts"),
         disposition: "inline", type: "video/MP2T"
+    when Hls::StreamManager::TranscodeFailure
+      Rails.logger.error "HLS: transcode failed for video #{@video.id} segment #{segment}: #{result.message}"
+      render plain: "Transcode failed for video #{@video.id} (segment #{segment}):\n#{result.message}",
+        status: :bad_gateway
+    when :timeout
+      Rails.logger.warn "HLS: timed out waiting for video #{@video.id} segment #{segment} (#{Hls::StreamManager::SEGMENT_WAIT_TIMEOUT}s)"
+      head :gateway_timeout
     else
       head :not_found
     end

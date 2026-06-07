@@ -8,6 +8,10 @@ module Streamable
   #   kind:     :direct — byte-range serve of source/transcode file
   #             :progressive — FFmpeg pipe (fragmented MP4/WebM, seeks via ?start=)
   def available_streams
+    # A remote backend that's down can serve nothing — don't offer streams
+    # the player would only fail to load.
+    return [] unless backend_available?
+
     streams = []
 
     if direct_streamable?
@@ -45,7 +49,7 @@ module Streamable
 
   def stream_file_exists?
     if library
-      backend.file_exists?(path)
+      backend.available? && backend.file_exists?(path)
     else
       File.exist?(transcode_path) || File.exist?(path)
     end

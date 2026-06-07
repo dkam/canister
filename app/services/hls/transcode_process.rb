@@ -82,6 +82,14 @@ module Hls
       Time.now - @stream.last_access
     end
 
+    # Tail of the FFmpeg error log for the current/last transcode, if any.
+    def error_log(lines: 5)
+      return nil unless @stream
+      log = @stream.output_dir.join("ffmpeg.log")
+      return nil unless log.exist?
+      log.read.lines.last(lines).join.strip.presence
+    end
+
     # Called every monitor tick. Renames dotfiles, detects exit, saves durations.
     # Returns true if any segments were renamed (caller should broadcast CV).
     def monitor_tick

@@ -4,6 +4,10 @@ module Hls
   class StreamManager
     include Singleton
 
+    # Returned when FFmpeg dies without producing the requested segment.
+    # message carries the tail of ffmpeg.log so the cause is visible.
+    TranscodeFailure = Struct.new(:message)
+
     SEGMENT_DURATION = 2       # seconds per segment
     SEGMENT_WAIT_TIMEOUT = 15  # max seconds to wait for segment file
     MAX_SEGMENT_GAP = 5        # kill process if request > this many segments ahead
@@ -37,6 +41,13 @@ module Hls
         return :ok
       end
 
+      # Pre-flight: never spawn FFmpeg against a backend we know is down.
+      # Checked outside the mutex (cached, but may probe) so a slow probe
+      # can't block other videos' streams.
+      unless video.backend_available?
+        return TranscodeFailure.new("Library backend unavailable: #{video.library&.path}")
+      end
+
       @mutex.synchronize do
         @cache.touch(video.id)
         tp = @streams[video.id]
@@ -56,16 +67,25 @@ module Hls
           tp.touch(segment_idx)
         end
 
-        # Wait for segment to appear on disk
+        # Wait for the segment to appear on disk, or for FFmpeg to die trying.
         deadline = Time.now + SEGMENT_WAIT_TIMEOUT
-        until segment_path.exist? || @shutting_down
+        loop do
+          break if segment_path.exist? || @shutting_down
+          break unless tp.running? # FFmpeg exited — stop waiting, don't burn the full timeout
           remaining = deadline - Time.now
           break if remaining <= 0
           @cv.wait(@mutex, remaining)
         end
-      end
 
-      segment_path.exist? ? :ok : :not_found
+        if segment_path.exist?
+          :ok
+        elsif tp.running?
+          :timeout # still encoding, just hasn't reached this segment yet
+        else
+          error = tp.error_log
+          error.present? ? TranscodeFailure.new(error) : :not_found
+        end
+      end
     end
 
     def shutdown

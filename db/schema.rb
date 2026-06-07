@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_05_073521) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_07_132458) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -75,6 +75,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_05_073521) do
     t.string "name", null: false
     t.string "password"
     t.string "path", null: false
+    t.string "reachability", default: "unknown", null: false
+    t.datetime "reachability_checked_at"
     t.boolean "read_only", default: false, null: false
     t.datetime "updated_at", null: false
     t.string "username"

@@ -2,6 +2,11 @@ require "test_helper"
 
 class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
   include ActiveJob::TestHelper
+
+  # Non-transactional tests don't roll back; clean up persisted libraries so
+  # path uniqueness doesn't leak between tests.
+  teardown { Library.delete_all }
+
   test "validates name presence" do
     library = Library.new(path: "/videos", kind: "local")
     refute library.valid?
@@ -29,9 +34,10 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
     assert_instance_of Library::WebdavBackend, library.backend
   end
 
-  test "backend raises for unsupported kind" do
+  test "backend returns UnsupportedBackend for unimplemented kind" do
     library = Library.new(name: "Test", path: "/videos", kind: "s3")
-    assert_raises(RuntimeError) { library.backend }
+    assert_instance_of Library::UnsupportedBackend, library.backend
+    refute library.backend_supported?
   end
 
   test "local? returns true for local kind" do
@@ -49,16 +55,15 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
     refute Library.new(kind: "local").remote?
   end
 
-  test "destroying library nullifies video library_id" do
+  test "destroying library destroys its videos" do
     library = Library.create!(name: "Test", path: "/videos", kind: "local")
     video = Video.new(path: "test/video.mp4", library: library)
     video.checksums.build(checksum_type: :opensubtitles, hash_value: "abc123")
     video.save!
 
     library.destroy!
-    video.reload
 
-    assert_nil video.library_id
+    refute Video.exists?(video.id)
   end
 
   test "scan enqueues ScanJob with library id" do

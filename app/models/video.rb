@@ -132,6 +132,12 @@ class Video < ApplicationRecord
     library&.remote? || false
   end
 
+  # Whether this video's storage backend is currently reachable.
+  # Cached at the backend level, so callers can use it freely.
+  def backend_available?
+    library ? backend.available? : true
+  end
+
   def transcode_path
     File.join(Canister::TRANSCODE_DIRECTORY, "#{id}.mp4")
   end

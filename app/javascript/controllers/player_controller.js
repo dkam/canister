@@ -14,7 +14,7 @@ export default class extends Controller {
     markers: { type: Array, default: [] },
   }
 
-  static targets = ["overlay", "playBtn"]
+  static targets = ["overlay", "playBtn", "unavailable"]
 
   connect() {
     const videoEl = this.element.querySelector("video")
@@ -25,9 +25,50 @@ export default class extends Controller {
       return
     }
 
-    this._sourceIndex = 0
+    // Connect-once wiring — independent of whether a player gets built, so it
+    // survives navigating between playable and unavailable videos.
+    this._boundKeydown = this._handleKeydown.bind(this)
+    document.addEventListener("keydown", this._boundKeydown)
+
+    this._boundBeforeVisit = () => { if (this.player) this.player.pause() }
+    document.addEventListener("turbo:before-visit", this._boundBeforeVisit)
+
+    this._boundBeforeCache = () => this._teardown()
+    document.addEventListener("turbo:before-cache", this._boundBeforeCache)
+
+    this._hideMiniPlayer()
+    this._saveInterval = setInterval(() => this._savePosition(), 5000)
+
+    this._connected = true
+    this._render()
+  }
+
+  // Build the player, swap its source, or show the "unavailable" notice
+  // depending on whether the current video has a playable stream. Called on
+  // connect and whenever the streams value changes (Turbo navigation).
+  _render() {
     const first = this.streamsValue[0]
-    if (!first) return
+
+    if (!first) {
+      if (this.player) {
+        this.player.pause()
+        this.player.reset()
+      }
+      this._showUnavailable()
+      return
+    }
+
+    this._hideUnavailable()
+    if (this.player) {
+      this._reloadSource(first)
+    } else {
+      this._buildPlayer(first)
+    }
+  }
+
+  _buildPlayer(first) {
+    const videoEl = this.element.querySelector("video")
+    this._sourceIndex = 0
 
     const shouldAutoplay = !!sessionStorage.getItem("canister-autoplay")
     if (shouldAutoplay) sessionStorage.removeItem("canister-autoplay")
@@ -85,29 +126,31 @@ export default class extends Controller {
     // Add prev/next buttons to control bar
     this._addNavButtons()
 
-    // Keyboard shortcuts
-    this._boundKeydown = this._handleKeydown.bind(this)
-    document.addEventListener("keydown", this._boundKeydown)
-
-    // Stop playback before Turbo navigates away
-    this._boundBeforeVisit = () => { if (this.player) this.player.pause() }
-    document.addEventListener("turbo:before-visit", this._boundBeforeVisit)
-
-    // Dispose player before Turbo caches the page — keeps the snapshot clean
-    this._boundBeforeCache = () => this._teardown()
-    document.addEventListener("turbo:before-cache", this._boundBeforeCache)
-
     // Overlay visibility
     this._setupOverlay()
-
-    this._hideMiniPlayer()
-    this._saveInterval = setInterval(() => this._savePosition(), 5000)
 
     // Markers drawn on the seek bar
     this._addTimelineMarkers()
 
     // Let companion controllers (scrubber, etc.) hook into this player instance
     this._announcePlayer()
+  }
+
+  _showUnavailable() {
+    if (this.posterValue) {
+      if (this.player) {
+        this.player.poster(this.posterValue)
+      } else {
+        const videoEl = this.element.querySelector("video")
+        if (videoEl) videoEl.setAttribute("poster", this.posterValue)
+      }
+    }
+    if (this.hasOverlayTarget) this.overlayTarget.classList.remove("player-overlay--visible")
+    if (this.hasUnavailableTarget) this.unavailableTarget.style.display = "flex"
+  }
+
+  _hideUnavailable() {
+    if (this.hasUnavailableTarget) this.unavailableTarget.style.display = "none"
   }
 
   _announcePlayer() {
@@ -174,6 +217,7 @@ export default class extends Controller {
     document.removeEventListener("keydown", this._boundKeydown)
     document.removeEventListener("turbo:before-visit", this._boundBeforeVisit)
     document.removeEventListener("turbo:before-cache", this._boundBeforeCache)
+    clearInterval(this._saveInterval) // set in connect() even when no player was built
     this._teardown()
   }
 
@@ -203,12 +247,15 @@ export default class extends Controller {
     this.player = null
   }
 
-  // Triggered by Turbo when the data attribute updates (video-to-video navigation)
+  // Triggered by Turbo when the data attribute updates (video-to-video navigation).
+  // The initial fire happens before connect(), so defer to connect()'s own render.
   streamsValueChanged() {
-    if (!this.player || !this.streamsValue.length) return
+    if (!this._connected) return
+    this._render()
+  }
 
+  _reloadSource(first) {
     this._sourceIndex = 0
-    const first = this.streamsValue[0]
 
     this.player.off("seeking")
     this.player.src([{ src: first.url, type: first.mime_type }])
