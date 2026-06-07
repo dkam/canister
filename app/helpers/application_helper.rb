@@ -23,6 +23,24 @@ module ApplicationHelper
     h > 0 ? format("%d:%02d:%02d", h, m, s) : format("%d:%02d", m, s)
   end
 
+  # Marker descriptors for the player timeline overlay.
+  def markers_json(markers)
+    markers.map { |m|
+      {
+        seconds: m.seconds.to_f,
+        end_seconds: m.end_seconds&.to_f,
+        title: m.title,
+        color: marker_color(m.primary_tag&.name.to_s)
+      }
+    }.to_json
+  end
+
+  # Deterministic colour from a tag name, so a tag always renders the same hue.
+  def marker_color(name)
+    hue = Zlib.crc32(name) % 360
+    "hsl(#{hue}, 65%, 55%)"
+  end
+
   def format_filesize(size)
     return "" unless size
     bytes = size.to_i

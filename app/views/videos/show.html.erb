@@ -8,6 +8,7 @@
      data-player-vtt-value="<%= chapter_vtt_video_path(@video) %>"
      data-player-video-id-value="<%= @video.id %>"
      data-player-title-value="<%= j(@video.title.presence || File.basename(@video.path, '.*')) %>"
+     data-player-markers-value="<%= markers_json(@markers) %>"
      <%= "data-player-sprite-vtt-value=\"#{sprite_vtt_video_path(@video)}\"".html_safe if @video.sprite_vtt.attached? %>
      class="bg-black relative">
   <video id="video-player-element"
@@ -28,6 +29,10 @@
     </button>
   </div>
 </div>
+
+<% if @video.sprite_vtt.attached? %>
+  <%= render "scrubber", video: @video %>
+<% end %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
   <div class="lg:flex lg:gap-8">

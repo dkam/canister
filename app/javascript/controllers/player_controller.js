@@ -11,6 +11,7 @@ export default class extends Controller {
     spriteVtt: String,
     videoId: String,
     title: String,
+    markers: { type: Array, default: [] },
   }
 
   static targets = ["overlay", "playBtn"]
@@ -101,6 +102,72 @@ export default class extends Controller {
 
     this._hideMiniPlayer()
     this._saveInterval = setInterval(() => this._savePosition(), 5000)
+
+    // Markers drawn on the seek bar
+    this._addTimelineMarkers()
+
+    // Let companion controllers (scrubber, etc.) hook into this player instance
+    this._announcePlayer()
+  }
+
+  _announcePlayer() {
+    document.dispatchEvent(new CustomEvent("canister:player-ready", {
+      detail: { player: this.player, videoId: this.videoIdValue }
+    }))
+  }
+
+  // --- Timeline markers on the seek bar ---
+
+  _addTimelineMarkers() {
+    if (!this.player) return
+    this.player.ready(() => {
+      const duration = this.player.duration()
+      if (duration && isFinite(duration)) {
+        this._renderMarkers()
+      } else {
+        this.player.one("loadedmetadata", () => this._renderMarkers())
+      }
+    })
+  }
+
+  _renderMarkers() {
+    if (!this.player) return
+    const holder = this.player.el().querySelector(".vjs-progress-holder")
+    if (!holder) return
+
+    const duration = this.player.duration()
+    if (!duration || !isFinite(duration)) return
+
+    holder.querySelectorAll(".vjs-marker").forEach((el) => el.remove())
+    if (!this.markersValue.length) return
+
+    const pct = (t) => Math.max(0, Math.min(1, t / duration)) * 100
+
+    this.markersValue.forEach((m) => {
+      const seek = (e) => {
+        e.stopPropagation()
+        this.player.currentTime(m.seconds)
+      }
+
+      if (m.end_seconds != null && m.end_seconds > m.seconds) {
+        const bar = document.createElement("div")
+        bar.className = "vjs-marker vjs-marker-range"
+        bar.style.left = `${pct(m.seconds)}%`
+        bar.style.width = `${Math.max(0.3, pct(m.end_seconds) - pct(m.seconds))}%`
+        bar.style.backgroundColor = m.color
+        bar.title = m.title
+        bar.addEventListener("click", seek)
+        holder.appendChild(bar)
+      }
+
+      const dot = document.createElement("div")
+      dot.className = "vjs-marker vjs-marker-dot"
+      dot.style.left = `${pct(m.seconds)}%`
+      dot.style.backgroundColor = m.color
+      dot.title = m.title
+      dot.addEventListener("click", seek)
+      holder.appendChild(dot)
+    })
   }
 
   disconnect() {
@@ -162,6 +229,9 @@ export default class extends Controller {
     if (this._vttThumbnails && this.spriteVttValue) {
       this._vttThumbnails.updateSrc(this.spriteVttValue)
     }
+
+    // Re-render markers for the new video once its metadata loads
+    this.player.one("loadedmetadata", () => this._renderMarkers())
   }
 
   // --- Public actions for overlay buttons ---
