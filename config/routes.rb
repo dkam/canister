@@ -2,6 +2,18 @@ Rails.application.routes.draw do
   # Health check endpoint
   get "up" => "rails/health#show", :as => :rails_health_check
 
+  resources :jobs, only: [:index, :show, :destroy] do
+    collection do
+      get :status
+      post :retry
+      post :discard, action: :destroy
+      post "tasks/:name", action: :run_task, as: :run_task
+    end
+    member do
+      post :retry
+    end
+  end
+
   root to: "videos#index"
 
   resources :videos, only: [:index, :show, :update] do

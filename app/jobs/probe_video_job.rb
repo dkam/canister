@@ -2,6 +2,9 @@ require "open3"
 
 class ProbeVideoJob < ApplicationJob
   queue_as :media
+  # Lower number = higher priority. Probe runs ahead of preview/sprite/screenshot
+  # generators so duration/codec are known fast and videos become playable sooner.
+  queue_with_priority(-10)
 
   def perform(video_id)
     Video.find(video_id).probe!

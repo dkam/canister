@@ -8,6 +8,18 @@
     <%= csp_meta_tag %>
     <meta name="turbo-refresh-method" content="morph">
     <meta name="turbo-refresh-scroll" content="preserve">
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("canister-theme") || "system";
+          var dark = t === "dark" ||
+            (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var root = document.documentElement;
+          root.classList.toggle("dark", dark);
+          root.style.colorScheme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <link href="https://cdn.jsdelivr.net/npm/video.js@8.21.0/dist/video-js.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css" rel="stylesheet">
@@ -27,6 +39,52 @@
             <%= link_to "Studios", studios_path, class: nav_link_class("studios") %>
             <%= link_to "Tags", tags_path, class: nav_link_class("tags") %>
             <%= link_to "Libraries", libraries_path, class: nav_link_class("libraries") %>
+            <%= link_to "Jobs", jobs_path, class: nav_link_class("jobs") %>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <%# Queue badge — server-rendered for first paint, polled client-side. %>
+            <% counts = queue_counts %>
+            <% active = counts[:pending] + counts[:running] %>
+            <div data-controller="queue-status"
+                 data-queue-status-url-value="<%= status_jobs_path %>"
+                 class="flex items-center gap-2 text-xs"
+                 <%= "hidden".html_safe if active.zero? && counts[:failed].zero? %>>
+              <span data-queue-status-target="count"
+                    class="px-2 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-medium"
+                    title="Pending + running jobs"
+                    <%= "hidden".html_safe if active.zero? %>>
+                <%= counts[:running].positive? ? "#{active} jobs · #{counts[:running]} running" : "#{active} jobs" %>
+              </span>
+              <%= link_to jobs_path,
+                    data: { queue_status_target: "failed" },
+                    class: "px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-medium hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors",
+                    title: "Failed jobs",
+                    hidden: counts[:failed].zero? do %>
+                <%= "#{counts[:failed]} failed" if counts[:failed].positive? %>
+              <% end %>
+            </div>
+
+          <%# Theme toggle: cycles light → dark → system %>
+          <button type="button"
+                  data-controller="theme"
+                  data-action="theme#toggle"
+                  title="Toggle theme"
+                  aria-label="Toggle theme"
+                  class="p-2 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            <%# Light (sun) %>
+            <svg data-theme-target="light" class="hidden w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+            <%# Dark (moon) %>
+            <svg data-theme-target="dark" class="hidden w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+            <%# System (monitor) %>
+            <svg data-theme-target="system" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
+            </svg>
+          </button>
           </div>
         </div>
       </div>

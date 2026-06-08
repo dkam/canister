@@ -154,6 +154,8 @@ class Library::HttpBackend < Library::Backend
       if href.end_with?("/")
         dirs << target
       else
+        basename = File.basename(target.path)
+        next if basename.start_with?(".") # dotfiles incl. macOS AppleDouble (._*)
         ext = File.extname(target.path).downcase.delete_prefix(".")
         files << relative_to(target, root) if exts.include?(ext)
       end
