@@ -1,6 +1,5 @@
 require "net/http"
 require "uri"
-require "cgi"
 require "set"
 
 # Plain HTTP file server: static index, Apache/nginx autoindex, `rclone serve http`.
@@ -169,7 +168,7 @@ class Library::HttpBackend < Library::Backend
   end
 
   def relative_to(uri, root)
-    CGI.unescape(uri.path.delete_prefix(root.path)).sub(%r{^/}, "")
+    URI.decode_uri_component(uri.path.delete_prefix(root.path)).sub(%r{^/}, "")
   end
 
   def fetch_index(uri)

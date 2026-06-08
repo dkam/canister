@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
+/* Manual dark mode: `dark:` utilities key off a `.dark` class on <html>,
+   set by the theme controller / no-FOUC head script (system|light|dark). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   html {
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-
-  html {
-    color-scheme: light dark;
   }
 }
 
@@ -49,24 +49,22 @@
 }
 
 /* Dark mode */
-@media (prefers-color-scheme: dark) {
-  .pagy.series-nav a {
-    color: var(--color-gray-400);
-  }
+.dark .pagy.series-nav a {
+  color: var(--color-gray-400);
+}
 
-  .pagy.series-nav a:hover:not([aria-disabled="true"]) {
-    background-color: var(--color-gray-700);
-    color: var(--color-gray-100);
-  }
+.dark .pagy.series-nav a:hover:not([aria-disabled="true"]) {
+  background-color: var(--color-gray-700);
+  color: var(--color-gray-100);
+}
 
-  .pagy.series-nav a[aria-current="page"] {
-    background-color: var(--color-indigo-500);
-    color: white;
-  }
+.dark .pagy.series-nav a[aria-current="page"] {
+  background-color: var(--color-indigo-500);
+  color: white;
+}
 
-  .pagy.series-nav a[aria-disabled="true"]:not([aria-current="page"]) {
-    color: var(--color-gray-600);
-  }
+.dark .pagy.series-nav a[aria-disabled="true"]:not([aria-current="page"]) {
+  color: var(--color-gray-600);
 }
 
 /*
@@ -300,40 +298,38 @@
 }
 
 /* TomSelect dark mode overrides */
-@media (prefers-color-scheme: dark) {
-  .ts-wrapper .ts-control {
-    background-color: var(--color-gray-800);
-    border-color: var(--color-gray-600);
-    color: var(--color-gray-100);
-  }
-  .ts-wrapper .ts-control input {
-    color: var(--color-gray-100);
-  }
-  .ts-wrapper .ts-control .item {
-    background-color: var(--color-indigo-600);
-    color: white;
-    border-color: var(--color-indigo-500);
-  }
-  .ts-wrapper .ts-control .item .remove {
-    color: rgba(255, 255, 255, 0.6);
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-  .ts-wrapper .ts-control .item .remove:hover {
-    color: white;
-  }
-  .ts-dropdown {
-    background-color: var(--color-gray-800);
-    border-color: var(--color-gray-600);
-    color: var(--color-gray-100);
-  }
-  .ts-dropdown .active {
-    background-color: var(--color-indigo-600);
-    color: white;
-  }
-  .ts-dropdown .option:hover {
-    background-color: var(--color-gray-700);
-  }
-  .ts-dropdown .create {
-    color: var(--color-gray-300);
-  }
+.dark .ts-wrapper .ts-control {
+  background-color: var(--color-gray-800);
+  border-color: var(--color-gray-600);
+  color: var(--color-gray-100);
+}
+.dark .ts-wrapper .ts-control input {
+  color: var(--color-gray-100);
+}
+.dark .ts-wrapper .ts-control .item {
+  background-color: var(--color-indigo-600);
+  color: white;
+  border-color: var(--color-indigo-500);
+}
+.dark .ts-wrapper .ts-control .item .remove {
+  color: rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.dark .ts-wrapper .ts-control .item .remove:hover {
+  color: white;
+}
+.dark .ts-dropdown {
+  background-color: var(--color-gray-800);
+  border-color: var(--color-gray-600);
+  color: var(--color-gray-100);
+}
+.dark .ts-dropdown .active {
+  background-color: var(--color-indigo-600);
+  color: white;
+}
+.dark .ts-dropdown .option:hover {
+  background-color: var(--color-gray-700);
+}
+.dark .ts-dropdown .create {
+  color: var(--color-gray-300);
 }

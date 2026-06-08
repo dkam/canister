@@ -16,7 +16,7 @@
       <%= render "task_card", name: "probes",   title: "Probe missing metadata",
             blurb: "Find videos without duration, enqueue ProbeVideoJob." %>
       <%= render "task_card", name: "faces",    title: "Detect faces",
-            blurb: "Find videos without tracklets, enqueue DetectFacesJob." %>
+            blurb: "Find videos without tracklets, enqueue TrackFacesJob." %>
       <%= render "task_card", name: "cleanup",  title: "Cleanup orphans",
             blurb: "Remove orphaned generated files and stale Video records." %>
     </div>

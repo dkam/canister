@@ -14,6 +14,7 @@ module Hls
     MAX_SEGMENT_BUFFER = 15    # stop transcode when this many segments buffered ahead
     MONITOR_INTERVAL = 0.2     # background check frequency (seconds)
     MAX_IDLE_TIME = 30         # seconds before idle transcode is stopped
+    SEGMENT_RETRY_LIMIT = 2    # restart attempts when ffmpeg dies before producing a segment
 
     attr_reader :cache
 
@@ -38,6 +39,7 @@ module Hls
           tp&.touch(segment_idx)
           @cache.touch(video.id)
         end
+        log_seg(video, segment_idx, "cache_hit")
         return :ok
       end
 
@@ -45,45 +47,66 @@ module Hls
       # Checked outside the mutex (cached, but may probe) so a slow probe
       # can't block other videos' streams.
       unless video.backend_available?
+        log_seg(video, segment_idx, "backend_unavailable")
         return TranscodeFailure.new("Library backend unavailable: #{video.library&.path}")
       end
 
       @mutex.synchronize do
         @cache.touch(video.id)
-        tp = @streams[video.id]
 
-        if tp.nil? || !tp.running?
-          # No process running — start from requested segment
-          tp = ensure_transcode(video, config)
-          tp.start(video, config, segment_idx, @cache)
-          ensure_monitor_running
-        elsif needs_restart?(tp, segment_idx)
-          # Process running but segment is behind or too far ahead — kill and restart
-          Rails.logger.info "HLS StreamManager: restarting for video #{video.id} (requested #{segment_idx}, highest #{tp.highest_generated})"
-          tp.stop
-          tp.start(video, config, segment_idx, @cache)
-        else
-          # Process is running and will reach this segment — just wait
-          tp.touch(segment_idx)
-        end
-
-        # Wait for the segment to appear on disk, or for FFmpeg to die trying.
-        deadline = Time.now + SEGMENT_WAIT_TIMEOUT
+        # Restarting an FFmpeg with `-ss` input-seeks the source; for some inputs
+        # (notably Opus-in-MKV over HTTP) that intermittently dies with a decode
+        # error before writing the segment. Stash survives the same failures by
+        # retrying, so do the same here rather than surfacing a fatal 502 that
+        # collapses the player to its MP4 fallback.
+        attempt = 0
         loop do
-          break if segment_path.exist? || @shutting_down
-          break unless tp.running? # FFmpeg exited — stop waiting, don't burn the full timeout
-          remaining = deadline - Time.now
-          break if remaining <= 0
-          @cv.wait(@mutex, remaining)
-        end
+          tp = @streams[video.id]
 
-        if segment_path.exist?
-          :ok
-        elsif tp.running?
-          :timeout # still encoding, just hasn't reached this segment yet
-        else
+          if tp.nil? || !tp.running?
+            tp = ensure_transcode(video, config)
+            log_seg(video, segment_idx, "start", attempt: attempt, from: segment_idx)
+            tp.start(video, config, segment_idx, @cache)
+            ensure_monitor_running
+          elsif needs_restart?(tp, segment_idx)
+            log_seg(video, segment_idx, "restart", highest: tp.highest_generated)
+            tp.stop
+            tp.start(video, config, segment_idx, @cache)
+          else
+            log_seg(video, segment_idx, "wait", highest: tp.highest_generated)
+            tp.touch(segment_idx)
+          end
+
+          # Wait for the segment to appear on disk, or for FFmpeg to die trying.
+          deadline = Time.now + SEGMENT_WAIT_TIMEOUT
+          loop do
+            break if segment_path.exist? || @shutting_down
+            break unless tp.running? # FFmpeg exited — stop waiting, don't burn the full timeout
+            remaining = deadline - Time.now
+            break if remaining <= 0
+            @cv.wait(@mutex, remaining)
+          end
+
+          if segment_path.exist?
+            log_seg(video, segment_idx, "ok", attempt: attempt)
+            return :ok
+          end
+
+          return :not_found if @shutting_down
+
+          if tp.running?
+            log_seg(video, segment_idx, "timeout", highest: tp.highest_generated)
+            return :timeout # still encoding, just hasn't reached this segment yet
+          end
+
+          # FFmpeg exited without producing the segment. Retry the restart a
+          # bounded number of times before giving up.
           error = tp.error_log
-          error.present? ? TranscodeFailure.new(error) : :not_found
+          attempt += 1
+          log_seg(video, segment_idx, "ffmpeg_died", attempt: attempt, error: error)
+          next if attempt <= SEGMENT_RETRY_LIMIT
+
+          return error.present? ? TranscodeFailure.new(error) : :not_found
         end
       end
     end
@@ -98,6 +121,17 @@ module Hls
     end
 
     private
+
+    # One structured line per segment decision so a playthrough can be traced
+    # end-to-end: cache_hit → start/restart/wait → ok/timeout/ffmpeg_died.
+    def log_seg(video, segment_idx, event, **fields)
+      parts = fields.filter_map do |k, v|
+        next if v.nil?
+        v = v.to_s.gsub(/\s+/, " ").strip[0, 200] if k == :error
+        "#{k}=#{v}"
+      end
+      Rails.logger.info(["[HLS]", "video=#{video.id}", "seg=#{segment_idx}", event, *parts].join(" "))
+    end
 
     def ensure_transcode(video, config)
       @streams[video.id] ||= TranscodeProcess.new

@@ -21,6 +21,7 @@ class Video < ApplicationRecord
   has_one :gallery, as: :ownable, dependent: :nullify
   has_many :video_markers, -> { order(seconds: :asc) }, dependent: :destroy
   has_many :screenshots, dependent: :destroy
+  has_many :tracklets, dependent: :destroy
   belongs_to :library, optional: true, touch: true
   belongs_to :studio, optional: true, touch: true
 
@@ -146,6 +147,16 @@ class Video < ApplicationRecord
     ScreenshotService.generate_bytes(path: ffmpeg_input, seconds: seconds, width: width)
   end
 
+  # Live-update the index card (targeted swap) and the show page (morph refresh)
+  # once a screenshot/preview lands. Index cards subscribe to the [video, :card]
+  # stream; the show page subscribes to the video's own stream.
+  def broadcast_thumbnail_refresh
+    broadcast_replace_to [self, :card],
+      target: ActionView::RecordIdentifier.dom_id(self),
+      partial: "shared/video_card", locals: { video: self }
+    broadcast_refresh_to self
+  end
+
   def chapter_vtt
     vtt = ["WEBVTT", ""]
     video_markers.each do |marker|
@@ -176,6 +187,20 @@ class Video < ApplicationRecord
       framerate: metadata[:framerate],
       bitrate: metadata[:bitrate]
     )
+    detect_hls_copy_safe!
+  end
+
+  # Records whether HLS can stream-copy this video's keyframes onto the segment
+  # grid, or whether it must be re-encoded with forced keyframes. Only h264 can
+  # ever be copied; everything else is transcoded for HLS regardless.
+  def detect_hls_copy_safe!
+    safe = video_codec == "h264" && ProbeVideoJob.keyframes_grid_aligned?(ffmpeg_input)
+    update_column(:hls_copy_safe, safe)
+    safe
+  rescue => e
+    Rails.logger.warn "Video #{id}: hls_copy_safe detection failed: #{e.class} - #{e.message}"
+    update_column(:hls_copy_safe, false)
+    false
   end
 
   def primary_checksum

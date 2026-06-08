@@ -427,4 +427,28 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
 
     assert_equal "MP4 AAC transcode", result[:label]
   end
+
+  test "build_hls_stream copies H264 video only when keyframes are grid-aligned" do
+    @video.update(video_codec: "h264", audio_codec: "aac", hls_copy_safe: true)
+
+    assert @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream transcodes H264 video when keyframes are not grid-aligned" do
+    @video.update(video_codec: "h264", audio_codec: "aac", hls_copy_safe: false)
+
+    refute @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream transcodes H264 video when copy safety is undetermined" do
+    @video.update(video_codec: "h264", audio_codec: "aac", hls_copy_safe: nil)
+
+    refute @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream never copies non-H264 video even when flagged copy-safe" do
+    @video.update(video_codec: "vp9", audio_codec: "opus", hls_copy_safe: true)
+
+    refute @video.send(:build_hls_stream)[:video_copy]
+  end
 end

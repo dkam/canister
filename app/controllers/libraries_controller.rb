@@ -2,7 +2,7 @@ class LibrariesController < ApplicationController
   before_action :set_library, only: [:show, :edit, :update, :destroy, :scan]
 
   def index
-    @libraries = Library.order(:name)
+    @libraries = Library.visible.order(:name)
     @pagy, @libraries = pagy(@libraries)
   end
 
@@ -41,8 +41,8 @@ class LibrariesController < ApplicationController
   end
 
   def destroy
-    @library.destroy
-    redirect_to libraries_path, notice: "Library deleted."
+    @library.destroy_async!
+    redirect_to libraries_path, notice: "Library deletion queued."
   end
 
   def scan

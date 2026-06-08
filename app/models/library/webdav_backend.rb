@@ -1,6 +1,5 @@
 require "net/http"
 require "uri"
-require "cgi"
 
 # WebDAV is HTTP plus PROPFIND. File access (HEAD/GET/range, ffmpeg_input,
 # reachability) is inherited from Library::HttpBackend; only directory
@@ -49,7 +48,7 @@ class Library::WebdavBackend < Library::HttpBackend
       ext = File.extname(href).downcase.delete_prefix(".")
       next nil unless extensions.map(&:downcase).include?(ext)
 
-      CGI.unescape(href).sub(%r{^/}, "")
+      URI.decode_uri_component(href).sub(%r{^/}, "")
     end.compact
   end
 end

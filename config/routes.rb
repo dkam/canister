@@ -29,6 +29,7 @@ Rails.application.routes.draw do
       get "vtt/chapter", to: "videos#chapter_vtt", as: :chapter_vtt
       get "vtt/sprite", to: "videos#sprite_vtt", as: :sprite_vtt
       get :sprite
+      post :detect_faces
     end
     resources :video_markers, only: [] do
       member do

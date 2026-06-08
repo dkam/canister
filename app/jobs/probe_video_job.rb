@@ -41,4 +41,53 @@ class ProbeVideoJob < ApplicationJob
       framerate: framerate
     }
   end
+
+  # Seconds of leeway when matching a keyframe to a segment-grid boundary.
+  KEYFRAME_EPSILON = 0.1
+  # How far into the file to sample keyframes. GOP structure is consistent from
+  # the start, so an opening window is a reliable proxy without reading remote
+  # files in full.
+  KEYFRAME_SAMPLE_WINDOW = 20.0
+
+  # True when the source already carries a keyframe on every HLS segment
+  # boundary (0s, 2s, 4s, ...). Only then can HLS stream-copy produce segments
+  # that match the uniform manifest and reproduce across seek-restarts; otherwise
+  # the video must be re-encoded with forced keyframes. See Streamable.
+  def self.keyframes_grid_aligned?(path)
+    grid = Hls::StreamManager::SEGMENT_DURATION
+    times = keyframe_times(path, KEYFRAME_SAMPLE_WINDOW)
+    return false if times.empty?
+    # A non-zero first keyframe means no clean cut at segment 0.
+    return false if times.first > KEYFRAME_EPSILON
+
+    boundary = 0.0
+    last = times.last
+    while boundary <= last + KEYFRAME_EPSILON
+      return false unless times.any? { |t| (t - boundary).abs <= KEYFRAME_EPSILON }
+      boundary += grid
+    end
+    true
+  end
+
+  # Presentation timestamps (seconds) of keyframe packets within the first
+  # `window` seconds, sorted ascending.
+  def self.keyframe_times(path, window)
+    command = [
+      FFMPEG.ffprobe_binary,
+      "-loglevel", "error",
+      "-select_streams", "v:0",
+      "-read_intervals", "%+#{window}",
+      "-show_entries", "packet=pts_time,flags",
+      "-of", "csv=p=0",
+      path
+    ]
+
+    stdout, _stderr, _status = Open3.capture3(*command)
+    stdout.each_line.filter_map do |line|
+      pts, flags = line.strip.split(",", 2)
+      next unless flags&.include?("K")
+      next if pts.blank? || pts == "N/A"
+      pts.to_f
+    end.sort
+  end
 end

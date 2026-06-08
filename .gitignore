@@ -51,3 +51,6 @@
 
 /config/master.key
 stash_tmp/
+
+# Face model weights — fetched at build time via bin/fetch-face-models
+/vendor/models/*.onnx

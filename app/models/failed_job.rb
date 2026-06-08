@@ -27,6 +27,15 @@ class FailedJob
     }.sort_by { |b| [-b.count, b.class_name.to_s] }
   end
 
+  # Re-enqueue failures caused by a worker dying mid-job (laptop sleep, prune,
+  # missing process). The job never ran to completion and our jobs are
+  # idempotent, so retrying is safe — a genuine crash-loop would resurface here
+  # and can be discarded manually from /jobs.
+  def self.retry_dead
+    ids = all.select { |fj| fj.category == :worker_died }.map(&:id)
+    retry_all(ids)
+  end
+
   def self.retry_all(ids)
     jobs = SolidQueue::FailedExecution.where(id: ids).includes(:job).map(&:job)
     return 0 if jobs.empty?

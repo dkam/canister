@@ -7,6 +7,8 @@ development:
   primary:
     <<: *default
     database: storage/development.sqlite3
+    extensions:
+      - SqliteVecExtension
   cache:
     <<: *default
     database: storage/development_cache.sqlite3
@@ -24,6 +26,8 @@ test:
   primary:
     <<: *default
     database: storage/test.sqlite3
+    extensions:
+      - SqliteVecExtension
   cache:
     <<: *default
     database: storage/test_cache.sqlite3
@@ -41,6 +45,8 @@ production:
   primary:
     <<: *default
     database: storage/production.sqlite3
+    extensions:
+      - SqliteVecExtension
   cache:
     <<: *default
     database: storage/production_cache.sqlite3

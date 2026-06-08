@@ -1,5 +1,5 @@
 class VideosController < ApplicationController
-  before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt]
+  before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt, :detect_faces]
 
   # GET /videos
   def index
@@ -13,7 +13,7 @@ class VideosController < ApplicationController
 
     @filters_active = video_filter_params.any? || params[:q].present? || params[:sort].present?
     @studios = Studio.order(:name)
-    @people = Person.order(:name)
+    @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
   end
 
@@ -45,9 +45,8 @@ class VideosController < ApplicationController
   end
 
   def screenshot
-    expires_in 1.week
-
     if params[:seconds]
+      expires_in 1.week
       data = @video.screenshot(seconds: params[:seconds], width: params[:width])
       send_data data, filename: "screenshot.jpg", disposition: "inline", type: "image/jpeg"
       return
@@ -55,10 +54,14 @@ class VideosController < ApplicationController
 
     screenshot = @video.screenshots.first
     unless screenshot&.image&.attached?
+      # Don't cache the fallback — once the real screenshot is generated, the
+      # browser should pick it up on the next request, not weeks later.
+      response.cache_control.replace(no_store: true)
       return send_file Rails.root.join("app/assets/images/no_thumbnail.svg"),
         disposition: "inline", type: "image/svg+xml"
     end
 
+    expires_in 1.week
     send_data screenshot.image.download, filename: "screenshot.jpg", disposition: "inline", type: "image/jpeg"
   end
 
@@ -92,6 +95,12 @@ class VideosController < ApplicationController
 
     expires_in 1.week
     send_data @video.sprite_vtt.download, disposition: "inline", type: "text/vtt"
+  end
+
+  # POST /videos/:id/detect_faces
+  def detect_faces
+    TrackFacesJob.perform_later(@video.id)
+    redirect_back fallback_location: video_path(@video), notice: "Face detection started."
   end
 
   private

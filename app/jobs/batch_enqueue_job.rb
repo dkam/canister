@@ -12,7 +12,7 @@ class BatchEnqueueJob < ApplicationJob
     when "probes"
       Video.where(duration: nil).find_each { |v| ProbeVideoJob.perform_later(v.id) }
     when "faces"
-      videos_without_tracklets.find_each { |v| DetectFacesJob.perform_later(v.id) }
+      videos_without_tracklets.find_each { |v| TrackFacesJob.perform_later(v.id) }
     else
       raise ArgumentError, "Unknown batch kind: #{kind}"
     end

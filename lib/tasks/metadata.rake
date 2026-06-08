@@ -39,4 +39,11 @@ namespace :metadata do
   task cleanup: :environment do
     CleanService.new.start
   end
+
+  desc "Detect HLS stream-copy safety for videos missing the flag"
+  task detect_hls_copy: :environment do
+    videos = Video.where(hls_copy_safe: nil).where.not(duration: nil)
+    puts "Enqueuing HLS copy-safety detection for #{videos.count} videos..."
+    videos.each { |video| DetectHlsCopySafeJob.perform_later(video.id) }
+  end
 end

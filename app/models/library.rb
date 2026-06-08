@@ -13,6 +13,10 @@ class Library < ApplicationRecord
   enum :reachability, {unknown: "unknown", reachable: "reachable", unreachable: "unreachable"},
     prefix: :reachability
 
+  enum :status, {active: "active", deleting: "deleting"}, prefix: :status
+
+  scope :visible, -> { status_active }
+
   validates :name, presence: true
   validates :path, presence: true, uniqueness: true
 
@@ -35,6 +39,15 @@ class Library < ApplicationRecord
 
   def scan
     ScanJob.perform_later(id)
+  end
+
+  # Hide the library immediately and tear it down in the background. Deleting a
+  # large library destroys thousands of videos one-by-one (for file cleanup),
+  # which is too slow for a request and would otherwise flood the queue with
+  # per-video Turbo broadcasts. See DestroyLibraryJob.
+  def destroy_async!
+    status_deleting!
+    DestroyLibraryJob.perform_later(id)
   end
 
   def local?
