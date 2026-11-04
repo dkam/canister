@@ -80,12 +80,12 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to libraries_path
   end
 
-  test "DELETE destroy nullifies videos" do
+  test "DELETE destroy removes the library's videos" do
     video = Video.new(path: "test/video.mp4", library: @library)
     video.checksums.build(checksum_type: :opensubtitles, hash_value: "abc123")
     video.save!
     delete library_path(@library)
-    assert_nil video.reload.library_id
+    assert_not Video.exists?(video.id)
   end
 
   test "POST scan enqueues job" do
