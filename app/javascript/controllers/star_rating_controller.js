@@ -1,10 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Always-interactive 5-star rating. Click to set, click same star to clear.
-// Values: url (PATCH endpoint), rating (current 0-100 DB value)
+// Values: param (video|image), url (PATCH endpoint), rating (current 0-100 DB value)
 export default class extends Controller {
   static targets = ["star"]
-  static values = { url: String, rating: Number }
+  static values = { url: String, rating: Number, param: { type: String, default: "video" } }
 
   connect() {
     this.render()
@@ -44,7 +44,7 @@ export default class extends Controller {
         "X-CSRF-Token": csrfToken,
         "Accept": "application/json"
       },
-      body: JSON.stringify({ video: { rating: newRating } })
+      body: JSON.stringify({ [this.paramValue]: { rating: newRating } })
     })
       .then(response => response.json())
       .then(data => {

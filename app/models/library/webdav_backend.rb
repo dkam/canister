@@ -59,7 +59,8 @@ class Library::WebdavBackend < Library::HttpBackend
       ext = File.extname(href).downcase.delete_prefix(".")
       next nil unless extensions.map(&:downcase).include?(ext)
 
-      URI.decode_uri_component(href).sub(%r{^/}, "")
+      path = URI.decode_uri_component(href).sub(%r{^/}, "")
+      path unless path.split("/").any? { |segment| segment.start_with?(".") } # as LocalBackend
     end.compact
   end
 end

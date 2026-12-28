@@ -34,6 +34,18 @@ module JsonUtility
     write_json path: path, json: json
   end
 
+  def self.image(id)
+    path = File.join(Canister::STASH_IMAGES_DIRECTORY, "#{id}.json")
+    return nil unless File.exist? path
+    parse path
+  end
+
+  def self.save_image(id:, json:)
+    path = File.join(Canister::STASH_IMAGES_DIRECTORY, "#{id}.json")
+    Rails.logger.info "Saving image to #{id}.json..."
+    write_json path: path, json: json
+  end
+
   def self.gallery(id)
     path = File.join(Canister::STASH_GALLERIES_DIRECTORY, "#{id}.json")
     return nil unless File.exist? path

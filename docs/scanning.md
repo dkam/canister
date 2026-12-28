@@ -16,6 +16,8 @@ ScanService.run
                          └─ GeneratePreviewJob
 ```
 
+Images and GIFs (`jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`) go through the same steps 1 to 4, then get a single job, `GenerateThumbnailJob`. A library with **Scan images and GIFs** turned off skips them.
+
 ## Synchronous Phase (ScanService)
 
 The scan loop does the minimum work needed to create a database record:
@@ -56,6 +58,10 @@ GenerateScreenshotJob.perform_later(video.id, 45.0)     # screenshot at 45s
 
 Generates an animated preview clip for the video. Runs via `GeneratePreviewService`.
 
+### GenerateThumbnailJob
+
+Reads an image once with libvips, records its width, height, size and whether it's animated, and attaches a WebP thumbnail. A file libvips can't read is logged and dropped, and the next scan tries it again.
+
 ## Instrumentation
 
 The scan service uses `ActiveSupport::Notifications` for timing:
@@ -88,5 +94,6 @@ library.scan  # enqueues ScanJob
 - `app/services/scan_service.rb` — scan loop
 - `app/jobs/probe_video_job.rb` — ffprobe metadata extraction
 - `app/jobs/generate_screenshot_job.rb` — screenshot generation
+- `app/services/thumbnail_service.rb` — image dimensions and thumbnails
 - `app/jobs/generate_preview_job.rb` — preview clip generation
 - `app/models/video.rb` — `probed?`, `probe!`, `ffmpeg_input`

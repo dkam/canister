@@ -1,5 +1,8 @@
 # Scanning pipeline for importing media files into the database.
 #
+# An image takes the same first two steps, then only GenerateThumbnailJob. Zips
+# become galleries.
+#
 # ScanService.run iterates library files and for each new video:
 #   1. Checksum  — compute OpenSubtitles hash (sync, ~275ms remote)
 #   2. DB insert — create Video record with path + checksum only
@@ -33,7 +36,7 @@ class ScanService
     libraries = library_id ? Library.where(id: library_id) : Library.all
     libraries.each do |library|
       scan_paths = ActiveSupport::Notifications.instrument("list_files.scan_service", library: library.name) do
-        library.backend.list_files(extensions: Canister::MEDIA_EXTENSIONS)
+        library.backend.list_files(extensions: library.scan_extensions)
       end
       Rails.logger.info("Starting scan of #{scan_paths.count} files in #{library.name} (#{library.path})")
       scan_paths.each do |relative_path|
@@ -56,7 +59,7 @@ class ScanService
     item = find_by_path
     if item
       repair_failed_checksum(item)
-      GenerateScreenshotJob.perform_later(item.id) if @klass == Video && item.screenshots.none?
+      generate_missing_thumbnail(item)
       return nil
     end
 
@@ -64,37 +67,41 @@ class ScanService
       calculate_checksum
     end
 
-    existing_item = Checksum.find_by(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.to_s)&.hashable
+    existing_item = Checksum.where(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.polymorphic_name)
+      .filter_map(&:hashable).find { |hashable| hashable.is_a?(@klass) }
 
     if existing_item
       # Same content under another path. It only moved if the old file is gone:
       # if that is still there this is a copy, and if we can't tell, leave it be.
-      # Imported videos have no library until a scan finds their file.
-      if existing_item.is_a?(Video) && existing_item.library && (status = existing_item.media_status) != :missing
+      # Imported items have no library until a scan finds their file.
+      if existing_item.is_a?(MediaItem) && existing_item.library && (status = existing_item.media_status) != :missing
         Rails.logger.info("#{@path} matches #{existing_item.path} (#{status}).  Skipping...")
         return nil
       end
 
       Rails.logger.info("#{@path} already exists.  Updating path...")
       existing_item.path = @path
-      existing_item.library = @library if existing_item.is_a?(Video)
+      existing_item.library = @library if existing_item.is_a?(MediaItem)
       existing_item.save!
-      GenerateScreenshotJob.perform_later(existing_item.id) if existing_item.is_a?(Video) && existing_item.screenshots.none?
+      generate_missing_thumbnail(existing_item)
       return nil
     end
 
     Rails.logger.info("#{@path} doesn't exist.  Creating new item...")
     item = @klass.new(path: @path)
-    item.library = @library if @klass == Video
+    item.library = @library if item.is_a?(MediaItem)
 
     item.checksums.build(checksum_type: :opensubtitles, hash_value: checksum)
     item.save!
 
-    if @klass == Video
+    case item
+    when Video
       ProbeVideoJob.perform_later(item.id)
       GenerateScreenshotJob.perform_later(item.id)
       GeneratePreviewJob.perform_later(item.id)
       GenerateSpriteJob.perform_later(item.id)
+    when Image
+      GenerateThumbnailJob.perform_later(item.id)
     end
 
     @path
@@ -102,11 +109,18 @@ class ScanService
 
   private
 
-  # Videos are identified by library and path; galleries have no library.
+  # Media items are identified by library and path; galleries have no library.
   def find_by_path
-    return @klass.find_by(path: @path) unless @klass == Video
+    return Gallery.find_by(path: @path) if @klass == Gallery
 
-    Video.find_by(path: @path, library: @library)
+    @klass.find_by(path: @path, library: @library)
+  end
+
+  def generate_missing_thumbnail(item)
+    case item
+    when Video then GenerateScreenshotJob.perform_later(item.id) if item.screenshots.none?
+    when Image then GenerateThumbnailJob.perform_later(item.id) unless item.thumbnail.attached?
+    end
   end
 
   # Failed remote reads used to be stored as an all-zero hash.
@@ -116,7 +130,10 @@ class ScanService
   end
 
   def path_class
-    (File.extname(@path) == ".zip") ? Gallery : Video
+    extension = File.extname(@path).downcase.delete_prefix(".")
+    return Gallery if extension == "zip"
+
+    Canister::IMAGE_EXTENSIONS.include?(extension) ? Image : Video
   end
 
   def calculate_checksum

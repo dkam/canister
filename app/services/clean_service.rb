@@ -30,7 +30,7 @@ class CleanService
   def remove_deleted
     Rails.logger.info("Removing metadata for deleted media")
 
-    Video.where(library_id: nil).find_each { |video| remove_if_missing(video) }
+    MediaItem.where(library_id: nil).find_each { |item| remove_if_missing(item) }
 
     Library.find_each do |library|
       unless populated?(library)
@@ -38,7 +38,7 @@ class CleanService
         next
       end
 
-      library.videos.find_each { |video| remove_if_missing(video) }
+      library.media_items.find_each { |item| remove_if_missing(item) }
     end
   end
 
@@ -49,15 +49,15 @@ class CleanService
     false
   end
 
-  # Destroying a video loses its tags, markers and ratings, so only do it when
+  # Destroying a record loses its tags, markers and ratings, so only do it when
   # the storage positively says the file is gone.
-  def remove_if_missing(video)
-    case video.media_status
+  def remove_if_missing(item)
+    case item.media_status
     when :missing
-      Rails.logger.info("Video #{video.path} no longer exists.")
-      video.destroy
+      Rails.logger.info("#{item.class} #{item.path} no longer exists.")
+      item.destroy
     when :unknown
-      Rails.logger.warn("Could not tell whether #{video.path} exists.  Keeping it.")
+      Rails.logger.warn("Could not tell whether #{item.path} exists.  Keeping it.")
     end
   end
 end

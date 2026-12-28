@@ -13,14 +13,14 @@ class Library::S3Backend < Library::Backend
   URL_LIFETIME = 12.hours
 
   # Objects are often stored as application/octet-stream, which some browsers
-  # refuse to play.
-  CONTENT_TYPES = {
+  # refuse to show.
+  CONTENT_TYPES = Canister::IMAGE_CONTENT_TYPES.merge(
     ".mp4" => "video/mp4",
     ".m4v" => "video/mp4",
     ".mov" => "video/mp4",
     ".webm" => "video/webm",
     ".mkv" => "video/x-matroska"
-  }.freeze
+  ).freeze
 
   def list_files(extensions:)
     wanted = extensions.map(&:downcase)
@@ -80,7 +80,7 @@ class Library::S3Backend < Library::Backend
     presigned_url(relative_path)
   end
 
-  # A URL that a browser can play from the bucket, without going through Canister.
+  # A URL that a browser can load from the bucket, without going through Canister.
   def direct_url(relative_path)
     presigned_url(relative_path, response_content_type: CONTENT_TYPES[File.extname(relative_path).downcase])
   end
@@ -116,7 +116,7 @@ class Library::S3Backend < Library::Backend
 
   # Ends in a slash, so that s3://media/tv doesn't pick up tv-old/.
   def prefix
-    folder = location.last.to_s.chomp("/")
+    folder = location[1].to_s.chomp("/")
     folder.empty? ? "" : "#{folder}/"
   end
 

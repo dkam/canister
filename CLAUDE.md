@@ -41,7 +41,7 @@ Use NGINX as a reverse proxy on port 4000 (see README for config). The app uses 
 ## Rake Tasks
 
 ```bash
-rails metadata:scan              # scan stash dir, build DB, generate thumbnails + enqueue previews
+rails metadata:scan              # scan libraries, create records, enqueue thumbnails + previews
 rails metadata:import            # drop DB and import from metadata dir
 rails metadata:export            # export DB to JSON in metadata dir
 rails metadata:generate_previews # enqueue preview generation for all videos
@@ -61,6 +61,16 @@ rails metadata:cleanup           # remove orphaned generated files
 - `tmp/StashFrontend` — the original React frontend (being replaced)
 - `tmp/stash` — the Go rewrite of the original Stash app (reference/upstream)
 
+## Media Model
+
+Videos and images share the `media_items` table through single-table inheritance: `Video < MediaItem` and `Image < MediaItem`. Use `MediaItem` for anything that spans both, such as mixed grids, search and cleanup, and the subclass otherwise.
+
+- Shared fields and behaviour (title, rating, tags, checksums, library, search) belong in `MediaItem`. Playback, people, markers and faces are in `Video`.
+- Polymorphic columns store `"MediaItem"`, not the subclass. In raw SQL the table is `media_items`, but foreign keys to a video are still named `video_id`.
+- Polymorphic id columns must be `:uuid`. Ids stored as strings never match in a SQL join. `active_storage_attachments.record_id` is still a string, so look those ids up in Ruby.
+- GIFs and animated WebPs are images with `animated: true`. Browsers show the original file, and only a WebP thumbnail is generated.
+- `Library#scan_images` turns image scanning off for one library.
+
 ## Upgrade Status
 
 Rails upgrade **complete** — now on Rails 8.1.4.1.
@@ -72,7 +82,7 @@ HLS streaming **basic working** — HLS playback is functional.
 
 ### Library Sources
 
-`Library` model exists with `name`, `path`, `kind`, `read_only`, `default_video_kind`. `Scene` has `belongs_to :library`. No controller/UI or seed logic yet.
+`Library` model exists with `name`, `path`, `kind`, `read_only`, `default_video_kind`, `scan_images`. `MediaItem` has `belongs_to :library`. No controller/UI or seed logic yet.
 
 A default local library should be created at first run pointing to `/videos/`. In Docker, additional libraries are mounted as volumes under `/videos/` (e.g. `/videos/movies`, `/videos/tv`). The app only ever sees container-side paths.
 
@@ -110,7 +120,7 @@ VideoCollection (join table)
 ### Domain Model Renames
 
 - `Performer` → `Person` (model), `people` (table) — routes/controller already updated
-- `Scene` → `Video` (model + table)
+- `Scene` → `Video` (model, now in the `media_items` table)
 - `Studio` → `Creator` (tbd) — covers studios, YouTube channels, bands
 
 ### Video `kind` enum
@@ -119,7 +129,7 @@ Two values only: `:video` (default) and `:music_video`.
 
 Music video is the one content type that's categorically distinct — different UI (artist/song vs cast/studio), different browse/filter behaviour. Everything else (movies, episodes, clips) is inferable from collection membership + duration and doesn't need explicit typing.
 
-No STI — subclassing is overkill for a single enum field. No separate `Song` or `Album` models for now — music videos get optional `song_title` on the Video model; artist is covered by the existing `Person` association. Album-as-Collection breaks down because Collection groups Videos, not Songs. Defer if a real use case emerges.
+No STI for `kind` — subclassing is overkill for a single enum field. (Videos and images do use STI, because they behave differently. Audio files would be a third subclass.) No separate `Song` or `Album` models for now — music videos get optional `song_title` on the Video model; artist is covered by the existing `Person` association. Album-as-Collection breaks down because Collection groups Videos, not Songs. Defer if a real use case emerges.
 
 ### Bookmarks & Snippets (replaces SceneMarker)
 

@@ -1,29 +1,15 @@
-class Video < ApplicationRecord
-  include Filterable
-  include SqliteSearch
+class Video < MediaItem
   include Streamable
-  include Taggable
-
-  after_commit -> { broadcast_refresh_later_to(library) }, if: :library_id?
-
-  search_scope :title, :details, :path
-
-  validates :path, presence: true, uniqueness: {scope: :library_id}
-  validates :checksums, presence: true
 
   has_one_attached :preview_clip
   has_one_attached :sprite_image
   has_one_attached :sprite_vtt
 
-
-  has_and_belongs_to_many :people
-  has_many :checksums, as: :hashable, dependent: :destroy
+  has_and_belongs_to_many :people, join_table: :people_videos
   has_one :gallery, as: :ownable, dependent: :nullify
   has_many :video_markers, -> { order(seconds: :asc) }, dependent: :destroy
   has_many :screenshots, dependent: :destroy
   has_many :tracklets, dependent: :destroy
-  belongs_to :library, optional: true, touch: true
-  belongs_to :studio, optional: true, touch: true
 
   before_destroy :cleanup_hls_cache
 
@@ -32,9 +18,8 @@ class Video < ApplicationRecord
   scoped_search relation: :video_markers, on: :title
 
   scope :filter_studios, ->(studio_ids) { where studio_id: studio_ids }
-  scope :filter_people, ->(person_ids) { joins(:people).where("people.id IN (?)", person_ids).distinct }
+  scope :filter_people, ->(person_ids) { joins(:people).where(people: {id: person_ids}).distinct }
 
-  scope :rating, ->(rating) { where("rating = ?", rating) }
   scope :resolution, ->(resolution) {
     resolution = resolution.first if resolution.is_a?(Array)
     if resolution == "240p"
@@ -54,7 +39,7 @@ class Video < ApplicationRecord
   scope :has_markers, ->(has_markers) {
     has_markers = has_markers.first if has_markers.is_a?(Array)
     if has_markers == "true"
-      joins(:video_markers).group("videos.id").having("count(video_id) > 0")
+      joins(:video_markers).group("media_items.id").having("count(video_id) > 0")
     else
       left_outer_joins(:video_markers).where(video_markers: {id: nil})
     end
@@ -68,20 +53,9 @@ class Video < ApplicationRecord
       where missing.first.to_sym => nil
     end
   }
-  scope :studio_id, ->(studio_id) { where studio_id: studio_id }
-  scope :tag_id, ->(tag_id) { joins(:tags).where("tags.id = ?", tag_id).distinct }
-  scope :tags, ->(tag_ids) {
-    tag_ids = tag_ids.uniq
+  scope :person_id, ->(person_id) { joins(:people).where(people: {id: person_id}).distinct }
 
-    joins(:tags)
-      .where(tags: {id: tag_ids})
-      .group("videos.id")
-      .having("count(taggings.tag_id) = #{tag_ids.length}")
-      .distinct
-  }
-  scope :person_id, ->(person_id) { joins(:people).where("people.id = ?", person_id).distinct }
-
-  scope :missing_gallery, -> { joins("LEFT OUTER JOIN galleries ON galleries.ownable_id = videos.id").where("galleries.ownable_id IS NULL") }
+  scope :missing_gallery, -> { joins("LEFT OUTER JOIN galleries ON galleries.ownable_id = media_items.id AND galleries.ownable_type = 'MediaItem'").where("galleries.ownable_id IS NULL") }
   scope :missing_people, -> { left_outer_joins(:people).where(people: {id: nil}) }
   scope :needing_processing, -> {
     where.not(video_codec: Canister::VALID_HTML5_CODECS)
@@ -133,23 +107,6 @@ class Video < ApplicationRecord
     end
   end
 
-  def media_exists?
-    library ? backend.file_exists?(path) : File.exist?(path)
-  end
-
-  # :present, :missing or :unknown. Unlike media_exists?, this never reports a
-  # file as gone just because its storage couldn't be reached.
-  def media_status
-    return backend.file_status(path) if library
-    return :unknown unless path.start_with?("/")
-    return :present if File.exist?(path)
-
-    File.directory?(File.dirname(path)) ? :missing : :unknown
-  rescue => e
-    Rails.logger.warn("Could not check #{path}: #{e.message}")
-    :unknown
-  end
-
   def ffmpeg_input
     return path unless library
     backend.ffmpeg_input(path)
@@ -162,45 +119,12 @@ class Video < ApplicationRecord
     text.gsub(input, path)
   end
 
-  def absolute_path
-    return path unless library
-    backend.absolute_path(path)
-  end
-
-  def backend
-    library&.backend
-  end
-
-  def local?
-    library.nil? || library.local?
-  end
-
-  def remote?
-    library&.remote? || false
-  end
-
-  # Whether this video's storage backend is currently reachable.
-  # Cached at the backend level, so callers can use it freely.
-  def backend_available?
-    library ? backend.available? : true
-  end
-
   def transcode_path
     File.join(Canister::TRANSCODE_DIRECTORY, "#{id}.mp4")
   end
 
   def screenshot(seconds: nil, width: nil)
     ScreenshotService.generate_bytes(path: ffmpeg_input, seconds: seconds, width: width)
-  end
-
-  # Live-update the index card (targeted swap) and the show page (morph refresh)
-  # once a screenshot/preview lands. Index cards subscribe to the [video, :card]
-  # stream; the show page subscribes to the video's own stream.
-  def broadcast_thumbnail_refresh
-    broadcast_replace_to [self, :card],
-      target: ActionView::RecordIdentifier.dom_id(self),
-      partial: "shared/video_card", locals: { video: self }
-    broadcast_refresh_to self
   end
 
   def chapter_vtt
@@ -247,22 +171,6 @@ class Video < ApplicationRecord
     Rails.logger.warn "Video #{id}: hls_copy_safe detection failed: #{e.class} - #{e.message}"
     update_column(:hls_copy_safe, false)
     false
-  end
-
-  def primary_checksum
-    checksums.find_by(checksum_type: :opensubtitles) || checksums.first
-  end
-
-  def checksum
-    checksum_value(type: :opensubtitles)
-  end
-
-  def checksum_value(type: :opensubtitles)
-    checksums.find_by(checksum_type: type)&.hash_value
-  end
-
-  def checksums_by_type
-    checksums.group_by(&:checksum_type)
   end
 
   private
