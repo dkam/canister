@@ -1,21 +1,26 @@
 module Faces
   # Looks through a video for the people who appear in it, and saves each one who
   # isn't known to be in it yet as a FaceGroup to ask about. Asks as it goes: on a
-  # slow connection, reading every frame can take ten minutes.
+  # slow connection, reading every frame can take minutes.
   #
   # Reads full-size frames from evenly spaced moments. The sprite sheet covers the
   # same moments faster, but its faces are often under 20 pixels wide, which mixes
   # people up.
   class CastCheck
+    # Few enough to read from a slow library one by one. Someone with a small part
+    # can be missed.
     MAX_FRAMES = 81
+    # Where frames are quick to read, a long video gets more
+    MAX_QUICK_FRAMES = 162
     FRAMES_AT_ONCE = 3
-    # How many passes through the whole video the frames are read in, so the people
-    # who matter most turn up early
-    PASSES = 9
+    # The frames are read in passes through the whole video, so the people who matter
+    # most turn up early
+    FRAMES_PER_PASS = 9
     # Regroup the faces after this many more frames
     FRAMES_PER_GROUPING = 9
-    # If none of the first frames can be read, the rest won't be either
-    GIVE_UP_AFTER = 9
+    # After this many unreadable frames in a row, the rest won't be readable either.
+    # One pass goes through the whole video, so it isn't just a damaged stretch.
+    GIVE_UP_AFTER = FRAMES_PER_PASS
     # Someone seen once or twice is mostly a passer-by, or a blurry repeat of
     # someone else. Short videos have too few frames to ask for a third sighting.
     MIN_APPEARANCES = 3
@@ -31,17 +36,43 @@ module Faces
     end
 
     def call
-      input = @video.ffmpeg_input
+      FrameSource.open(@video, moments) do |source|
+        # Only opening the video shows whether its index can be used
+        @moments = spaced_evenly(MAX_FRAMES) unless source.quick?
+        look_through(source)
+      end
+    end
+
+    # The middle of each of a set of equal slices, in seconds
+    def moments
+      @moments ||= spaced_evenly(FrameSource.quick?(@video) ? quick_frames : MAX_FRAMES)
+    end
+
+    private
+
+    # More than MAX_FRAMES only if they can still all be keyframes
+    def quick_frames
+      (@video.duration.to_f / FrameSource::KEYFRAME_GAP).floor.clamp(MAX_FRAMES, MAX_QUICK_FRAMES)
+    end
+
+    def spaced_evenly(most)
+      duration = @video.duration.to_f
+      count = duration.ceil.clamp(1, most)
+      Array.new(count) { |i| ((i + 0.5) * duration / count).round(3) }
+    end
+
+    def look_through(source)
       faces = []
-      looked = readable = 0
+      looked = readable = unreadable_in_a_row = 0
 
       reading_order.each_slice(FRAMES_AT_ONCE) do |slice|
-        frames = slice.map { |at| Thread.new { [at, grab(input, at)] } }.map(&:value).select(&:last)
+        frames = slice.map { |at| Thread.new { source.read(at) } }.map(&:value).compact
         looked += slice.size
         readable += frames.size
         finished = looked == moments.size
-        # A few unreadable frames are normal, but none at all means the file is
-        raise FrameScan::FrameUnavailable, "Couldn't read any frames" if readable.zero? && (finished || looked >= GIVE_UP_AFTER)
+        # A few unreadable frames are normal
+        unreadable_in_a_row = frames.empty? ? unreadable_in_a_row + slice.size : 0
+        give_up(readable) if unreadable_in_a_row >= GIVE_UP_AFTER || (finished && readable.zero?)
 
         faces.concat(frames.flat_map { |at, jpeg| FrameScan.faces_in(jpeg, at: at) })
         ask_about(Grouper.call(faces)) if finished || (looked % FRAMES_PER_GROUPING).zero?
@@ -49,29 +80,20 @@ module Faces
       end
     end
 
-    # The middle of each of a set of equal slices, in seconds
-    def moments
-      @moments ||= begin
-        duration = @video.duration.to_f
-        count = duration.ceil.clamp(1, MAX_FRAMES)
-        Array.new(count) { |i| ((i + 0.5) * duration / count).round(3) }
-      end
+    # Everyone seen so far has been asked about by now, because GIVE_UP_AFTER frames
+    # is long enough for the faces to have been grouped since the last readable one.
+    def give_up(readable)
+      @video.cast_check_reached(readable)
+      raise FrameScan::FrameUnavailable, "Couldn't read any more frames after #{readable}"
     end
 
-    private
-
     def reading_order
-      moments.each_with_index.sort_by { |_, i| [i % PASSES, i] }.map(&:first)
+      passes = moments.size.ceildiv(FRAMES_PER_PASS)
+      moments.each_with_index.sort_by { |_, i| [i % passes, i] }.map(&:first)
     end
 
     def min_appearances
       @video.duration.to_f < SHORT_VIDEO ? MIN_APPEARANCES_SHORT : MIN_APPEARANCES
-    end
-
-    def grab(input, at)
-      FrameScan.grab(input, at: at)
-    rescue FrameScan::FrameUnavailable
-      nil
     end
 
     # Makes the open questions match the people found so far. A question that still

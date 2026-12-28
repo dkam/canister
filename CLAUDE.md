@@ -65,7 +65,7 @@ rails metadata:cleanup           # remove orphaned generated files
 People are named by hand; nothing creates a `Person` automatically.
 
 - **Paused frame**: "Who's this?" on the player finds the faces in the frame on screen (`Faces::FrameScan`), and naming one saves it as a `Face` of that person and adds them to the video.
-- **Who else is in this video?**: `CastCheckJob` reads up to 81 full-size frames, groups the faces (`Faces::Grouper`) and saves each unnamed person as a `FaceGroup` to ask about, adding to the page as it goes. It can take minutes on a remote library, so it only runs when asked.
+- **Who else is in this video?**: `CastCheckJob` reads up to 81 full-size frames (162 of a long video that's quick to read), groups the faces (`Faces::Grouper`) and saves each unnamed person as a `FaceGroup` to ask about, adding to the page as it goes. It can take minutes on a remote library, so it only runs when asked. `Faces::FrameSource` picks how to read them: frames far apart are the nearest earlier keyframes, and for a remote MP4 `Faces::Mp4Index` downloads the index once instead of once per frame.
 - **Suggestions** come from the faces already saved to people (`Faces::Matcher`, comparing every named face with numo).
 - **Visage** (`Faces::VisageClient`) is an optional outside lookup, off by default in Settings. It sends a picture of the face, so only ever call it from a user's click.
 

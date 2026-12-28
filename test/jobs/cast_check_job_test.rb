@@ -27,6 +27,22 @@ class CastCheckJobTest < ActiveJob::TestCase
     assert_predicate @video.reload, :cast_check_failed?
   end
 
+  test "a check that stops partway says how far it got" do
+    @video.update_columns(duration: 81)
+    tries = Queue.new
+    grab = ->(_input, at:) { (tries << at).size <= 12 ? "jpeg" : raise(Faces::FrameScan::FrameUnavailable) }
+
+    streams = with_method(Faces::FrameScan, :grab, grab) do
+      with_method(Faces::FrameScan, :faces_in, ->(_jpeg, at:) { [] }) do
+        capture_turbo_stream_broadcasts(@video) { CastCheckJob.perform_now(@video.id) }
+      end
+    end
+
+    assert_predicate @video.reload, :cast_check_failed?
+    assert_match "Stopped after 12 of 81 frames", streams.last.to_s.squish
+    assert_match "Look again", streams.last.to_s
+  end
+
   test "progress shows on the video's page without touching the questions" do
     with_method(Faces::FrameScan, :grab, ->(_input, at:) { "jpeg" }) do
       with_method(Faces::FrameScan, :faces_in, ->(_jpeg, at:) { [] }) do

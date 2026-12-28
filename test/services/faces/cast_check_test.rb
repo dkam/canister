@@ -20,6 +20,36 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
     assert_equal [5.0, 805.0], [moments.first, moments.last]
   end
 
+  test "looks at more of a long video when that's quick" do
+    @video.update_columns(duration: 7200)
+    assert_equal 162, Faces::CastCheck.new(@video).moments.size
+
+    # Any closer together, and two could share a keyframe
+    @video.update_columns(duration: 1500)
+    assert_equal 100, Faces::CastCheck.new(@video).moments.size
+
+    @video.update_columns(duration: 7200, path: "film.mkv", library_id: remote_library.id)
+    assert_equal 81, Faces::CastCheck.new(@video.reload).moments.size
+  end
+
+  test "looks at fewer frames of a long MP4 whose index can't be used" do
+    @video.update_columns(duration: 7200, path: "film.mp4", library_id: remote_library.id)
+    @video.reload
+    assert_equal 162, Faces::CastCheck.new(@video).moments.size
+
+    with_method(Faces::Mp4Index, :open, ->(*) {}) { check({}) }
+
+    assert_equal 81, @video.cast_check_frames
+  end
+
+  test "half a video that can't be read isn't a lost connection" do
+    @video.update_columns(duration: 7200)
+
+    check({}, readable: ->(at) { at < 3600 })
+
+    assert_equal 162, @video.cast_check_frames
+  end
+
   test "saves a group for each person who keeps appearing" do
     check({0 => [1, 2], 1 => [1], 2 => [1, 2], 3 => [7]})
 
@@ -100,7 +130,7 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
     # The first two passes see two looks with nothing in common. The rest see one
     # in between, which joins them.
     in_between = [1, 1.0, 2]
-    people = (0..80).index_with { |i| [{0 => 1, 1 => 2}.fetch(i % Faces::CastCheck::PASSES, in_between)] }
+    people = (0..80).index_with { |i| [{0 => 1, 1 => 2}.fetch(i % 9, in_between)] }
     open_questions = []
 
     check(people, after_frames: -> { open_questions << @video.face_groups.count })
@@ -120,6 +150,25 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
     assert_equal Faces::CastCheck::GIVE_UP_AFTER, tries.size
   end
 
+  test "stops when the connection is lost partway, and keeps the people found by then" do
+    @video.update_columns(duration: 81)
+
+    assert_raises(Faces::FrameScan::FrameUnavailable) { check((0..80).index_with { [1] }, readable: 30) }
+
+    assert_equal 30, @video.face_groups.sole.appearances
+    assert_equal 30, @video.cast_check_frames
+  end
+
+  test "carries on past a few unreadable frames" do
+    @video.update_columns(duration: 81)
+    damaged = (40..60)
+
+    check((0..80).index_with { [1] }, readable: ->(at) { !damaged.cover?(at) })
+
+    assert_equal 61, @video.face_groups.sole.appearances
+    assert_equal 81, @video.cast_check_frames
+  end
+
   test "an unreadable video is an error, not an empty cast" do
     group = group_of(@video, 9)
 
@@ -129,10 +178,22 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
 
   private
 
+  def remote_library = Library.create!(name: "Films", kind: "http", path: "http://films.test/")
+
   # people: who is in the frame at each second, as an axis or [axis, wobble, towards]
+  # readable: whether frames can be read, how many can be, or a test of their time
   def check(people, readable: true, after_frames: nil)
     unavailable = Faces::FrameScan::FrameUnavailable
-    grab = ->(_input, at:) { readable ? "jpeg" : raise(unavailable) }
+    tries = Queue.new
+    grab = ->(_input, at:, keyframe: false) {
+      tries << at
+      can_read = case readable
+      when Integer then tries.size <= readable
+      when Proc then readable.call(at)
+      else readable
+      end
+      can_read ? "jpeg" : raise(unavailable)
+    }
     helper = self
     faces_in = ->(_jpeg, at:) { people.fetch(at.floor, []).map { |look| helper.found_face(look, at: at) } }
     @video.define_singleton_method(:cast_check_reached) { |frames| super(frames).tap { after_frames&.call } }

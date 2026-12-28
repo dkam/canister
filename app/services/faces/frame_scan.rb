@@ -11,6 +11,7 @@ module Faces
     # Extra room around the face, so a person can recognise who it is
     CROP_MARGIN = 0.35
     NETWORK_TIMEOUT = 15 # seconds
+    JPEG_OUTPUT = ["-frames:v", "1", "-vf", "scale=#{WIDTH}:-2", "-q:v", "2", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1"].freeze
 
     # Box coordinates are fractions of the frame
     Found = Struct.new(:at_ms, :x, :y, :width, :height, :score, :embedding, :crop, keyword_init: true) do
@@ -22,12 +23,14 @@ module Faces
       faces_in(grab(video.ffmpeg_input, at: at), at: at)
     end
 
-    # JPEG bytes of the frame at a time in seconds
-    def self.grab(input, at:)
+    # JPEG bytes of the frame at a time in seconds. With keyframe, it's the last
+    # keyframe before then, which is quicker to get.
+    def self.grab(input, at:, keyframe: false)
       timeout = input.start_with?("http") ? ["-rw_timeout", (NETWORK_TIMEOUT * 1_000_000).to_s] : []
       jpeg, status = Open3.capture2(
-        "ffmpeg", "-v", "quiet", *timeout, "-ss", at.to_f.to_s, "-i", input,
-        "-frames:v", "1", "-vf", "scale=#{WIDTH}:-2", "-q:v", "2", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1",
+        "ffmpeg", "-v", "quiet", *timeout, *(["-noaccurate_seek"] if keyframe), "-ss", at.to_f.to_s, "-i", input,
+        # Or FFmpeg drops the keyframe for being too early
+        *(["-fps_mode", "passthrough"] if keyframe), *JPEG_OUTPUT,
         binmode: true, stdin_data: ""
       )
       raise FrameUnavailable, "No frame at #{at.to_f.round(1)}s" unless status.success? && jpeg.present?
