@@ -80,8 +80,8 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
     assert @backend.populated?
   end
 
-  test "probe asks the bucket once and treats any answer but a server error as reachable" do
-    {200 => true, 403 => true, 404 => true, 501 => false}.each do |status, reachable|
+  test "probe asks the bucket once and treats a refusal as reachable, but not an error behind it" do
+    {200 => true, 403 => true, 404 => true, 421 => false, 501 => false}.each do |status, reachable|
       WebMock.reset!
       stub_request(:head, "#{ENDPOINT}/media").to_return(status: status)
       assert_equal reachable, @backend.probe, status
@@ -114,6 +114,46 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
   test "direct_url gives images their own content type" do
     query = URI.decode_www_form(URI(@backend.direct_url("cat.GIF")).query).to_h
     assert_equal "image/gif", query["response-content-type"]
+  end
+
+  test "direct_url is nil for a loopback endpoint, which FFmpeg can still use" do
+    %w[http://127.0.0.1:8083 http://127.0.1.1:8083 http://localhost:8083 http://[::1]:8083].each do |endpoint|
+      @library.endpoint = endpoint
+      backend = Library::S3Backend.new(@library)
+
+      assert_nil backend.direct_url("a.mp4"), endpoint
+      assert backend.ffmpeg_input("a.mp4").start_with?("#{endpoint}/media/tv/a.mp4?"), endpoint
+    end
+  end
+
+  test "direct_url is given for endpoints on other machines" do
+    %w[http://192.168.1.10:9000 https://localhost.example.com http://silo:8082].each do |endpoint|
+      @library.endpoint = endpoint
+      assert Library::S3Backend.new(@library).direct_url("a.mp4").start_with?(endpoint), endpoint
+    end
+  end
+
+  test "stream_range asks the service for exactly the range" do
+    stub_request(:get, "#{ENDPOINT}/media/tv/a.mp4").with(headers: {"Range" => "bytes=2-5"})
+      .to_return(status: 206, body: "2345", headers: {"Content-Length" => "4"})
+
+    received = +""
+    @backend.stream_range("a.mp4", 2..5) { |chunk| received << chunk }
+
+    assert_equal "2345", received
+  end
+
+  test "stream_range refuses a service that ignores the range" do
+    stub_request(:get, "#{ENDPOINT}/media/tv/a.mp4")
+      .to_return(status: 200, body: "0123456789", headers: {"Content-Length" => "10"})
+
+    assert_raises(RuntimeError) { @backend.stream_range("a.mp4", 2..5) { flunk } }
+  end
+
+  test "stream_range doesn't pass off an error's body as video" do
+    stub_get_error("NoSuchKey")
+
+    assert_raises(Aws::S3::Errors::NoSuchKey) { @backend.stream_range("a.mp4", 2..5) { flunk } }
   end
 
   test "ffmpeg_input is safe inside double quotes in a shell command" do
