@@ -13,8 +13,8 @@ class Videos::StreamsController < ApplicationController
 
     Rails.logger.info "Streaming video #{@video.id} as MP4 (video_copy: #{stream_config[:video_copy]}, audio_transcode: #{stream_config[:audio_transcode]}, start: #{start_time})"
 
-    input = @video.ffmpeg_input
-    cmd = build_ffmpeg_command(stream_config, start_time, input)
+    cmd = build_ffmpeg_command(stream_config, start_time)
+    input = cmd[cmd.index("-i") + 1]
 
     Rails.logger.info "FFmpeg command: #{@video.redact_ffmpeg_input(cmd.join(" "), input: input)}"
 
@@ -99,11 +99,11 @@ class Videos::StreamsController < ApplicationController
     @video = Video.find(params[:id])
   end
 
-  def build_ffmpeg_command(config, start_time, input)
+  def build_ffmpeg_command(config, start_time)
     cmd = %w[ffmpeg -hide_banner -loglevel error]
 
     cmd += ["-ss", start_time.to_s] if start_time > 0
-    cmd += ["-i", input]
+    cmd += ["-i", @video.ffmpeg_input]
 
     # Video codec
     cmd += if config[:video_copy]
