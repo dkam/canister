@@ -2,7 +2,7 @@
 <%= link_to person_path(person), data: { turbo_frame: "_top" }, class: "block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow overflow-hidden text-center group" do %>
   <div class="aspect-square bg-gray-100 dark:bg-gray-700 overflow-hidden">
     <% if person.image.attached? %>
-      <img src="<%= image_person_path(person) %>"
+      <img src="<%= picture_path(person.image) %>"
            alt="<%= person.name %>"
            loading="lazy"
            class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200">

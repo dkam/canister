@@ -1,9 +1,9 @@
 class PeopleController < ApplicationController
-  before_action :set_person, only: [:show, :image]
+  before_action :set_person, only: :show
 
   # GET /people
   def index
-    @people = Person.order(:name)
+    @people = Person.with_attached_image.order(:name)
     @people = @people.search_for(params[:q]) if params[:q].present?
     @people = @people.filter_favorites(params[:favorites] == "true") if params[:favorites].present?
     @pagy, @people = pagy(@people, limit: 48)
@@ -30,15 +30,6 @@ class PeopleController < ApplicationController
       render json: { id: person.id, name: person.name }, status: :created
     else
       render json: { errors: person.errors.full_messages }, status: :unprocessable_entity
-    end
-  end
-
-  def image
-    return head :not_found unless @person.image.attached?
-
-    if stale?(@person.image)
-      expires_in 1.week
-      redirect_to @person.image
     end
   end
 

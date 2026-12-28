@@ -8,7 +8,7 @@
       <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
         <div class="aspect-[3/4] bg-gray-100 dark:bg-gray-700">
           <% if @person.image.attached? %>
-            <img src="<%= image_person_path(@person) %>"
+            <img src="<%= picture_path(@person.image) %>"
                  alt="<%= @person.name %>"
                  class="w-full h-full object-cover object-top">
           <% else %>

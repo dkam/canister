@@ -2,7 +2,7 @@
 <div id="<%= dom_id(face) %>" class="relative">
   <%= link_to video_path(face.video) do %>
     <% if face.crop.attached? %>
-      <%= image_tag rails_blob_path(face.crop, only_path: true), alt: "From #{face.video.title.presence || File.basename(face.video.path, ".*")}", loading: "lazy", class: "w-20 h-20 object-cover rounded" %>
+      <%= image_tag picture_path(face.crop), alt: "From #{face.video.title.presence || File.basename(face.video.path, ".*")}", loading: "lazy", class: "w-20 h-20 object-cover rounded" %>
     <% end %>
   <% end %>
   <%= button_to "×", face_path(face), method: :delete, "aria-label": "Remove this face", title: "Remove this face",

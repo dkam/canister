@@ -13,6 +13,13 @@ module ApplicationHelper
     [["Date Added", "created_at"], ["Title", "title"], ["Published Date", "date"], ["Rating", "rating"], ["File Size", "size"], ["Random", "random"], ["Path", "path"]]
   end
 
+  # Where to load a stored picture from. The address never changes, so browsers can
+  # keep it. Rails' usual one redirects to a new address each time, and Safari then
+  # shows a broken picture whenever it checks a copy it already has.
+  def picture_path(attachment)
+    rails_storage_proxy_path(attachment)
+  end
+
   def rating_stars(rating)
     return "" unless rating
     full = (rating.to_f / 20).round

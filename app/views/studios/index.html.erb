@@ -18,11 +18,13 @@
       <%= link_to studio_path(studio),
             class: "block bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden text-center group p-4" do %>
         <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-gray-100 overflow-hidden">
-          <img src="<%= image_studio_path(studio) %>"
-               alt="<%= studio.name %>"
-               loading="lazy"
-               class="w-full h-full object-cover"
-               onerror="this.style.display='none'">
+          <% if studio.image.attached? %>
+            <img src="<%= picture_path(studio.image) %>"
+                 alt="<%= studio.name %>"
+                 loading="lazy"
+                 class="w-full h-full object-cover"
+                 onerror="this.style.display='none'">
+          <% end %>
         </div>
         <p class="text-sm font-medium text-gray-900 truncate"><%= studio.name %></p>
         <p class="text-xs text-gray-400 mt-0.5"><%= studio.videos.size %> videos</p>
