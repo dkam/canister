@@ -1,5 +1,8 @@
 require_relative 'boot'
 
+# Canister::VERSION, for initializers and anything that reports the release
+require_relative 'version'
+
 require "rails"
 # Pick the frameworks you want:
 require "active_model/railtie"

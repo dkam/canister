@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build the image locally, the way CI does, so that it knows which commit it is.
+#
+#   bin/build                       # tags :vX.Y.Z and :dev for this computer
+#   PLATFORM=linux/amd64 bin/build  # for an amd64 server
+#   IMAGE=canister bin/build        # a local name instead of ghcr.io
+#
+# It doesn't publish. A version bump on main does that: see config/version.rb.
+
+cd "$(dirname "$0")/.."
+
+IMAGE="${IMAGE:-ghcr.io/dkam/canister}"
+VERSION="$(ruby -e "require './config/version'; puts Canister::VERSION")"
+GIT_SHA="$(git rev-parse HEAD)"
+
+if ! git diff-index --quiet HEAD --; then
+  echo "warning: there are uncommitted changes, so ${GIT_SHA:0:7} won't describe this image" >&2
+fi
+
+args=(--build-arg "GIT_SHA=$GIT_SHA" --build-arg "VERSION=$VERSION" --tag "$IMAGE:v$VERSION" --tag "$IMAGE:dev")
+if [ -n "${PLATFORM:-}" ]; then args+=(--platform "$PLATFORM"); fi
+
+echo "Building $IMAGE:v$VERSION (${GIT_SHA:0:7})"
+docker build "${args[@]}" .

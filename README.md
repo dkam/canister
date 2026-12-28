@@ -56,15 +56,14 @@ bin/rails metadata:scan
 
 ## Docker
 
-CI publishes an image for `linux/amd64` to `ghcr.io/dkam/canister`:
+Images for `linux/amd64` and `linux/arm64` are published to `ghcr.io/dkam/canister`:
 
-| Tag | Built from |
+| Tag | What it is |
 |---|---|
-| `latest` | the newest commit on `main` |
-| `sha-<commit>` | that commit |
-| `1.2.3`, `1.2` | the git tag `v1.2.3` |
+| `v1.2.3` | that release |
+| `latest` | the newest release |
 
-To use it, replace `build: .` in the compose file with `image: ghcr.io/dkam/canister:latest`. To build your own:
+To use one, replace `build: .` in the compose file with `image: ghcr.io/dkam/canister:latest`. To build your own:
 
 ```bash
 docker compose up
@@ -202,6 +201,18 @@ bin/rails metadata:generate_transcodes  # transcode non-HTML5 formats
 bin/rails metadata:generate_all       # run all generate tasks
 bin/rails metadata:cleanup            # remove generated files for deleted videos
 ```
+
+## Versions and Releases
+
+The version is `Canister::VERSION` in `config/version.rb`, and **changing it on `main` is what cuts a release**. There is no tag to push:
+
+1. Edit `Canister::VERSION` and get it onto `main`.
+2. `.github/workflows/build.yml` builds the image for both architectures and publishes `ghcr.io/dkam/canister:vX.Y.Z` and `latest`.
+3. The same run creates the `vX.Y.Z` git tag and a GitHub Release.
+
+A pre-release, such as `0.4.0-dev`, publishes its own image tag but doesn't move `latest` and gets no git tag.
+
+The Settings page shows the version and the commit the image was built from. `bin/build` builds an image locally with both filled in.
 
 ## Library Backends
 

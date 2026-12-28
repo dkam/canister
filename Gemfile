@@ -5,8 +5,6 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 gem 'rails', '~> 8.1.0'
 # Use sqlite3 as the database for Active Record
 gem 'sqlite3', '~> 2.1'
-# Vector similarity search extension for SQLite
-gem 'sqlite-vec'
 # Use Puma as the app server
 gem 'puma', '~>8'
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
@@ -49,7 +47,7 @@ gem 'naturally'#, '2.1.0'
 gem 'mini_magick'#, '4.8.0'
 gem 'ruby-vips'
 gem 'onnxruntime'    # in-process SCRFD face detection (replaces immich-ml detect calls)
-gem 'numo-narray-alt' # fast tensor construction for onnxruntime inputs (fork: numo-narray doesn't build on Ruby 4.1)
+gem 'numo-narray-alt' # onnxruntime inputs, and comparing faces (fork: numo-narray doesn't build on Ruby 4.1)
 #gem 'ruby-filemagic'#, '0.7.2'
 #gem 'filemagic'#, '0.7.2'
 gem 'activerecord-import'#, '0.23.0'

@@ -8,13 +8,17 @@ class ReplaceTrackletsWithFaces < ActiveRecord::Migration[8.1]
   end
 
   def up
+    if connection.virtual_table_exists?(:vec_face_embeddings)
+      raise "This database has a table that only Canister 0.2.0 or older can remove. " \
+        "Start Canister 0.2.0 with it once, then this version."
+    end
+
     # Matched on ids read through Ruby, as attachments store them as text and
     # people as blobs. A named person is kept, however they were created.
     unnamed = OldPerson.where(source: "auto", name: [nil, ""], favorite: false).pluck(:id)
     purge_attachments(ActiveStorage::Attachment.where(record_type: "Person", record_id: unnamed))
     purge_attachments(ActiveStorage::Attachment.where(record_type: "FaceEmbedding"))
 
-    drop_table :vec_face_embeddings
     drop_table :face_embeddings
     drop_table :tracklets
 

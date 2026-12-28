@@ -25,4 +25,30 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /must start with http/
     assert_equal 0, Setting.count
   end
+
+  test "says which version and commit is running" do
+    with_revision("0123456789abcdef") do
+      get settings_path
+      assert_select "a[href=?]", "#{Canister::SOURCE_URL}/releases/tag/v#{Canister::VERSION}", text: Canister::VERSION
+      assert_select "a[href=?]", "#{Canister::SOURCE_URL}/commit/0123456789abcdef", text: "0123456"
+    end
+  end
+
+  test "leaves out a commit it doesn't know" do
+    with_revision("unknown") do
+      get settings_path
+      assert_select "dt", text: "Version"
+      assert_select "dt", text: "Commit", count: 0
+    end
+  end
+
+  private
+
+  def with_revision(revision)
+    original = Rails.application.config.x.revision
+    Rails.application.config.x.revision = revision
+    yield
+  ensure
+    Rails.application.config.x.revision = original
+  end
 end
