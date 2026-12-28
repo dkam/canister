@@ -19,7 +19,17 @@ Bundler.require(*Rails.groups)
 
 module Canister
   VIDEO_EXTENSIONS = %w[m4v mp4 mov wmv mkv avi flv webm].freeze
-  MEDIA_EXTENSIONS = (%w[zip] + VIDEO_EXTENSIONS).freeze
+  # Formats browsers can show by themselves.
+  IMAGE_CONTENT_TYPES = {
+    ".jpg" => "image/jpeg",
+    ".jpeg" => "image/jpeg",
+    ".png" => "image/png",
+    ".gif" => "image/gif",
+    ".webp" => "image/webp",
+    ".avif" => "image/avif"
+  }.freeze
+  IMAGE_EXTENSIONS = IMAGE_CONTENT_TYPES.keys.map { |ext| ext.delete_prefix(".") }.freeze
+  MEDIA_EXTENSIONS = (%w[zip] + VIDEO_EXTENSIONS + IMAGE_EXTENSIONS).freeze
 
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.

@@ -2,10 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 
 // Reusable inline-edit for text fields (title, details, date).
 // Targets: display (read view), input (edit field)
-// Values: url (PATCH endpoint), field (param name), type (text|textarea|date)
+// Values: param (video|image), url (PATCH endpoint), field (param name), type (text|textarea|date)
 export default class extends Controller {
   static targets = ["display", "input"]
-  static values = { url: String, field: String }
+  static values = { url: String, field: String, param: { type: String, default: "video" } }
 
   connect() {
     this.inputTarget.hidden = true
@@ -48,7 +48,7 @@ export default class extends Controller {
         "X-CSRF-Token": csrfToken,
         "Accept": "application/json"
       },
-      body: JSON.stringify({ video: { [this.fieldValue]: value } })
+      body: JSON.stringify({ [this.paramValue]: { [this.fieldValue]: value } })
     })
       .then(response => response.json())
       .then(data => {

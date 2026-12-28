@@ -71,6 +71,41 @@ class ScanServiceTest < ActiveSupport::TestCase
     assert_equal @one, video.reload.library
   end
 
+  test "images and GIFs become images, whatever the case of their extension" do
+    write(@one, "cat.gif", "a" * 100)
+    write(@one, "PHOTO.JPG", "b" * 100)
+    write(@one, "clip.mp4", "c" * 100)
+
+    assert_enqueued_jobs 2, only: GenerateThumbnailJob do
+      ScanService.run(library_id: @one.id)
+    end
+
+    assert_equal ["PHOTO.JPG", "cat.gif"], @one.images.pluck(:path).sort
+    assert_equal ["clip.mp4"], @one.videos.pluck(:path)
+  end
+
+  test "a library can leave images out" do
+    write(@one, "poster.jpg", "a" * 100)
+    write(@one, "clip.mp4", "b" * 100)
+    @one.update!(scan_images: false)
+
+    ScanService.run(library_id: @one.id)
+    assert_equal ["clip.mp4"], @one.media_items.pluck(:path)
+  end
+
+  test "a moved image keeps its tags" do
+    write(@one, "old.png", "a" * 100)
+    write(@one, "other.png", "b" * 100)
+    scan(@one, "old.png")
+    image = Image.find_by!(path: "old.png")
+    image.add_tag("cats")
+
+    FileUtils.mv(file(@one, "old.png"), file(@two, "new.png"))
+    assert_no_difference("Image.count") { scan(@two, "new.png") }
+
+    assert_equal ["new.png", @two, ["cats"]], [image.reload.path, image.library, image.tag_list]
+  end
+
   test "remote hashes match local ones on either side of 64 KB" do
     [1, 100, 65_535, 65_536, 65_537, 200_000].each do |size|
       data = Random.new(size).bytes(size)

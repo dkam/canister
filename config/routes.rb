@@ -39,6 +39,13 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :images, only: [:index, :show, :update] do
+    member do
+      get :file
+      get :thumbnail
+    end
+  end
+
   # Legacy redirects
   get "/scenes", to: redirect("/videos")
   get "/scenes/:id", to: redirect("/videos/%{id}")

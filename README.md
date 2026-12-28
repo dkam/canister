@@ -7,6 +7,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 ## Features
 
 - Web UI for browsing, searching, and tagging videos (Turbo + Stimulus + Tailwind)
+- Images and animated GIFs, tagged and searched like videos
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding
 - Multiple library backends (local filesystem, WebDAV — more planned)

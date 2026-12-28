@@ -23,11 +23,14 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
   end
 
   test "a library without a folder uses the whole bucket" do
-    @library.path = "s3://media/"
     stub_request(:get, "#{ENDPOINT}/media").with(query: hash_including("prefix" => ""))
       .to_return(body: list_xml(["a.mp4"]), headers: xml)
 
-    assert_equal ["a.mp4"], @backend.list_files(extensions: %w[mp4])
+    ["s3://media/", "s3://media"].each do |path|
+      @library.path = path
+      assert_equal ["a.mp4"], @backend.list_files(extensions: %w[mp4]), path
+      assert_equal "/media/a.mp4", URI(@backend.direct_url("a.mp4")).path, path
+    end
   end
 
   test "file_status is present when the object is there" do
@@ -106,6 +109,11 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
     assert_equal 12.hours.to_i.to_s, query["X-Amz-Expires"]
     assert query["X-Amz-Signature"].present?
     assert_not_requested :any, /s3\.test/
+  end
+
+  test "direct_url gives images their own content type" do
+    query = URI.decode_www_form(URI(@backend.direct_url("cat.GIF")).query).to_h
+    assert_equal "image/gif", query["response-content-type"]
   end
 
   test "ffmpeg_input is safe inside double quotes in a shell command" do

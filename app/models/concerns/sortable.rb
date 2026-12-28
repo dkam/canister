@@ -16,7 +16,7 @@ module Sortable
       elsif params[:sort] == 'random'
         reorder('RANDOM()')
       elsif params[:sort] == 'videos_updated_at'
-        left_joins(:video).group(:id).reorder("videos.updated_at #{sort_direction}")
+        left_joins(:video).group(:id).reorder("media_items.updated_at #{sort_direction}")
       else
         reorder("#{table_name}.#{sort_column}" + ' ' + sort_direction)
       end

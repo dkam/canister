@@ -2,9 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 import TomSelect from "tom-select"
 
 // TomSelect-based multi-select for tags.
-// Values: url (PATCH video endpoint), searchUrl (GET /tags/search.json)
+// Values: param (video|image), url (PATCH endpoint), searchUrl (GET /tags/search.json)
 export default class extends Controller {
-  static values = { url: String, searchUrl: String, createUrl: String }
+  static values = { url: String, searchUrl: String, createUrl: String, param: { type: String, default: "video" } }
 
   connect() {
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
@@ -45,7 +45,7 @@ export default class extends Controller {
             "X-CSRF-Token": csrfToken,
             "Accept": "application/json"
           },
-          body: JSON.stringify({ video: { tag_ids: ids } })
+          body: JSON.stringify({ [this.paramValue]: { tag_ids: ids } })
         })
       }
     })

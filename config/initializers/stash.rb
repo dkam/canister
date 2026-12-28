@@ -10,6 +10,7 @@ module Canister
   # Metadata directories
   STASH_METADATA_DIRECTORY = ENV.fetch("STASH_PATH", Rails.root.join("metadata").to_s)
   STASH_VIDEOS_DIRECTORY = File.join(STASH_METADATA_DIRECTORY, "videos")
+  STASH_IMAGES_DIRECTORY = File.join(STASH_METADATA_DIRECTORY, "images")
   STASH_GALLERIES_DIRECTORY = File.join(STASH_METADATA_DIRECTORY, "galleries")
   STASH_PEOPLE_DIRECTORY = File.join(STASH_METADATA_DIRECTORY, "people")
   STASH_STUDIOS_DIRECTORY = File.join(STASH_METADATA_DIRECTORY, "studios")

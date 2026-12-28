@@ -18,7 +18,7 @@
           <p class="text-sm text-gray-500 dark:text-gray-400"><%= raw @pagy.info_tag %></p>
           <%= form_with url: library_path(@library), method: :get, class: "flex gap-2 items-center" do |f| %>
             <%= f.select :sort,
-                  [["Date Added", "created_at"], ["Title", "title"], ["Published Date", "date"], ["Rating", "rating"], ["Duration", "duration"], ["File Size", "size"], ["Random", "random"], ["Path", "path"]],
+                  video_sort_options,
                   { selected: params[:sort] || "created_at" },
                   class: "border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-1.5 text-sm focus:ring-indigo-500 dark:focus:ring-indigo-400 focus:border-indigo-500 dark:focus:border-indigo-400",
                   onchange: "this.form.requestSubmit()" %>

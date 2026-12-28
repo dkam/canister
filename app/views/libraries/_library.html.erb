@@ -59,6 +59,14 @@
       <dt class="text-gray-500 dark:text-gray-400">Videos</dt>
       <dd class="text-gray-900 dark:text-gray-100"><%= library.videos.size %></dd>
     </div>
+    <div>
+      <dt class="text-gray-500 dark:text-gray-400">Images</dt>
+      <dd class="text-gray-900 dark:text-gray-100">
+        <% image_count = library.images.size %>
+        <%= link_to_if image_count.positive?, image_count, images_path(library_id: library.id), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        <%= "(not scanned)" unless library.scan_images? %>
+      </dd>
+    </div>
   </dl>
 
   <div class="flex flex-col gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
@@ -67,7 +75,7 @@
     <%= button_to "Scan", scan_library_path(library), method: :post,
           class: "text-sm text-indigo-600 dark:text-indigo-400 hover:underline text-left" %>
     <%= button_to "Delete", library_path(library), method: :delete,
-          data: { turbo_confirm: "Delete library \"#{library.name}\" and all its videos?" },
+          data: { turbo_confirm: "Delete library \"#{library.name}\" and everything Canister knows about its files?" },
           class: "text-sm text-red-600 dark:text-red-400 hover:underline text-left" %>
   </div>
 </div>

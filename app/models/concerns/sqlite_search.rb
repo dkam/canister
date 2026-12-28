@@ -7,7 +7,7 @@ module SqliteSearch
     conn = self.class.connection
     primary_key = self.class.primary_key
     table_name = conn.quote_table_name("fts_#{self.class.table_name}")
-    foreign_key = conn.quote_column_name(self.class.to_s.foreign_key)
+    foreign_key = conn.quote_column_name(self.class.search_foreign_key)
     id_value = conn.quote(attributes[primary_key])
 
     # Build column names and values with proper quoting
@@ -32,7 +32,7 @@ module SqliteSearch
     conn = self.class.connection
     primary_key = self.class.primary_key
     table_name = conn.quote_table_name("fts_#{self.class.table_name}")
-    foreign_key = conn.quote_column_name(self.class.to_s.foreign_key)
+    foreign_key = conn.quote_column_name(self.class.search_foreign_key)
     id_value = conn.quote(attributes[primary_key])
 
     sql_delete = "DELETE FROM #{table_name} WHERE #{foreign_key} = #{id_value}"
@@ -50,7 +50,7 @@ module SqliteSearch
 
       conn = connection
       fts_table = conn.quote_table_name("fts_#{table_name}")
-      foreign_key_col = conn.quote_column_name(klass.to_s.foreign_key)
+      foreign_key_col = conn.quote_column_name(klass.search_foreign_key)
 
       # For FTS5, we need to remove/replace problematic characters
       # Remove characters that could cause FTS5 syntax errors (including periods which break token syntax)
@@ -86,7 +86,7 @@ module SqliteSearch
 
       conn = connection
       fts_table = conn.quote_table_name("fts_#{table_name}")
-      foreign_key_col = conn.quote_column_name(klass.to_s.foreign_key)
+      foreign_key_col = conn.quote_column_name(klass.search_foreign_key)
 
       # For exact matching in FTS5, wrap the query in double quotes
       # Remove dangerous characters first
@@ -116,6 +116,11 @@ module SqliteSearch
       class_attribute :search_scope_attrs, default: attrs
     end
 
+    # Subclasses share their base class's index.
+    def search_foreign_key
+      base_class.name.foreign_key
+    end
+
     def auto_update_search_index?
       auto_update_search_index
     end
@@ -123,10 +128,11 @@ module SqliteSearch
     def rebuild_search_index(*ids)
       target_ids = Array(ids)
       target_ids = self.ids if target_ids.empty?
+      return if target_ids.empty? && !base_class?
 
       conn = connection
       fts_table = conn.quote_table_name("fts_#{table_name}")
-      foreign_key_col = conn.quote_column_name(to_s.foreign_key)
+      foreign_key_col = conn.quote_column_name(search_foreign_key)
 
       # Delete existing records
       if target_ids.any?
@@ -162,10 +168,11 @@ module SqliteSearch
     def rebuild_search_index_in_batches(*ids, batch_size: 5000)
       target_ids = Array(ids)
       target_ids = self.ids if target_ids.empty?
+      return if target_ids.empty? && !base_class?
 
       conn = connection
       fts_table = conn.quote_table_name("fts_#{table_name}")
-      foreign_key_col = conn.quote_column_name(to_s.foreign_key)
+      foreign_key_col = conn.quote_column_name(search_foreign_key)
 
       # Delete existing records
       if target_ids.any?

@@ -2,7 +2,7 @@ class Person < ApplicationRecord
   include Filterable
 
   has_one_attached :image
-  has_and_belongs_to_many :videos
+  has_and_belongs_to_many :videos, join_table: :people_videos
   has_and_belongs_to_many :galleries
 
   # kind is prefixed so the generated `group` scope doesn't clobber AR's `group`.

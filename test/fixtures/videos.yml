@@ -1,3 +1,6 @@
+_fixture:
+  model_class: Video
+
 video:
   title: 'Video Title'
   details: 'Details'

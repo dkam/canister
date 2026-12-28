@@ -1,0 +1,43 @@
+<% content_for :title, @image.display_title %>
+<%= turbo_stream_from @image %>
+
+<div class="bg-black flex justify-center">
+  <% if @image.backend_available? %>
+    <%= link_to file_image_path(@image), target: "_blank", rel: "noopener", title: "Open the original" do %>
+      <img src="<%= file_image_path(@image) %>"
+           alt="<%= @image.display_title %>"
+           <%= tag.attributes(width: @image.width, height: @image.height) %>
+           class="w-auto h-auto max-w-full max-h-[75vh] object-contain">
+    <% end %>
+  <% else %>
+    <div class="py-24 px-6 text-center">
+      <p class="text-lg font-semibold text-white">Library unavailable</p>
+      <p class="mt-1 text-sm text-gray-300">This image's library can't be reached right now. Its details are still shown below.</p>
+    </div>
+  <% end %>
+</div>
+
+<div class="max-w-screen-lg mx-auto px-4 sm:px-6 py-6 md:flex md:gap-8">
+  <div class="flex-1 min-w-0">
+    <%= render "shared/item_heading", item: @image %>
+    <%= render "shared/item_tags", item: @image %>
+    <%= render "shared/item_details", item: @image %>
+  </div>
+
+  <div class="md:w-72 shrink-0">
+    <dl class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800 rounded-lg p-4 text-sm">
+      <% {
+           "Type" => [File.extname(@image.path).delete_prefix(".").upcase, ("animated" if @image.animated?)].compact.join(", "),
+           "Resolution" => ("#{@image.width}×#{@image.height}" if @image.width),
+           "Size" => format_filesize(@image.size),
+           "Added" => @image.created_at.strftime("%b %-d, %Y")
+         }.compact_blank.each do |label, value| %>
+        <div>
+          <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide"><%= label %></dt>
+          <dd class="font-medium text-gray-900 dark:text-gray-100"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+    <%= render "shared/item_file_info", item: @image %>
+  </div>
+</div>
