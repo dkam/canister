@@ -344,3 +344,8 @@ video.video-js {
 .dark .ts-dropdown .create {
   color: var(--color-gray-300);
 }
+/* The "Add …" row while highlighted. TomSelect's own stylesheet loads after this
+   one and colours it dark grey, so this needs the extra class to win. */
+.dark .ts-dropdown .active.create {
+  color: white;
+}
