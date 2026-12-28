@@ -79,18 +79,19 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["http://minio.test:9000", "garage"], @library.reload.values_at(:endpoint, :region)
   end
 
-  test "DELETE destroy" do
-    assert_difference("Library.count", -1) do
-      delete library_path(@library)
-    end
+  test "DELETE destroy hides the library at once and removes it in a job" do
+    delete library_path(@library)
     assert_redirected_to libraries_path
+    assert_not_includes Library.visible, @library
+
+    assert_difference("Library.count", -1) { perform_enqueued_jobs(only: DestroyLibraryJob) }
   end
 
   test "DELETE destroy removes the library's videos" do
     video = Video.new(path: "test/video.mp4", library: @library)
     video.checksums.build(checksum_type: :opensubtitles, hash_value: "abc123")
     video.save!
-    delete library_path(@library)
+    perform_enqueued_jobs(only: DestroyLibraryJob) { delete library_path(@library) }
     assert_not Video.exists?(video.id)
   end
 
