@@ -60,9 +60,29 @@ class CleanServiceTest < ActiveSupport::TestCase
     assert Video.exists?(video.id)
   end
 
+  test "checks plain HTTP libraries the same way" do
+    http = Library.create!(name: "HTTP clean", path: "http://files.test/", kind: "http")
+    kept = video(http, "kept.mp4")
+    gone = video(http, "gone.mp4")
+    down = video(http, "down.mp4")
+    {"kept" => 200, "gone" => 404, "down" => 503}.each do |name, status|
+      stub_request(:head, "http://files.test/#{name}.mp4").to_return(status: status)
+    end
+
+    stub_request(:get, "http://files.test/").to_return(body: "<html><body></body></html>")
+    clean # empty index
+    assert Video.exists?(gone.id)
+
+    stub_request(:get, "http://files.test/").to_return(body: %(<a href="kept.mp4">kept.mp4</a>))
+    clean
+    assert Video.exists?(kept.id)
+    assert Video.exists?(down.id)
+    refute Video.exists?(gone.id)
+  end
+
   test "keeps videos in a library kind it cannot check" do
-    s3 = Library.create!(name: "Bucket", path: "s3://bucket", kind: "s3")
-    video = video(s3, "clip.mp4")
+    plex = Library.create!(name: "Plex", path: "http://plex.test", kind: "plex")
+    video = video(plex, "clip.mp4")
 
     clean
     assert Video.exists?(video.id)

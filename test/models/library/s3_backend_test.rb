@@ -10,7 +10,7 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
   end
 
   test "list_files follows pages and returns paths relative to the prefix" do
-    stub_list(["tv/", "tv/a.mp4", "tv/notes.txt"], next_token: "more")
+    stub_list(["tv/", "tv/a.mp4", "tv/._a.mp4", "tv/.trash/b.mp4", "tv/notes.txt"], next_token: "more")
     stub_list(["tv/Season 1/C+C & É.MKV"], token: "more")
 
     assert_equal ["a.mp4", "Season 1/C+C & É.MKV"], @backend.list_files(extensions: %w[mp4 mkv])
@@ -37,13 +37,25 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
 
   test "file_status is missing when the object is gone from a readable bucket" do
     stub_head(404)
+    stub_get_error("NoSuchKey")
     stub_list(["tv/b.mp4"])
     assert_equal :missing, @backend.file_status("a.mp4")
   end
 
-  test "file_status is unknown when the bucket itself is gone" do
+  test "file_status is unknown when a 404 isn't about the object" do
     stub_head(404)
-    stub_request(:get, /s3\.test/).to_return(status: 404)
+    stub_list(["tv/b.mp4"])
+
+    ["NoSuchBucket", "NotFound", nil].each do |code|
+      stub_get_error(code)
+      assert_equal :unknown, @backend.file_status("a.mp4"), code.inspect
+    end
+  end
+
+  test "file_status is unknown when the whole folder is empty" do
+    stub_head(404)
+    stub_get_error("NoSuchKey")
+    stub_list([])
     assert_equal :unknown, @backend.file_status("a.mp4")
   end
 
@@ -56,13 +68,26 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
     assert_equal :unknown, @backend.file_status("a.mp4")
   end
 
-  test "available? needs something in the prefix besides its folder object" do
+  test "populated? needs something in the prefix besides its folder object" do
     stub_list(["tv/"])
-    refute @backend.available?
+    refute @backend.populated?
 
     WebMock.reset!
     stub_list(["tv/", "tv/a.mp4"])
-    assert @backend.available?
+    assert @backend.populated?
+  end
+
+  test "probe asks the bucket once and treats any answer but a server error as reachable" do
+    {200 => true, 403 => true, 404 => true, 501 => false}.each do |status, reachable|
+      WebMock.reset!
+      stub_request(:head, "#{ENDPOINT}/media").to_return(status: status)
+      assert_equal reachable, @backend.probe, status
+      assert_not_requested :get, /s3\.test/
+    end
+
+    WebMock.reset!
+    stub_request(:head, /s3\.test/).to_timeout
+    refute @backend.probe
   end
 
   test "read_range asks for an inclusive byte range" do
@@ -98,6 +123,11 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
 
   def stub_head(status)
     stub_request(:head, "#{ENDPOINT}/media/tv/a.mp4").to_return(status: status)
+  end
+
+  def stub_get_error(code)
+    stub_request(:get, "#{ENDPOINT}/media/tv/a.mp4")
+      .to_return(status: 404, body: code ? "<Error><Code>#{code}</Code></Error>" : "", headers: xml)
   end
 
   def stub_list(keys, token: nil, next_token: nil)

@@ -5,8 +5,26 @@ class Person < ApplicationRecord
   has_and_belongs_to_many :videos
   has_and_belongs_to_many :galleries
 
+  # kind is prefixed so the generated `group` scope doesn't clobber AR's `group`.
+  enum :kind, {person: "person", group: "group"}, prefix: :kind
+  enum :source, {manual: "manual", auto: "auto"}, prefix: :source
+
+  has_and_belongs_to_many :members,
+    class_name: "Person",
+    join_table: :group_memberships,
+    foreign_key: :group_id,
+    association_foreign_key: :member_id
+
+  has_and_belongs_to_many :groups,
+    class_name: "Person",
+    join_table: :group_memberships,
+    foreign_key: :member_id,
+    association_foreign_key: :group_id
+
+  has_many :tracklets, dependent: :nullify
+
   attr_accessor :skip_image_validation
-  validate :image_attached, unless: :skip_image_validation
+  validate :image_attached, unless: -> { skip_image_validation || source_auto? }
 
   scoped_search on: [:name, :birthdate, :ethnicity]
 

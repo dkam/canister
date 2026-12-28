@@ -33,7 +33,7 @@ class CleanService
     Video.where(library_id: nil).find_each { |video| remove_if_missing(video) }
 
     Library.find_each do |library|
-      unless available?(library)
+      unless populated?(library)
         Rails.logger.warn("Skipping #{library.name}: #{library.path} is unreachable or empty")
         next
       end
@@ -42,8 +42,8 @@ class CleanService
     end
   end
 
-  def available?(library)
-    library.backend.available?
+  def populated?(library)
+    library.backend.populated?
   rescue => e
     Rails.logger.warn("Could not check #{library.name}: #{e.message}")
     false

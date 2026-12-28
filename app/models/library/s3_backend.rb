@@ -27,8 +27,10 @@ class Library::S3Backend < Library::Backend
 
     client.list_objects_v2(bucket: bucket, prefix: prefix).flat_map do |page|
       page.contents.filter_map do |object|
-        extension = File.extname(object.key).downcase.delete_prefix(".")
-        object.key.delete_prefix(prefix) if wanted.include?(extension)
+        path = object.key.delete_prefix(prefix)
+        next if path.split("/").any? { |segment| segment.start_with?(".") } # as LocalBackend
+
+        path if wanted.include?(File.extname(path).downcase.delete_prefix("."))
       end
     end
   rescue => e
@@ -37,26 +39,40 @@ class Library::S3Backend < Library::Backend
   end
 
   def file_exists?(relative_path)
-    file_status(relative_path) == :present
+    head(relative_path)
+    true
+  rescue
+    false
   end
 
   def file_status(relative_path)
     head(relative_path)
     :present
   rescue Aws::S3::Errors::NotFound, Aws::S3::Errors::NoSuchKey
-    # A missing bucket is a 404 as well.
-    available? ? :missing : :unknown
+    confirmed_missing?(relative_path) ? :missing : :unknown
   rescue => e
     Rails.logger.warn "S3 file_status error: #{e.message}"
     :unknown
   end
 
-  def available?
+  def populated?
     # The prefix itself can exist as an empty "folder" object.
     client.list_objects_v2(bucket: bucket, prefix: prefix, max_keys: 2)
       .contents.any? { |object| object.key != prefix }
   rescue => e
-    Rails.logger.warn "S3 available? error: #{e.message}"
+    Rails.logger.warn "S3 populated? error: #{e.message}"
+    false
+  end
+
+  # Reachable if the service answers, as for HTTP. A key limited to one folder may
+  # be refused here and still play videos, so only server errors count as down.
+  def probe
+    client.head_bucket(bucket: bucket)
+    true
+  rescue Aws::Errors::ServiceError => e
+    e.context.http_response.status_code < 500
+  rescue => e
+    Rails.logger.warn "Library #{library.id} (#{library.path}) unreachable: #{e.class}: #{e.message}"
     false
   end
 
@@ -112,6 +128,19 @@ class Library::S3Backend < Library::Backend
     "#{prefix}#{relative_path}"
   end
 
+  # A HEAD 404 has no body to say what is missing: the object, the bucket, or the
+  # service behind a proxy. A GET names the object, and an empty folder is more
+  # likely a wrong or unmounted one than a library whose every file was deleted.
+  def confirmed_missing?(relative_path)
+    client.get_object(bucket: bucket, key: key(relative_path), range: "bytes=0-0")
+    false
+  rescue Aws::S3::Errors::NoSuchKey
+    populated?
+  rescue => e
+    Rails.logger.warn "S3 file_status error: #{e.class}: #{e.message}"
+    false
+  end
+
   def head(relative_path)
     client.head_object(bucket: bucket, key: key(relative_path))
   end
@@ -132,8 +161,9 @@ class Library::S3Backend < Library::Backend
       region: library.region.presence || DEFAULT_REGION,
       # Not every compatible service implements the newer checksums.
       response_checksum_validation: "when_required",
-      http_open_timeout: 5,
-      http_read_timeout: 30
+      http_open_timeout: Library::HttpBackend::OPEN_TIMEOUT,
+      http_read_timeout: Library::HttpBackend::READ_TIMEOUT,
+      retry_limit: 1
     }
 
     if library.endpoint.present?

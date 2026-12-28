@@ -9,6 +9,8 @@
       },
       class: "block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow overflow-hidden group" do %>
 
+  <%= turbo_stream_from video, :card %>
+
   <%# Thumbnail / preview %>
   <div class="relative aspect-video bg-gray-100 dark:bg-gray-700 overflow-hidden">
     <img src="<%= screenshot_video_path(video) %>"

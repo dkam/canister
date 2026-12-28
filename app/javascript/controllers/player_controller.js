@@ -11,9 +11,10 @@ export default class extends Controller {
     spriteVtt: String,
     videoId: String,
     title: String,
+    markers: { type: Array, default: [] },
   }
 
-  static targets = ["overlay", "playBtn"]
+  static targets = ["overlay", "playBtn", "unavailable"]
 
   connect() {
     const videoEl = this.element.querySelector("video")
@@ -24,9 +25,50 @@ export default class extends Controller {
       return
     }
 
-    this._sourceIndex = 0
+    // Connect-once wiring — independent of whether a player gets built, so it
+    // survives navigating between playable and unavailable videos.
+    this._boundKeydown = this._handleKeydown.bind(this)
+    document.addEventListener("keydown", this._boundKeydown)
+
+    this._boundBeforeVisit = () => { if (this.player) this.player.pause() }
+    document.addEventListener("turbo:before-visit", this._boundBeforeVisit)
+
+    this._boundBeforeCache = () => this._teardown()
+    document.addEventListener("turbo:before-cache", this._boundBeforeCache)
+
+    this._hideMiniPlayer()
+    this._saveInterval = setInterval(() => this._savePosition(), 5000)
+
+    this._connected = true
+    this._render()
+  }
+
+  // Build the player, swap its source, or show the "unavailable" notice
+  // depending on whether the current video has a playable stream. Called on
+  // connect and whenever the streams value changes (Turbo navigation).
+  _render() {
     const first = this.streamsValue[0]
-    if (!first) return
+
+    if (!first) {
+      if (this.player) {
+        this.player.pause()
+        this.player.reset()
+      }
+      this._showUnavailable()
+      return
+    }
+
+    this._hideUnavailable()
+    if (this.player) {
+      this._reloadSource(first)
+    } else {
+      this._buildPlayer(first)
+    }
+  }
+
+  _buildPlayer(first) {
+    const videoEl = this.element.querySelector("video")
+    this._sourceIndex = 0
 
     const shouldAutoplay = !!sessionStorage.getItem("canister-autoplay")
     if (shouldAutoplay) sessionStorage.removeItem("canister-autoplay")
@@ -78,35 +120,109 @@ export default class extends Controller {
     // Auto-navigate on ended
     this.player.on("ended", () => this._onEnded())
 
+    // Stall recovery — if the player sits in "waiting" too long on an HLS
+    // source, rebuild the source and resume at currentTime. Catches the
+    // VHS/Safari stall mode where seeking won't unstick the player.
+    this._setupStallRecovery(first)
+
     // Compute nav URLs from client-side queue
     this._navUrls = this._getNavUrls()
 
     // Add prev/next buttons to control bar
     this._addNavButtons()
 
-    // Keyboard shortcuts
-    this._boundKeydown = this._handleKeydown.bind(this)
-    document.addEventListener("keydown", this._boundKeydown)
-
-    // Stop playback before Turbo navigates away
-    this._boundBeforeVisit = () => { if (this.player) this.player.pause() }
-    document.addEventListener("turbo:before-visit", this._boundBeforeVisit)
-
-    // Dispose player before Turbo caches the page — keeps the snapshot clean
-    this._boundBeforeCache = () => this._teardown()
-    document.addEventListener("turbo:before-cache", this._boundBeforeCache)
-
     // Overlay visibility
     this._setupOverlay()
 
-    this._hideMiniPlayer()
-    this._saveInterval = setInterval(() => this._savePosition(), 5000)
+    // Markers drawn on the seek bar
+    this._addTimelineMarkers()
+
+    // Let companion controllers (scrubber, etc.) hook into this player instance
+    this._announcePlayer()
+  }
+
+  _showUnavailable() {
+    if (this.posterValue) {
+      if (this.player) {
+        this.player.poster(this.posterValue)
+      } else {
+        const videoEl = this.element.querySelector("video")
+        if (videoEl) videoEl.setAttribute("poster", this.posterValue)
+      }
+    }
+    if (this.hasOverlayTarget) this.overlayTarget.classList.remove("player-overlay--visible")
+    if (this.hasUnavailableTarget) this.unavailableTarget.style.display = "flex"
+  }
+
+  _hideUnavailable() {
+    if (this.hasUnavailableTarget) this.unavailableTarget.style.display = "none"
+  }
+
+  _announcePlayer() {
+    document.dispatchEvent(new CustomEvent("canister:player-ready", {
+      detail: { player: this.player, videoId: this.videoIdValue }
+    }))
+  }
+
+  // --- Timeline markers on the seek bar ---
+
+  _addTimelineMarkers() {
+    if (!this.player) return
+    this.player.ready(() => {
+      const duration = this.player.duration()
+      if (duration && isFinite(duration)) {
+        this._renderMarkers()
+      } else {
+        this.player.one("loadedmetadata", () => this._renderMarkers())
+      }
+    })
+  }
+
+  _renderMarkers() {
+    if (!this.player) return
+    const holder = this.player.el().querySelector(".vjs-progress-holder")
+    if (!holder) return
+
+    const duration = this.player.duration()
+    if (!duration || !isFinite(duration)) return
+
+    holder.querySelectorAll(".vjs-marker").forEach((el) => el.remove())
+    if (!this.markersValue.length) return
+
+    const pct = (t) => Math.max(0, Math.min(1, t / duration)) * 100
+
+    this.markersValue.forEach((m) => {
+      const seek = (e) => {
+        e.stopPropagation()
+        this.player.currentTime(m.seconds)
+      }
+
+      if (m.end_seconds != null && m.end_seconds > m.seconds) {
+        const bar = document.createElement("div")
+        bar.className = "vjs-marker vjs-marker-range"
+        bar.style.left = `${pct(m.seconds)}%`
+        bar.style.width = `${Math.max(0.3, pct(m.end_seconds) - pct(m.seconds))}%`
+        bar.style.backgroundColor = m.color
+        bar.title = m.title
+        bar.addEventListener("click", seek)
+        holder.appendChild(bar)
+      }
+
+      const dot = document.createElement("div")
+      dot.className = "vjs-marker vjs-marker-dot"
+      dot.style.left = `${pct(m.seconds)}%`
+      dot.style.backgroundColor = m.color
+      dot.title = m.title
+      dot.addEventListener("click", seek)
+      holder.appendChild(dot)
+    })
   }
 
   disconnect() {
     document.removeEventListener("keydown", this._boundKeydown)
     document.removeEventListener("turbo:before-visit", this._boundBeforeVisit)
     document.removeEventListener("turbo:before-cache", this._boundBeforeCache)
+    clearInterval(this._saveInterval) // set in connect() even when no player was built
     this._teardown()
   }
 
@@ -116,6 +232,7 @@ export default class extends Controller {
     clearInterval(this._saveInterval)
     clearTimeout(this._endedTimeout)
     clearTimeout(this._overlayTimeout)
+    clearTimeout(this._stallTimeout)
     this._savePosition()
 
     if (this._vttThumbnails) {
@@ -136,12 +253,18 @@ export default class extends Controller {
     this.player = null
   }
 
-  // Triggered by Turbo when the data attribute updates (video-to-video navigation)
+  // Triggered by Turbo when the data attribute updates (video-to-video navigation).
+  // The initial fire happens before connect(), so defer to connect()'s own render.
   streamsValueChanged() {
-    if (!this.player || !this.streamsValue.length) return
+    if (!this._connected) return
+    this._render()
+  }
 
+  _reloadSource(first) {
     this._sourceIndex = 0
-    const first = this.streamsValue[0]
+    this._stallSource = first
+    this._stallAttempts = 0
+    clearTimeout(this._stallTimeout)
 
     this.player.off("seeking")
     this.player.src([{ src: first.url, type: first.mime_type }])
@@ -162,6 +285,9 @@ export default class extends Controller {
     if (this._vttThumbnails && this.spriteVttValue) {
       this._vttThumbnails.updateSrc(this.spriteVttValue)
     }
+
+    // Re-render markers for the new video once its metadata loads
+    this.player.one("loadedmetadata", () => this._renderMarkers())
   }
 
   // --- Public actions for overlay buttons ---
@@ -179,6 +305,13 @@ export default class extends Controller {
   skipForward() {
     if (!this.player) return
     this.player.currentTime(Math.min(this.player.duration(), this.player.currentTime() + 10))
+  }
+
+  restart() {
+    if (!this.player) return
+    sessionStorage.removeItem(`canister-video-${this.videoIdValue}`)
+    this.player.currentTime(0)
+    this.player.play()
   }
 
   // --- Keyboard Shortcuts ---
@@ -238,6 +371,9 @@ export default class extends Controller {
         break
       case "p":
         this._navigatePrev()
+        break
+      case "r":
+        this.restart()
         break
       default:
         if (key >= "0" && key <= "9") {
@@ -332,6 +468,48 @@ export default class extends Controller {
     window.Turbo.visit(url)
   }
 
+  // --- Stall recovery ---
+
+  _setupStallRecovery(source) {
+    this._stallSource = source
+    this._stallAttempts = 0
+
+    const arm = () => {
+      clearTimeout(this._stallTimeout)
+      if (this.player.paused() || this.player.ended()) return
+      this._stallTimeout = setTimeout(() => this._recoverStall(), 8000)
+    }
+
+    const cancel = () => clearTimeout(this._stallTimeout)
+
+    this.player.on("waiting", arm)
+    this.player.on("stalled", arm)
+    this.player.on("playing", () => { cancel(); this._stallAttempts = 0 })
+    this.player.on("pause", cancel)
+    this.player.on("ended", cancel)
+  }
+
+  _recoverStall() {
+    if (!this.player || this.player.paused() || this.player.ended()) return
+    if (this._stallAttempts >= 3) {
+      console.warn("Player stall: giving up after 3 recovery attempts")
+      return
+    }
+    this._stallAttempts += 1
+
+    const resumeAt = this.player.currentTime()
+    const source = this._stallSource
+    console.warn(`Player stall at ${resumeAt.toFixed(1)}s — rebuilding source (attempt ${this._stallAttempts})`)
+
+    this.player.off("seeking")
+    this.player.src([{ src: source.url, type: source.mime_type }])
+    this._attachSeekHandler(source)
+    this.player.one("loadedmetadata", () => {
+      this.player.currentTime(resumeAt)
+      this.player.play()
+    })
+  }
+
   _onEnded() {
     if (this._navUrls.next) {
       this._endedTimeout = setTimeout(() => this._navigateNext(), 3000)
@@ -339,9 +517,18 @@ export default class extends Controller {
   }
 
   _addNavButtons() {
-    if (!this._navUrls.inQueue) return
-
     const Button = window.videojs.getComponent("Button")
+
+    // Restart-from-beginning is always available, even when there's no queue.
+    const restartBtn = new Button(this.player, {
+      clickHandler: () => this.restart()
+    })
+    restartBtn.addClass("vjs-restart")
+    restartBtn.controlText("Restart from beginning (r)")
+    restartBtn.el().innerHTML = '<span class="vjs-icon-placeholder" aria-hidden="true">&#x21BA;</span>'
+    this.player.controlBar.addChild(restartBtn, {}, 0)
+
+    if (!this._navUrls.inQueue) return
 
     const prevBtn = new Button(this.player, {
       clickHandler: () => { if (this._navUrls.prev) this._navigatePrev() }
@@ -359,8 +546,8 @@ export default class extends Controller {
     nextBtn.controlText("Next video")
     nextBtn.el().innerHTML = '<span class="vjs-icon-placeholder" aria-hidden="true">&#9654;&#9654;</span>'
     if (!this._navUrls.next) nextBtn.disable()
-    // Insert after prev button and play button
-    this.player.controlBar.addChild(nextBtn, {}, 2)
+    // Insert after prev/restart and play button
+    this.player.controlBar.addChild(nextBtn, {}, 3)
   }
 
   // --- Big Center Overlay ---
@@ -439,6 +626,8 @@ export default class extends Controller {
     this.player.off("seeking")
     this.player.src([{ src: next.url, type: next.mime_type }])
     this._attachSeekHandler(next)
+    this._stallSource = next
+    this._stallAttempts = 0
     this.player.play()
   }
 

@@ -82,10 +82,19 @@ class Videos::StreamsController < ApplicationController
     return head :not_found unless config
 
     result = Hls::StreamManager.instance.request_segment(@video, segment, config)
-    if result == :ok
+    case result
+    when :ok
       send_file Hls::StreamManager.instance.cache.hls_dir(@video.id).join("#{segment}.ts"),
         disposition: "inline", type: "video/MP2T"
+    when Hls::StreamManager::TranscodeFailure
+      Rails.logger.error "[HLS] video=#{@video.id} seg=#{segment} respond=502 #{result.message}"
+      render plain: "Transcode failed for video #{@video.id} (segment #{segment}):\n#{result.message}",
+        status: :bad_gateway
+    when :timeout
+      Rails.logger.warn "[HLS] video=#{@video.id} seg=#{segment} respond=504 (waited #{Hls::StreamManager::SEGMENT_WAIT_TIMEOUT}s)"
+      head :gateway_timeout
     else
+      Rails.logger.warn "[HLS] video=#{@video.id} seg=#{segment} respond=404"
       head :not_found
     end
   end
@@ -97,17 +106,17 @@ class Videos::StreamsController < ApplicationController
   end
 
   def build_ffmpeg_command(config, start_time)
+    input = @video.ffmpeg_input
+
     cmd = %w[ffmpeg -hide_banner -loglevel error]
-
+    cmd += Hls::FfmpegCommand.input_opts(input)
     cmd += ["-ss", start_time.to_s] if start_time > 0
-    cmd += ["-i", @video.ffmpeg_input]
+    cmd += ["-i", input]
 
-    # Video codec
-    cmd += if config[:video_copy]
-      %w[-c:v copy]
-    else
-      %w[-c:v libx264 -preset veryfast -crf 23]
-    end
+    # Video codec — shared encoder selection (hardware-accelerated when available,
+    # caps resolution, forces yuv420p). No forced keyframes: progressive MP4 isn't
+    # segmented, so it doesn't need them.
+    cmd += VideoEncoder.video_opts(copy: config[:video_copy])
 
     # Audio codec
     cmd += if config[:audio_transcode]

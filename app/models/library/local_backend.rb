@@ -13,10 +13,10 @@ class Library::LocalBackend < Library::Backend
   def file_status(relative_path)
     return :present if file_exists?(relative_path)
 
-    available? ? :missing : :unknown
+    populated? ? :missing : :unknown
   end
 
-  def available?
+  def populated?
     Dir.exist?(base_path) && !Dir.empty?(base_path)
   rescue SystemCallError
     false

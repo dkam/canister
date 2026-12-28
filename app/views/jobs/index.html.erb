@@ -1,0 +1,78 @@
+<% content_for :title, "Jobs" %>
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 space-y-10">
+
+  <section>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Tasks</h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+      Queue: <%= @counts[:pending] %> pending · <%= @counts[:running] %> running · <%= @counts[:failed] %> failed
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <%= render "task_card", name: "scan_all", title: "Scan all libraries",
+            blurb: "Enqueue ScanJob for every visible library." %>
+      <%= render "task_card", name: "previews", title: "Generate missing previews",
+            blurb: "Find videos without a preview clip, enqueue GeneratePreviewJob." %>
+      <%= render "task_card", name: "sprites",  title: "Generate missing sprites",
+            blurb: "Find videos without a sprite image, enqueue GenerateSpriteJob." %>
+      <%= render "task_card", name: "probes",   title: "Probe missing metadata",
+            blurb: "Find videos without duration, enqueue ProbeVideoJob." %>
+      <%= render "task_card", name: "faces",    title: "Detect faces",
+            blurb: "Find videos without tracklets, enqueue TrackFacesJob." %>
+      <%= render "task_card", name: "cleanup",  title: "Cleanup orphans",
+            blurb: "Remove orphaned generated files and stale Video records." %>
+    </div>
+  </section>
+
+  <% if @running.any? || @pending_by_class.any? %>
+    <section>
+      <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">In flight</h2>
+
+      <% if @running.any? %>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+          Running <span class="text-gray-400 dark:text-gray-500 font-normal">(<%= @running.size %>)</span>
+        </h3>
+        <div class="space-y-2 mb-6">
+          <% @running.each do |ce| %>
+            <% args = ce.job.arguments.is_a?(Hash) ? ce.job.arguments["arguments"] : ce.job.arguments %>
+            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 flex items-center gap-4">
+              <span class="text-sm font-semibold text-gray-900 dark:text-gray-100 font-mono"><%= ce.job.class_name %></span>
+              <span class="text-xs text-gray-500 dark:text-gray-400 font-mono truncate flex-1"><%= Array(args).inspect[0, 120] %></span>
+              <span class="text-xs text-gray-400 dark:text-gray-500 font-mono shrink-0">
+                <%= distance_of_time_in_words(ce.created_at, Time.current) %> ago
+              </span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @pending_by_class.any? %>
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+          Pending <span class="text-gray-400 dark:text-gray-500 font-normal">(<%= @pending_by_class.sum { |_k, n| n } %>)</span>
+        </h3>
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
+          <% @pending_by_class.each do |klass, count| %>
+            <div class="px-4 py-2 flex items-center justify-between text-sm">
+              <span class="font-mono text-gray-900 dark:text-gray-100"><%= klass %></span>
+              <span class="font-mono text-gray-500 dark:text-gray-400"><%= count %></span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">
+        Failed Jobs
+        <span class="text-gray-400 dark:text-gray-500 text-base font-normal">(<%= @total %>)</span>
+      </h2>
+    </div>
+    <% if @buckets.any? %>
+      <div class="space-y-3">
+        <%= render partial: "bucket", collection: @buckets, as: :bucket %>
+      </div>
+    <% else %>
+      <p class="text-gray-400 dark:text-gray-500">No failed jobs.</p>
+    <% end %>
+  </section>
+</div>

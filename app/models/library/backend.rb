@@ -19,9 +19,10 @@ class Library::Backend
     raise NotImplementedError
   end
 
-  # Whether the library's root can be read and holds something. An empty root
-  # counts as unavailable, because that is what an unmounted volume looks like.
-  def available?
+  # Whether the library's root can be read right now and holds something. An
+  # empty root doesn't count, because that is what an unmounted volume looks
+  # like. Uncached and stricter than #available?: check it before deleting.
+  def populated?
     raise NotImplementedError
   end
 
@@ -47,5 +48,70 @@ class Library::Backend
 
   def remote?
     !local?
+  end
+
+  # Whether this kind has a working backend implementation. Unsupported
+  # kinds (jellyfin, plex, dlna, unknown) override this to false.
+  def supported?
+    true
+  end
+
+  # Coarse health of the backend, for UI messaging.
+  # :unsupported — no implementation for this kind
+  # :unreachable — implemented but the server isn't answering
+  # :available   — implemented and reachable
+  def status
+    return :unsupported unless supported?
+
+    available? ? :available : :unreachable
+  end
+
+  def status_label
+    case status
+    when :unsupported then "Unsupported backend"
+    when :unreachable then "Unreachable"
+    else "Available"
+    end
+  end
+
+  # How long a probe result is trusted before we probe again. Asymmetric:
+  # a reachable backend is re-checked often so it stays fresh, while an
+  # unreachable one is backed off so a dead server is hit at most once per
+  # window instead of paying the connect timeout on every request.
+  REACHABLE_TTL = 30        # seconds
+  UNREACHABLE_TTL = 5 * 60  # seconds
+
+  # Cheap, persisted liveness check. Local backends are always available.
+  # Remote backends probe the server and record the result on the library,
+  # so the status survives restarts and is visible in the UI.
+  def available?
+    return true if local?
+    return probe unless library.persisted? # nothing to cache on an unsaved record
+
+    refresh_reachability! unless reachability_fresh?
+    library.reachability_reachable?
+  end
+
+  # Subclasses override to perform an actual reachability probe.
+  # Must return true (reachable) or false (unreachable), never raise.
+  def probe
+    true
+  end
+
+  private
+
+  def reachability_fresh?
+    checked = library.reachability_checked_at
+    return false if checked.nil?
+
+    ttl = library.reachability_unreachable? ? UNREACHABLE_TTL : REACHABLE_TTL
+    checked > ttl.seconds.ago
+  end
+
+  def refresh_reachability!
+    library.update_columns(
+      reachability: probe ? "reachable" : "unreachable",
+      reachability_checked_at: Time.current
+    )
   end
 end

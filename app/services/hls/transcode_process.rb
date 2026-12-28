@@ -51,7 +51,7 @@ module Hls
 
     def stop
       return unless @stream&.pid
-      kill_process(@stream.pid)
+      terminate(@stream.pid)
       @stream.pid = nil
     end
 
@@ -80,6 +80,14 @@ module Hls
     def idle_seconds
       return 0 unless @stream
       Time.now - @stream.last_access
+    end
+
+    # Tail of the FFmpeg error log for the current/last transcode, if any.
+    def error_log(lines: 5)
+      return nil unless @stream
+      log = @stream.output_dir.join("ffmpeg.log")
+      return nil unless log.exist?
+      log.read.lines.last(lines).join.strip.presence
     end
 
     # Called every monitor tick. Renames dotfiles, detects exit, saves durations.
@@ -198,14 +206,29 @@ module Hls
       false
     end
 
-    def kill_process(pid)
+    # Terminate FFmpeg and BLOCK until it has actually exited before returning.
+    # A restart must not overlap the previous process: two ffmpegs writing .N.ts
+    # dotfiles into the same dir interleave and corrupt the segment timeline.
+    # Mirrors Stash, which only starts a new transcode once the old one is gone.
+    # TERM first (ffmpeg flushes and exits promptly); escalate to KILL only if it
+    # ignores TERM past the grace window.
+    def terminate(pid, term_grace: 2.0, kill_grace: 3.0)
       Process.kill("TERM", pid)
-      Thread.new do
-        sleep 5
-        Process.kill("KILL", pid) rescue nil
-      end
+      return if wait_for_death(pid, term_grace)
+      Process.kill("KILL", pid)
+      wait_for_death(pid, kill_grace)
     rescue Errno::ESRCH
       # Already exited
+    end
+
+    # Poll until the process is gone or the timeout elapses. Returns true if dead.
+    def wait_for_death(pid, timeout)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      loop do
+        return true unless process_alive?(pid)
+        return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        sleep 0.02
+      end
     end
   end
 end

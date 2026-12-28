@@ -51,6 +51,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.index ["hashable_type", "hashable_id"], name: "index_checksums_on_hashable_type_and_hashable_id"
   end
 
+  create_table "face_embeddings", id: :uuid, force: :cascade do |t|
+    t.float "bbox_x1"
+    t.float "bbox_x2"
+    t.float "bbox_y1"
+    t.float "bbox_y2"
+    t.datetime "created_at", null: false
+    t.text "embedding"
+    t.uuid "person_id"
+    t.float "quality_score"
+    t.integer "source_frame_ms"
+    t.uuid "tracklet_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["person_id"], name: "index_face_embeddings_on_person_id"
+    t.index ["tracklet_id"], name: "index_face_embeddings_on_tracklet_id"
+  end
+
   create_table "galleries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "ownable_id"
@@ -68,6 +84,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.index ["person_id"], name: "index_galleries_people_on_person_id"
   end
 
+  create_table "group_memberships", id: false, force: :cascade do |t|
+    t.uuid "group_id", null: false
+    t.uuid "member_id", null: false
+    t.index ["group_id", "member_id"], name: "index_group_memberships_on_group_id_and_member_id", unique: true
+    t.index ["group_id"], name: "index_group_memberships_on_group_id"
+    t.index ["member_id"], name: "index_group_memberships_on_member_id"
+  end
+
   create_table "libraries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "default_video_kind", default: "video", null: false
@@ -76,11 +100,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.string "name", null: false
     t.string "password"
     t.string "path", null: false
+    t.string "reachability", default: "unknown", null: false
+    t.datetime "reachability_checked_at"
     t.boolean "read_only", default: false, null: false
     t.string "region"
+    t.string "status", default: "active", null: false
     t.datetime "updated_at", null: false
     t.string "username"
     t.index ["path"], name: "index_libraries_on_path", unique: true
+    t.index ["status"], name: "index_libraries_on_status"
   end
 
   create_table "people", id: :uuid, force: :cascade do |t|
@@ -95,13 +123,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.boolean "favorite", default: false, null: false
     t.string "height"
     t.string "instagram"
+    t.string "kind", default: "person", null: false
     t.string "measurements"
     t.string "name"
     t.string "piercings"
+    t.string "source", default: "manual", null: false
     t.string "tattoos"
     t.string "twitter"
     t.datetime "updated_at", null: false
     t.string "url"
+    t.index ["kind"], name: "index_people_on_kind"
     t.index ["name"], name: "index_people_on_name"
   end
 
@@ -164,6 +195,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.index ["name"], name: "index_tags_on_name"
   end
 
+  create_table "tracklets", id: :uuid, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "end_ms"
+    t.uuid "person_id"
+    t.integer "shot_end_ms"
+    t.integer "shot_start_ms"
+    t.integer "start_ms"
+    t.datetime "updated_at", null: false
+    t.uuid "video_id", null: false
+    t.index ["person_id"], name: "index_tracklets_on_person_id"
+    t.index ["video_id"], name: "index_tracklets_on_video_id"
+  end
+
+# Could not dump table "vec_face_embeddings_vector_chunks00" because of following StandardError
+#   Unknown type '' for column 'rowid'
+
+
   create_table "video_markers", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.decimal "end_seconds"
@@ -185,6 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.decimal "duration", precision: 7, scale: 2
     t.decimal "framerate", precision: 7, scale: 2
     t.integer "height"
+    t.boolean "hls_copy_safe"
     t.json "hls_segment_durations"
     t.uuid "library_id"
     t.string "path"
@@ -202,9 +251,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "face_embeddings", "people"
+  add_foreign_key "face_embeddings", "tracklets"
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "videos"
   add_foreign_key "taggings", "tags"
+  add_foreign_key "tracklets", "people"
+  add_foreign_key "tracklets", "videos"
   add_foreign_key "video_markers", "tags", column: "primary_tag_id"
   add_foreign_key "video_markers", "videos"
   add_foreign_key "videos", "libraries"
@@ -213,4 +266,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "fts_videos", "fts5", ["title", "details", "path", "video_id UNINDEXED"]
+  create_virtual_table "vec_face_embeddings", "vec0", ["face_id TEXT PRIMARY KEY", "embedding float[512]"]
 end

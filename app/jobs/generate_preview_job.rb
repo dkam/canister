@@ -4,5 +4,6 @@ class GeneratePreviewJob < ApplicationJob
   def perform(video_id)
     video = Video.find(video_id)
     GeneratePreviewService.new(video: video).start
+    video.broadcast_thumbnail_refresh if video.preview_clip.attached?
   end
 end
