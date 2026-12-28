@@ -16,8 +16,7 @@
       <div class="flex flex-wrap gap-2">
         <% tags.each do |tag| %>
           <span class="inline-flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 py-1.5 text-sm">
-            <%# The name goes wherever the tag has something to show %>
-            <%= link_to tag.name, (tag.videos_count.zero? && tag.images_count.positive?) ? images_path(tags: [tag.id]) : videos_path(tags: [tag.id]),
+            <%= link_to tag.name, media_path(tags: [tag.id]),
                   class: "text-gray-700 dark:text-gray-300 hover:text-indigo-700 dark:hover:text-indigo-300" %>
             <% [[tag.videos_count, "video", videos_path(tags: [tag.id])], [tag.images_count, "image", images_path(tags: [tag.id])]].each do |count, noun, url| %>
               <% next if count.zero? %>

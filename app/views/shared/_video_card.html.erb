@@ -12,7 +12,7 @@
   <%= turbo_stream_from video, :card %>
 
   <%# Thumbnail / preview %>
-  <div class="relative aspect-video bg-gray-100 dark:bg-gray-700 overflow-hidden">
+  <div data-card-picture class="relative aspect-video bg-gray-100 dark:bg-gray-700 overflow-hidden">
     <img src="<%= screenshot_video_path(video) %>"
          alt="<%= video.title.presence || File.basename(video.path) %>"
          loading="lazy"

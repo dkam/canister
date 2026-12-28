@@ -1,0 +1,39 @@
+<% content_for :title, "All media" %>
+
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <div class="flex gap-6">
+
+    <aside class="hidden lg:block w-56 xl:w-64 shrink-0">
+      <div class="sticky top-20 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+        <%= render "shared/filter_sidebar", url: media_path, frame: "media", sorts: video_sort_options %>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 group/selection" data-controller="selection" data-action="keydown.esc@window->selection#clear">
+      <turbo-frame id="media" data-turbo-action="advance" data-controller="queue">
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= raw @pagy.info_tag %></p>
+
+        <%# Videos and images have cards of different shapes. Here they share one,
+            set from outside so it survives a card being swapped by a broadcast. %>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 [&_[data-card-picture]]:aspect-square">
+          <%= render partial: "media/tile", collection: @items, as: :item %>
+        </div>
+
+        <% if @items.empty? %>
+          <div class="text-center py-16 text-gray-400 dark:text-gray-500">
+            <p class="text-lg">Nothing found.</p>
+            <% if @filters_active %>
+              <%= link_to "Clear filters", media_path, data: {turbo_frame: "_top"}, class: "text-indigo-600 dark:text-indigo-400 hover:underline text-sm mt-2 inline-block" %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if @pagy.pages > 1 %>
+          <div class="mt-6 flex justify-center"><%= raw @pagy.series_nav %></div>
+        <% end %>
+      </turbo-frame>
+
+      <%= render "media/tagging_bar" %>
+    </div>
+  </div>
+</div>

@@ -10,7 +10,7 @@
 
   <%= turbo_stream_from image, :card %>
 
-  <div class="relative aspect-square bg-gray-100 dark:bg-gray-700 overflow-hidden">
+  <div data-card-picture class="relative aspect-square bg-gray-100 dark:bg-gray-700 overflow-hidden">
     <img src="<%= thumbnail_image_path(image) %>"
          alt="<%= image.display_title %>"
          loading="lazy"
