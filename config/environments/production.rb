@@ -18,6 +18,12 @@ Rails.application.configure do
   # or in config/master.key. This key is used to decrypt credentials (and other encrypted files).
   # config.require_master_key = true
 
+  # bin/docker-entrypoint makes this key when no other is given.
+  made_key = Rails.root.join("storage/secret_key_base")
+  if ENV["SECRET_KEY_BASE"].blank? && credentials.secret_key_base.blank? && made_key.exist?
+    config.secret_key_base = made_key.read.strip
+  end
+
   # Serve static files from `public/` (handled by Puma directly)
   config.public_file_server.enabled = ENV["RAILS_SERVE_STATIC_FILES"].present?
 

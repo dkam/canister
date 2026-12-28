@@ -1,23 +1,42 @@
+# The web server and the job worker share these settings. They need the same volumes,
+# because the web server shows files that the worker makes.
+x-app: &app
+  build: .
+  volumes:
+    # The app looks for a library's path under /app, so /videos is /app/videos here
+    - /videos:/app/videos
+    - /transcodes:/transcodes
+    - /storage:/app/storage
+  environment:
+    - RAILS_ENV=production
+    - RAILS_LOG_TO_STDOUT=true
+    - DEFAULT_LIBRARY_PATH=/videos
+    - TRANSCODE_PATH=/transcodes
+    - STASH_PATH=/app/storage/metadata
+    # Passed through if set in the shell or .env
+    - SECRET_KEY_BASE
+    - RAILS_MASTER_KEY
+
 services:
   web:
-    build: .
+    <<: *app
     ports:
       - "5002:3000"
-    volumes:
-      - /videos:/videos
-      - /transcodes:/transcodes
-      - /storage:/app/storage
-    environment:
-      - RAILS_ENV=production
-      - RAILS_LOG_TO_STDOUT=true
-      - DEFAULT_LIBRARY_PATH=/videos
-      - TRANSCODE_PATH=/transcodes
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
+
+  # Scans, thumbnails, previews and transcodes. Waits for the web server, which
+  # creates or migrates the databases.
+  jobs:
+    <<: *app
+    command: bin/jobs
+    depends_on:
+      web:
+        condition: service_healthy
 
 #  tuber:
 #    image: ghcr.io/tuberq/tuber:latest
