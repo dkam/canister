@@ -6,7 +6,7 @@
       <%= button_to form_url, method: :patch, params: {person_id: match.person.id},
             class: "flex items-center gap-2 pr-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm hover:border-indigo-500 overflow-hidden" do %>
         <% if match.person.image.attached? %>
-          <img src="<%= image_person_path(match.person) %>" alt="" class="w-9 h-9 object-cover">
+          <img src="<%= picture_path(match.person.image) %>" alt="" class="w-9 h-9 object-cover">
         <% else %>
           <span class="w-1 h-9"></span>
         <% end %>

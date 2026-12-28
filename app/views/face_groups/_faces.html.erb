@@ -1,6 +1,6 @@
 <%# Locals: group. Replaced while a check runs, as it finds better pictures. %>
 <div id="<%= dom_id(group, :faces) %>" class="flex flex-wrap gap-2 mb-3">
   <% group.faces.each do |face| %>
-    <%= image_tag rails_blob_path(face.crop, only_path: true), alt: "", loading: "lazy", class: "w-20 h-20 object-cover rounded" if face.crop.attached? %>
+    <%= image_tag picture_path(face.crop), alt: "", loading: "lazy", class: "w-20 h-20 object-cover rounded" if face.crop.attached? %>
   <% end %>
 </div>

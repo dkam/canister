@@ -59,9 +59,6 @@ Rails.application.routes.draw do
     collection do
       get :search
     end
-    member do
-      get :image
-    end
   end
 
   resources :faces, only: [:update, :destroy] do
@@ -73,11 +70,7 @@ Rails.application.routes.draw do
 
   resource :settings, only: [:show, :update]
 
-  resources :studios, only: [:index, :show] do
-    member do
-      get :image
-    end
-  end
+  resources :studios, only: [:index, :show]
 
   resources :libraries do
     member do
