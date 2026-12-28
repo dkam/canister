@@ -8,7 +8,7 @@ require "set"
 # any HTTP-based backend. Directory discovery crawls the server's HTML index.
 #
 # WebDAV is HTTP plus PROPFIND, so Library::WebdavBackend subclasses this and
-# overrides only #list_files.
+# overrides only #list_files and #populated?.
 class Library::HttpBackend < Library::Backend
   OPEN_TIMEOUT = 3  # seconds to establish the connection
   READ_TIMEOUT = 10 # seconds to wait for a response
@@ -43,6 +43,28 @@ class Library::HttpBackend < Library::Backend
     response = head(relative_path)
     response.is_a?(Net::HTTPSuccess)
   rescue
+    false
+  end
+
+  def file_status(relative_path)
+    case head(relative_path)
+    when Net::HTTPSuccess then :present
+    when Net::HTTPNotFound, Net::HTTPGone then :missing
+    else :unknown
+    end
+  rescue => e
+    Rails.logger.warn "HTTP file_status error: #{e.class}: #{e.message}"
+    :unknown
+  end
+
+  def populated?
+    root = URI.parse(ensure_trailing_slash(library.path))
+    body = fetch_index(root)
+    return false unless body
+
+    entries(body, root, root, Canister::MEDIA_EXTENSIONS.map(&:downcase)).any?(&:present?)
+  rescue => e
+    Rails.logger.warn "HTTP populated? error: #{e.class}: #{e.message}"
     false
   end
 

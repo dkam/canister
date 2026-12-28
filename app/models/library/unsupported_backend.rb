@@ -20,6 +20,14 @@ class Library::UnsupportedBackend < Library::Backend
     false
   end
 
+  def file_status(relative_path)
+    :unknown
+  end
+
+  def populated?
+    false
+  end
+
   def ffmpeg_input(relative_path)
     nil
   end

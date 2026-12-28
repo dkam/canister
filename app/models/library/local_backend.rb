@@ -10,6 +10,18 @@ class Library::LocalBackend < Library::Backend
     File.exist?(absolute_path(relative_path))
   end
 
+  def file_status(relative_path)
+    return :present if file_exists?(relative_path)
+
+    populated? ? :missing : :unknown
+  end
+
+  def populated?
+    Dir.exist?(base_path) && !Dir.empty?(base_path)
+  rescue SystemCallError
+    false
+  end
+
   def ffmpeg_input(relative_path)
     absolute_path(relative_path)
   end

@@ -13,6 +13,19 @@ class Library::Backend
     raise NotImplementedError
   end
 
+  # :present, :missing or :unknown (storage unreachable or gave no clear answer).
+  # Anything destructive must act only on :missing.
+  def file_status(relative_path)
+    raise NotImplementedError
+  end
+
+  # Whether the library's root can be read right now and holds something. An
+  # empty root doesn't count, because that is what an unmounted volume looks
+  # like. Uncached and stricter than #available?: check it before deleting.
+  def populated?
+    raise NotImplementedError
+  end
+
   def ffmpeg_input(relative_path)
     raise NotImplementedError
   end
