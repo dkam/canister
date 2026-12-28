@@ -29,8 +29,9 @@ Rails.application.routes.draw do
       get "vtt/chapter", to: "videos#chapter_vtt", as: :chapter_vtt
       get "vtt/sprite", to: "videos#sprite_vtt", as: :sprite_vtt
       get :sprite
-      post :detect_faces
     end
+    resource :frame_faces, only: :create, controller: "videos/frame_faces"
+    resource :cast_check, only: :create, controller: "videos/cast_checks"
     resources :video_markers, only: [] do
       member do
         get :stream
@@ -51,6 +52,15 @@ Rails.application.routes.draw do
       get :image
     end
   end
+
+  resources :faces, only: [:update, :destroy] do
+    post :ask_visage, on: :member
+  end
+  resources :face_groups, only: [:update, :destroy] do
+    post :ask_visage, on: :member
+  end
+
+  resource :settings, only: [:show, :update]
 
   resources :studios, only: [:index, :show] do
     member do

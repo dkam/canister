@@ -21,11 +21,15 @@ class Video < ApplicationRecord
   has_one :gallery, as: :ownable, dependent: :nullify
   has_many :video_markers, -> { order(seconds: :asc) }, dependent: :destroy
   has_many :screenshots, dependent: :destroy
-  has_many :tracklets, dependent: :destroy
+  has_many :faces, dependent: :destroy
+  has_many :face_groups, dependent: :destroy
   belongs_to :library, optional: true, touch: true
   belongs_to :studio, optional: true, touch: true
 
   before_destroy :cleanup_hls_cache
+
+  # Where the look for who else is in this video has got to. Nil if never asked.
+  enum :cast_check, {running: "running", done: "done", failed: "failed"}, prefix: true
 
   scoped_search on: [:title, :details, :path]
   scoped_search relation: :checksums, on: :hash_value
@@ -201,6 +205,24 @@ class Video < ApplicationRecord
       target: ActionView::RecordIdentifier.dom_id(self),
       partial: "shared/video_card", locals: { video: self }
     broadcast_refresh_to self
+  end
+
+  def start_cast_check
+    return if checking_cast?
+
+    update_columns(cast_check: "running", cast_check_started_at: Time.current)
+    CastCheckJob.perform_later(id)
+  end
+
+  # A check whose worker was killed never reports back, so stop waiting for it
+  def checking_cast?
+    cast_check_running? && cast_check_started_at&.after?(15.minutes.ago)
+  end
+
+  # Shows the result on the video's page if it's open
+  def finish_cast_check(result)
+    update_columns(cast_check: result)
+    broadcast_replace_to self, target: "cast-check", partial: "videos/cast_checks/panel", locals: {video: self}
   end
 
   def chapter_vtt

@@ -1,7 +1,7 @@
 class BatchEnqueueJob < ApplicationJob
   queue_as :default
 
-  KINDS = %w[previews sprites probes faces].freeze
+  KINDS = %w[previews sprites probes].freeze
 
   def perform(kind)
     case kind
@@ -11,8 +11,6 @@ class BatchEnqueueJob < ApplicationJob
       videos_missing_attachment(:sprite_image).find_each { |v| GenerateSpriteJob.perform_later(v.id) }
     when "probes"
       Video.where(duration: nil).find_each { |v| ProbeVideoJob.perform_later(v.id) }
-    when "faces"
-      videos_without_tracklets.find_each { |v| TrackFacesJob.perform_later(v.id) }
     else
       raise ArgumentError, "Unknown batch kind: #{kind}"
     end
@@ -26,10 +24,5 @@ class BatchEnqueueJob < ApplicationJob
   def videos_missing_attachment(name)
     attached_ids = ActiveStorage::Attachment.where(record_type: "Video", name: name).pluck(:record_id)
     Video.where.not(id: attached_ids)
-  end
-
-  def videos_without_tracklets
-    tracklet_video_ids = Tracklet.distinct.pluck(:video_id)
-    Video.where.not(id: tracklet_video_ids)
   end
 end

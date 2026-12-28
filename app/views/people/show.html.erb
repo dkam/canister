@@ -104,6 +104,16 @@
         </div>
       <% end %>
 
+      <% if @faces.any? %>
+        <div class="mb-8">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Faces</h2>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Canister recognises <%= @person.name %> by these. Remove any that are someone else.</p>
+          <div class="flex flex-wrap gap-3">
+            <%= render partial: "faces/saved_face", collection: @faces, as: :face %>
+          </div>
+        </div>
+      <% end %>
+
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Videos</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400"><%= raw @pagy.info_tag %></p>

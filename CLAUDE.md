@@ -56,6 +56,17 @@ rails metadata:cleanup           # remove orphaned generated files
 - `app/models/concerns/` — `Filterable`, `Pageable`, `Sortable`, `Taggable`
 - `lib/` — autoloaded and eager-loaded
 
+## People and Faces
+
+People are named by hand; nothing creates a `Person` automatically.
+
+- **Paused frame**: "Who's this?" on the player finds the faces in the current frame (`Faces::FrameScan`), and naming one saves it as a `Face` of that person and adds them to the video.
+- **Who else is in this video?**: `CastCheckJob` reads up to 81 full-size frames, groups the faces (`Faces::Grouper`) and saves each unnamed person as a `FaceGroup` to ask about. It runs after the first face is named in a video, or on request.
+- **Suggestions** come from the faces already saved to people (`Faces::Matcher`, using sqlite-vec's cosine distance).
+- **Visage** (`Faces::VisageClient`) is an optional outside lookup, off by default in Settings. It sends a picture of the face, so only ever call it from a user's click.
+
+Detection and embedding run in-process from the models in `vendor/models` (`bin/fetch-face-models`).
+
 ## Related Projects (in `tmp/`)
 
 - `tmp/StashFrontend` — the original React frontend (being replaced)

@@ -1,0 +1,5 @@
+<%# Locals: face, person %>
+<div id="<%= dom_id(face) %>" class="absolute border-2 border-green-400 rounded"
+     style="left: <%= (face.x * 100).round(3) %>%; top: <%= (face.y * 100).round(3) %>%; width: <%= (face.width * 100).round(3) %>%; height: <%= (face.height * 100).round(3) %>%">
+  <span class="absolute top-full left-0 mt-1 px-2 py-0.5 rounded bg-green-600 text-white text-xs font-medium whitespace-nowrap"><%= person.name %></span>
+</div>
