@@ -29,8 +29,30 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
     assert_instance_of Library::WebdavBackend, library.backend
   end
 
+  test "backend returns S3Backend for s3 kind" do
+    library = Library.new(name: "Test", path: "s3://media", kind: "s3")
+    assert_instance_of Library::S3Backend, library.backend
+  end
+
+  test "s3 path must name a bucket" do
+    ["s3://media", "s3://media/", "s3://media/tv/shows"].each do |path|
+      assert Library.new(name: "Test", path: path, kind: "s3").valid?, path
+    end
+
+    ["s3://", "s3:///tv", "media", "https://s3.amazonaws.com/media"].each do |path|
+      refute Library.new(name: "Test", path: path, kind: "s3").valid?, path
+    end
+  end
+
+  test "endpoint must be an http URL" do
+    library = Library.new(name: "Test", path: "s3://media", kind: "s3", endpoint: "minio.local:9000")
+    refute library.valid?
+    library.endpoint = "http://minio.local:9000"
+    assert library.valid?
+  end
+
   test "backend raises for unsupported kind" do
-    library = Library.new(name: "Test", path: "/videos", kind: "s3")
+    library = Library.new(name: "Test", path: "/videos", kind: "plex")
     assert_raises(RuntimeError) { library.backend }
   end
 

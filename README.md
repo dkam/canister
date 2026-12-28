@@ -182,7 +182,7 @@ bin/rails metadata:cleanup            # remove generated files for deleted video
 |---|---|
 | Local filesystem | Working |
 | WebDAV | Working |
-| S3-compatible | Planned |
+| S3-compatible | Working |
 | Jellyfin (as source) | Planned |
 | Plex (as source) | Planned |
 

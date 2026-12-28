@@ -1,15 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["path", "kind"]
+  static targets = ["path", "kind", "s3Fields"]
 
   connect() {
     this.timeout = null
     this.manuallySet = false
+    this.toggleS3Fields()
   }
 
   kindChanged() {
     this.manuallySet = true
+    this.toggleS3Fields()
   }
 
   pathChanged() {
@@ -65,5 +67,10 @@ export default class extends Controller {
 
   setKind(value) {
     this.kindTarget.value = value
+    this.toggleS3Fields()
+  }
+
+  toggleS3Fields() {
+    this.s3FieldsTarget.hidden = this.kindTarget.value !== "s3"
   }
 }

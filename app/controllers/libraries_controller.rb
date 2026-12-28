@@ -82,7 +82,7 @@ class LibrariesController < ApplicationController
   end
 
   def library_params
-    permitted = params.require(:library).permit(:name, :path, :kind, :read_only, :default_video_kind, :username, :password)
+    permitted = params.require(:library).permit(:name, :path, :kind, :read_only, :default_video_kind, :username, :password, :endpoint, :region)
     permitted.delete(:password) if permitted[:password].blank?
     permitted
   end

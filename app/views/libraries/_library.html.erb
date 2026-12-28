@@ -22,6 +22,13 @@
       <dt class="text-gray-500 dark:text-gray-400">Default Video Kind</dt>
       <dd class="text-gray-900 dark:text-gray-100"><%= library.default_video_kind || "video" %></dd>
     </div>
+    <% { "Endpoint" => library.endpoint, "Region" => library.region }.each do |label, value| %>
+      <% next if value.blank? %>
+      <div>
+        <dt class="text-gray-500 dark:text-gray-400"><%= label %></dt>
+        <dd class="font-mono text-gray-900 dark:text-gray-100 break-all"><%= value %></dd>
+      </div>
+    <% end %>
     <% if library.username.present? %>
       <div>
         <dt class="text-gray-500 dark:text-gray-400">Username</dt>
