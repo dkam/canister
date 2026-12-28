@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_05_073521) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -194,8 +194,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_05_073521) do
     t.string "url"
     t.string "video_codec"
     t.integer "width"
-    t.index ["library_id"], name: "index_videos_on_library_id"
-    t.index ["path"], name: "index_videos_on_path", unique: true
+    t.index ["library_id", "path"], name: "index_videos_on_library_id_and_path", unique: true
     t.index ["studio_id"], name: "index_videos_on_studio_id"
   end
 

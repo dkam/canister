@@ -24,6 +24,18 @@ module OpenSubtitlesHash
     format("%016x", hash)
   end
 
+  # Hash a file from its first and last CHUNK_SIZE bytes (the whole file, twice,
+  # when it is smaller than that). Raises rather than hashing incomplete data.
+  def self.hash_chunks(first, last, filesize)
+    expected = [filesize, CHUNK_SIZE].min
+    raise Error, "file is empty" if expected.zero?
+    unless first&.bytesize == expected && last&.bytesize == expected
+      raise Error, "expected #{expected} byte chunks, got #{first&.bytesize.inspect} and #{last&.bytesize.inspect}"
+    end
+
+    format("%016x", process_chunk(last, process_chunk(first, filesize)))
+  end
+
   def self.data_from_file(path)
     filesize = File.size(path)
 
