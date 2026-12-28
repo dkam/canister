@@ -1,19 +1,69 @@
 module Streamable
   extend ActiveSupport::Concern
 
+  # RFC 6381 codec strings, keyed by ffprobe codec name. These are what the
+  # browser's canPlayType() understands. Profile and level aren't stored, so they
+  # are typical values: enough to learn whether a decoder exists. A file outside
+  # what that decoder handles fails to load, and the player moves on to HLS.
+  VIDEO_CODEC_STRINGS = {
+    "h264" => "avc1.640028",
+    "h265" => "hvc1.1.6.L120.B0",
+    "hevc" => "hvc1.1.6.L120.B0",
+    "vp8" => "vp8",
+    "vp9" => "vp09.00.40.08",
+    "av1" => "av01.0.08M.08"
+  }.freeze
+
+  AUDIO_CODEC_STRINGS = {
+    "aac" => "mp4a.40.2",
+    "mp3" => "mp4a.6B",
+    "opus" => "opus",
+    "vorbis" => "vorbis",
+    "flac" => "flac",
+    "ac3" => "ac-3",
+    "eac3" => "ec-3"
+  }.freeze
+
+  # What each container may hold and still be worth offering for direct playback.
+  # Deliberately wider than any one browser supports: the browser has the last word.
+  MP4_CONTAINER = {
+    mime_type: "video/mp4",
+    video: %w[h264 h265 hevc vp9 av1],
+    audio: %w[aac mp3 opus flac ac3 eac3]
+  }.freeze
+  WEBM_CONTAINER = {
+    mime_type: "video/webm",
+    video: %w[vp8 vp9 av1],
+    audio: %w[opus vorbis]
+  }.freeze
+  MKV_CONTAINER = {
+    mime_type: "video/x-matroska",
+    video: %w[h264 h265 hevc vp8 vp9 av1],
+    audio: %w[aac mp3 opus vorbis flac ac3 eac3]
+  }.freeze
+
+  DIRECT_CONTAINERS = {
+    ".mp4" => MP4_CONTAINER,
+    ".m4v" => MP4_CONTAINER,
+    ".mov" => MP4_CONTAINER,
+    ".webm" => WEBM_CONTAINER,
+    ".mkv" => MKV_CONTAINER
+  }.freeze
+
   # Returns an ordered list of available stream descriptors.
   # URLs are intentionally omitted — the caller (controller/view) resolves those.
   #
   # Each entry: { kind:, mime_type:, label:, seek_mode:, video_copy:, audio_transcode: }
-  #   kind:     :direct — byte-range serve of source/transcode file
-  #             :progressive — FFmpeg pipe (fragmented MP4/WebM, seeks via ?start=)
+  #   kind:      :direct — byte-range serve of source/transcode file
+  #              :hls — FFmpeg segments
+  #              :progressive — FFmpeg pipe (fragmented MP4/WebM, seeks via ?start=)
+  #   play_type: only on :direct — MIME type with codecs. The player skips the
+  #              stream unless the browser says it can play this.
   def available_streams
     streams = []
 
     if direct_streamable?
-      ext = File.extname(stream_file_path).downcase
-      mime = (ext == ".webm") ? "video/webm" : "video/mp4"
-      streams << {kind: :direct, mime_type: mime, label: "Direct stream", seek_mode: :byte_range, video_copy: true, audio_transcode: false}
+      streams << {kind: :direct, mime_type: direct_mime_type, play_type: direct_play_type, label: "Direct stream", seek_mode: :byte_range, video_copy: true, audio_transcode: false}
     end
 
     hls_stream = build_hls_stream
@@ -25,30 +75,41 @@ module Streamable
     streams
   end
 
+  def direct_mime_type
+    direct_container&.fetch(:mime_type) || "application/octet-stream"
+  end
+
   private
 
   def direct_streamable?
-    return false unless stream_file_exists?
-    return false if remote?
+    return false unless direct_container && stream_file_exists?
 
-    case File.extname(stream_file_path).downcase
-    when ".mp4", ".m4v", ".mov"
-      video_codec.in?(Canister::VALID_HTML5_CODECS) &&
-        audio_codec.in?(%w[aac mp3])
-    when ".webm"
-      video_codec.in?(%w[vp8 vp9]) &&
-        audio_codec.in?(%w[opus vorbis])
-    else
-      false
-    end
+    video, audio = direct_codecs
+    video.in?(direct_container[:video]) &&
+      (audio.blank? || audio.in?(direct_container[:audio]))
   end
 
+  def direct_play_type
+    video, audio = direct_codecs
+    codecs = [VIDEO_CODEC_STRINGS.fetch(video), AUDIO_CODEC_STRINGS[audio]].compact
+    %(#{direct_mime_type}; codecs="#{codecs.join(", ")}")
+  end
+
+  def direct_container
+    DIRECT_CONTAINERS[File.extname(transcoded? ? transcode_path : path).downcase]
+  end
+
+  # The stored codecs describe the source. TranscodeService always writes H.264/AAC.
+  def direct_codecs
+    transcoded? ? ["h264", audio_codec.presence && "aac"] : [video_codec, audio_codec]
+  end
+
+  # Not checked for remote libraries: it would cost a request per page view and
+  # per HLS segment. If the file is gone, the stream itself answers 404.
   def stream_file_exists?
-    if library
-      backend.file_exists?(path)
-    else
-      File.exist?(transcode_path) || File.exist?(path)
-    end
+    return true if transcoded? || remote?
+
+    media_exists?
   end
 
   def build_hls_stream

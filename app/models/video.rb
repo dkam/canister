@@ -106,6 +106,32 @@ class Video < ApplicationRecord
     File.exist?(transcode_path) ? transcode_path : absolute_path
   end
 
+  def transcoded?
+    File.exist?(transcode_path)
+  end
+
+  # See Library::Backend#direct_url. A local transcode always wins.
+  def direct_url
+    backend.direct_url(path) if library && !transcoded?
+  end
+
+  def stream_file_size
+    return backend.file_size(path) if library && !transcoded?
+
+    File.size?(stream_file_path)
+  end
+
+  # Enumerator over the bytes of an inclusive Range of the file served directly
+  def each_stream_chunk(range, &block)
+    return enum_for(:each_stream_chunk, range) unless block
+
+    if library && !transcoded?
+      backend.stream_range(path, range, &block)
+    else
+      Library::LocalBackend.stream_file(stream_file_path, range, &block)
+    end
+  end
+
   def media_exists?
     library ? backend.file_exists?(path) : File.exist?(path)
   end
@@ -113,6 +139,13 @@ class Video < ApplicationRecord
   def ffmpeg_input
     return path unless library
     backend.ffmpeg_input(path)
+  end
+
+  # Remote inputs carry a password or a signature in the URL. Swap in the plain
+  # path before logging. The caller passes the input it used, because a signed URL
+  # differs each time it's generated.
+  def redact_ffmpeg_input(text, input:)
+    text.gsub(input, path)
   end
 
   def absolute_path

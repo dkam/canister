@@ -112,26 +112,50 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     assert_not_nil direct_stream
   end
 
-  test "available_streams excludes direct stream for H264/Opus/MP4 (invalid audio for container)" do
-    @video.update(path: "/test/video.mp4", video_codec: "h264", audio_codec: "opus")
+  test "available_streams offers codecs only some browsers play, for the browser to decide" do
+    {
+      ["/test/video.mp4", "h264", "aac"] => 'video/mp4; codecs="avc1.640028, mp4a.40.2"',
+      ["/test/video.mp4", "h264", "opus"] => 'video/mp4; codecs="avc1.640028, opus"',
+      ["/test/video.mp4", "h264", "ac3"] => 'video/mp4; codecs="avc1.640028, ac-3"',
+      ["/test/video.mp4", "hevc", "aac"] => 'video/mp4; codecs="hvc1.1.6.L120.B0, mp4a.40.2"',
+      ["/test/video.mkv", "h264", "aac"] => 'video/x-matroska; codecs="avc1.640028, mp4a.40.2"',
+      ["/test/video.webm", "vp9", "opus"] => 'video/webm; codecs="vp09.00.40.08, opus"',
+      ["/test/video.mp4", "h264", nil] => 'video/mp4; codecs="avc1.640028"'
+    }.each do |(path, video_codec, audio_codec), play_type|
+      @video.assign_attributes(path: path, video_codec: video_codec, audio_codec: audio_codec)
 
-    streams = @video.available_streams
+      direct_stream = @video.available_streams.first
+      assert_equal :direct, direct_stream[:kind], play_type
+      assert_equal play_type, direct_stream[:play_type]
+    end
+  end
 
-    direct_stream = streams.find { |s| s[:kind] == :direct }
-    assert_nil direct_stream
+  test "available_streams never offers DTS directly" do
+    @video.assign_attributes(path: "/test/video.mkv", video_codec: "h264", audio_codec: "dts")
+
+    assert_equal [:hls, :progressive], @video.available_streams.map { |s| s[:kind] }
+  end
+
+  test "available_streams offers a transcode as H264/AAC whatever the source was" do
+    @video.assign_attributes(path: "/test/video.avi", video_codec: "mpeg4", audio_codec: "wmav2")
+    @video.define_singleton_method(:transcoded?) { true }
+
+    direct_stream = @video.available_streams.first
+    assert_equal :direct, direct_stream[:kind]
+    assert_equal 'video/mp4; codecs="avc1.640028, mp4a.40.2"', direct_stream[:play_type]
+  end
+
+  test "available_streams offers remote files directly without asking the server" do
+    @video.library = Library.new(name: "Dav", path: "http://dav.test/", kind: "webdav")
+    @video.path = "video.mp4"
+    @video.singleton_class.remove_method(:stream_file_exists?)
+
+    assert_equal :direct, @video.available_streams.first[:kind]
+    assert_not_requested :head, "http://dav.test/video.mp4"
   end
 
   test "available_streams excludes direct stream for H264/Opus/WebM (invalid video for container)" do
     @video.update(path: "/test/video.webm", video_codec: "h264", audio_codec: "opus")
-
-    streams = @video.available_streams
-
-    direct_stream = streams.find { |s| s[:kind] == :direct }
-    assert_nil direct_stream
-  end
-
-  test "available_streams excludes direct stream for H264/AAC/MKV (invalid container for browser)" do
-    @video.update(path: "/test/video.mkv", video_codec: "h264", audio_codec: "aac")
 
     streams = @video.available_streams
 
@@ -248,9 +272,9 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
 
     streams = @video.available_streams
 
-    assert_equal 2, streams.length
+    assert_equal 3, streams.length
     direct_stream = streams.find { |s| s[:kind] == :direct }
-    assert_nil direct_stream
+    assert_not_nil direct_stream
 
     mp4_stream = streams.find { |s| s[:kind] == :progressive }
     assert_not_nil mp4_stream
@@ -287,20 +311,6 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     @video.define_singleton_method(:stream_file_exists?) { true }
 
     assert @video.send(:direct_streamable?)
-  end
-
-  test "direct_streamable? returns false for H264/Opus/MP4" do
-    @video.update(path: "/test/video.mp4", video_codec: "h264", audio_codec: "opus")
-    @video.define_singleton_method(:stream_file_exists?) { true }
-
-    refute @video.send(:direct_streamable?)
-  end
-
-  test "direct_streamable? returns false for H264/AAC/MKV" do
-    @video.update(path: "/test/video.mkv", video_codec: "h264", audio_codec: "aac")
-    @video.define_singleton_method(:stream_file_exists?) { true }
-
-    refute @video.send(:direct_streamable?)
   end
 
   test "direct_streamable? returns false for H264/AAC/AVI" do

@@ -25,7 +25,8 @@ export default class extends Controller {
     }
 
     this._sourceIndex = 0
-    const first = this.streamsValue[0]
+    this._streams = this._playableStreams(videoEl)
+    const first = this._streams[0]
     if (!first) return
 
     const shouldAutoplay = !!sessionStorage.getItem("canister-autoplay")
@@ -43,6 +44,7 @@ export default class extends Controller {
     })
 
     this.player.on("error", () => this._tryNextSource())
+    this.player.on("loadedmetadata", () => this._checkVideoDecoded())
     this._attachSeekHandler(first)
 
     if (this.vttValue) {
@@ -141,7 +143,9 @@ export default class extends Controller {
     if (!this.player || !this.streamsValue.length) return
 
     this._sourceIndex = 0
-    const first = this.streamsValue[0]
+    this._streams = this._playableStreams(this.player.el().querySelector("video"))
+    const first = this._streams[0]
+    if (!first) return
 
     this.player.off("seeking")
     this.player.src([{ src: first.url, type: first.mime_type }])
@@ -423,8 +427,21 @@ export default class extends Controller {
 
   // --- Existing private methods ---
 
+  // Direct streams carry the file's container and codecs. Asking first matters:
+  // a browser missing just one decoder may raise no error, and play the file
+  // silently or with a black picture instead.
+  _playableStreams(videoEl) {
+    return this.streamsValue.filter(s => !s.play_type || videoEl.canPlayType(s.play_type) !== "")
+  }
+
+  // Catches a browser that claimed support but then decoded only the audio
+  _checkVideoDecoded() {
+    const current = this._streams[this._sourceIndex]
+    if (current?.play_type && !this.player.videoWidth()) this._tryNextSource()
+  }
+
   _tryNextSource() {
-    const streams = this.streamsValue
+    const streams = this._streams
     this._sourceIndex = (this._sourceIndex || 0) + 1
 
     if (this._sourceIndex >= streams.length) {
@@ -435,11 +452,16 @@ export default class extends Controller {
     const next = streams[this._sourceIndex]
     console.log(`Stream failed, trying: ${next.label}`)
 
+    // Carry on from where the failed source stopped, playing only if it was
+    const time = this.player.currentTime()
+    const wasPlaying = !this.player.paused() || this.player.autoplay()
+
     this.player.error(null)
     this.player.off("seeking")
     this.player.src([{ src: next.url, type: next.mime_type }])
     this._attachSeekHandler(next)
-    this.player.play()
+    if (time > 0) this.player.one("loadedmetadata", () => this.player.currentTime(time))
+    if (wasPlaying) this.player.play()
   }
 
   _attachSeekHandler(source) {

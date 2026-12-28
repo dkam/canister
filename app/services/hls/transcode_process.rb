@@ -21,15 +21,16 @@ module Hls
       # Clean old segments and manifests when restarting
       cleanup_segments(output_dir) if from_segment > 0
 
+      input = video.ffmpeg_input
       cmd = FfmpegCommand.build(
-        input: video.ffmpeg_input,
+        input: input,
         output_dir: output_dir,
         config: config,
         from_segment: from_segment
       )
 
       Rails.logger.info "HLS Transcode: starting for video #{video.id} from segment #{from_segment}"
-      Rails.logger.info "HLS Transcode: #{cmd.join(" ")}"
+      Rails.logger.info "HLS Transcode: #{video.redact_ffmpeg_input(cmd.join(" "), input: input)}"
 
       log_path = output_dir.join("ffmpeg.log")
       pid = Process.spawn(*cmd, out: "/dev/null", err: log_path.to_s)
@@ -42,7 +43,7 @@ module Hls
         highest_generated: from_segment - 1,
         output_dir: output_dir,
         config: config,
-        ffmpeg_input: video.ffmpeg_input,
+        ffmpeg_input: input,
         video_duration: video.duration.to_f,
         last_access: Time.now,
         last_requested_segment: from_segment

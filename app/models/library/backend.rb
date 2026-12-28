@@ -25,6 +25,17 @@ class Library::Backend
     raise NotImplementedError
   end
 
+  # Yields the bytes of an inclusive Range in chunks, without loading it whole.
+  def stream_range(relative_path, range)
+    raise NotImplementedError
+  end
+
+  # A URL the browser can fetch the file from by itself, such as a signed bucket
+  # URL. nil means Canister has to relay the bytes.
+  def direct_url(relative_path)
+    nil
+  end
+
   def absolute_path(relative_path)
     raise NotImplementedError
   end
