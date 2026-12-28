@@ -17,7 +17,7 @@
 # Lives in config/ rather than lib/ so it can be read without booting Rails:
 #   ruby -e "require './config/version'; puts Canister::VERSION"
 module Canister
-  VERSION = "0.2.0"
+  VERSION = "0.3.0"
 
   SOURCE_URL = "https://github.com/dkam/canister"
 end
