@@ -1,43 +1,56 @@
-FROM ruby:4.1.0-slim
+# syntax=docker/dockerfile:1
 
-# Install system dependencies
-RUN apt-get update -qq \
-  && apt-get install -y --no-install-recommends \
-    ffmpeg \
-    imagemagick \
-    libvips42 \
-    libgomp1 \
-    curl \
-    nodejs \
-    build-essential \
-    git \
-  && rm -rf /var/lib/apt/lists/*
+FROM ruby:4.1.0-slim AS base
 
-# Set working directory
 WORKDIR /app
 
-# Install Ruby dependencies
-COPY Gemfile Gemfile.lock ./
-RUN bundle install
+# What the app needs while running
+RUN apt-get update -qq \
+  && apt-get install -y --no-install-recommends \
+    curl \
+    ffmpeg \
+    imagemagick \
+    libgomp1 \
+    libvips42 \
+  && rm -rf /var/lib/apt/lists/*
 
-# Fetch face model weights as a cached layer (skips on rebuilds unless the
-# script changes) so a code change doesn't re-download ~190MB.
+ENV RAILS_ENV=production \
+    RAILS_LOG_TO_STDOUT=true \
+    RAILS_SERVE_STATIC_FILES=true \
+    BUNDLE_DEPLOYMENT=1 \
+    BUNDLE_PATH=/usr/local/bundle \
+    BUNDLE_WITHOUT=development:test
+
+
+# Fetch face model weights in their own stage, so only a change to the script
+# downloads the ~190MB again.
+FROM base AS models
 COPY bin/fetch-face-models ./bin/fetch-face-models
 RUN ./bin/fetch-face-models
 
-# Copy application code
+
+# Compilers stay in this stage and out of the final image
+FROM base AS build
+RUN apt-get update -qq \
+  && apt-get install -y --no-install-recommends build-essential \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY Gemfile Gemfile.lock ./
+RUN bundle install \
+  && rm -rf "$BUNDLE_PATH"/ruby/*/cache
+
 COPY . .
-
-# Expose Puma port
-EXPOSE 3000
-
-# Set environment variables
-ENV RAILS_ENV=production
-ENV RAILS_LOG_TO_STDOUT=true
-ENV RAILS_SERVE_STATIC_FILES=true
 
 # Compile assets, including the Tailwind CSS, which is not in git
 RUN SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile
 
-# Start Puma
+
+FROM base
+COPY --from=build /usr/local/bundle /usr/local/bundle
+COPY --from=models /app/vendor/models ./vendor/models
+COPY --from=build /app ./
+
+EXPOSE 3000
+
+ENTRYPOINT ["./bin/docker-entrypoint"]
 CMD ["bundle", "exec", "puma", "-C", "config/puma.rb"]

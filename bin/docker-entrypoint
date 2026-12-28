@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# If no key is given, make one on the first run and keep it with the databases, so
+# sessions and signed links survive a restart.
+if [ -z "${SECRET_KEY_BASE:-}" ] && [ -z "${RAILS_MASTER_KEY:-}" ] && [ ! -f config/master.key ]; then
+  key_file=storage/secret_key_base
+  if [ ! -s "$key_file" ]; then
+    (umask 077 && ruby -rsecurerandom -e 'puts SecureRandom.hex(64)' > "$key_file")
+  fi
+  SECRET_KEY_BASE="$(cat "$key_file")"
+  export SECRET_KEY_BASE
+fi
+
+# Create or migrate the databases before the web server starts
+case " $* " in
+  *" puma "*) ./bin/rails db:prepare ;;
+esac
+
+exec "$@"
