@@ -75,6 +75,7 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
     {
       "s3://media" => ["media", nil],
       "s3://media/Films/Old ones" => ["media", "Films/Old ones"],
+      "s3://http://minio.local/media/Films" => ["http://minio.local", "media/Films"],
       "/videos" => [nil, nil],
       nil => [nil, nil]
     }.each do |path, location|

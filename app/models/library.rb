@@ -77,8 +77,11 @@ class Library < ApplicationRecord
   # large library destroys thousands of records one-by-one (for file cleanup),
   # which is too slow for a request and would otherwise flood the queue with
   # per-record Turbo broadcasts. See DestroyLibraryJob.
+  #
+  # Not validated, so that a library saved before a validation was added can go.
   def destroy_async!
-    status_deleting!
+    self.status = :deleting
+    save!(validate: false)
     DestroyLibraryJob.perform_later(id)
   end
 
@@ -102,8 +105,10 @@ class Library < ApplicationRecord
 
   private
 
+  # A server's address in the bucket's place keeps its http://, so that the form
+  # shows what was typed and saving it again doesn't change it.
   def s3_location
-    path.to_s.start_with?("s3://") ? path.delete_prefix("s3://").split("/", 2) : []
+    path.to_s.match(%r{\As3://((?:https?://)?[^/]*)(?:/(.*))?\z}mi)&.captures || []
   end
 
   def connection_details_changed?

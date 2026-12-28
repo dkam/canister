@@ -97,6 +97,17 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='library[folder]'][value='Films']"
   end
 
+  test "a server's address in the bucket comes back the same however often it is saved" do
+    fields = {"bucket" => "https://minio.test/media/Films", "folder" => ""}
+
+    2.times do
+      post libraries_path, params: {library: {name: "S3", kind: "s3", **fields}}
+      assert_response :unprocessable_entity
+      fields = %w[bucket folder].index_with { |name| css_select("input[name='library[#{name}]']").first["value"] }
+      assert_equal({"bucket" => "https://minio.test", "folder" => "media/Films"}, fields)
+    end
+  end
+
   test "the form submits a path, or a bucket and folder, but never both" do
     get edit_library_path(@library)
     assert_select "fieldset:not([disabled]):not([hidden]) input[name='library[path]'][value='/videos']"
@@ -112,6 +123,17 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "DELETE destroy hides the library at once and removes it in a job" do
+    delete library_path(@library)
+    assert_redirected_to libraries_path
+    assert_not_includes Library.visible, @library
+
+    assert_difference("Library.count", -1) { perform_enqueued_jobs(only: DestroyLibraryJob) }
+  end
+
+  test "DELETE destroy removes a library saved before its bucket was checked" do
+    @library.assign_attributes(kind: "s3", path: "s3://127.0.0.1:8083")
+    @library.save!(validate: false)
+
     delete library_path(@library)
     assert_redirected_to libraries_path
     assert_not_includes Library.visible, @library
