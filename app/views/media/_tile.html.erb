@@ -1,0 +1,11 @@
+<%# Locals: item. The checkbox is outside the card, because the card is a link and
+    is replaced when its thumbnail arrives. %>
+<div class="relative group/tile rounded-lg has-checked:ring-3 ring-indigo-500 [&>a]:h-full"
+     data-action="click->selection#toggle">
+  <%= render "shared/#{item.model_name.singular}_card", item.model_name.singular.to_sym => item %>
+  <input type="checkbox" name="ids[]" value="<%= item.id %>" form="tagging" autocomplete="off"
+         aria-label="Select <%= item.display_title %>"
+         data-selection-target="checkbox"
+         class="absolute top-2 left-2 z-10 size-6 cursor-pointer accent-indigo-600 opacity-0 transition-opacity
+                group-hover/tile:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 group-data-selecting/selection:opacity-100">
+</div>

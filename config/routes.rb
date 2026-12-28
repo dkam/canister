@@ -14,7 +14,11 @@ Rails.application.routes.draw do
     end
   end
 
-  root to: "videos#index"
+  root to: "media#index"
+
+  # Everything in one grid: videos, GIFs and images
+  resources :media, only: :index
+  resource :media_tags, path: "media/tags", only: :update
 
   resources :videos, only: [:index, :show, :update] do
     member do

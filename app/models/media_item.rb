@@ -18,7 +18,19 @@ class MediaItem < ApplicationRecord
   belongs_to :library, optional: true, touch: true
   belongs_to :studio, optional: true, touch: true
 
-  scope :rating, ->(rating) { where("rating = ?", rating) }
+  # What the mixed grid can be narrowed to. A GIF is any image that moves.
+  MEDIA_TYPES = {
+    "video" => {type: "Video"},
+    "gif" => {type: "Image", animated: true},
+    "image" => {type: "Image", animated: false}
+  }.freeze
+
+  scope :media_type, ->(name) {
+    conditions = MEDIA_TYPES[Array(name).first]
+    conditions ? where(conditions) : none
+  }
+  scope :untagged, ->(_value = nil) { where.missing(:taggings) }
+  scope :rating, ->(rating) { where("rating >= ?", Array(rating).first.to_i) }
   scope :library_id, ->(library_id) { where library_id: library_id }
   scope :studio_id, ->(studio_id) { where studio_id: studio_id }
   scope :tag_id, ->(tag_id) { joins(:tags).where(tags: {id: tag_id}).distinct }

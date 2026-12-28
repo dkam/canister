@@ -1,6 +1,6 @@
 module ApplicationHelper
   def nav_link_class(section)
-    active = request.path.start_with?("/#{section}")
+    active = request.path.start_with?("/#{section}") || (section == "media" && request.path == root_path)
     base = "text-sm font-medium transition-colors"
     active ? "#{base} text-indigo-600" : "#{base} text-gray-600 hover:text-gray-900"
   end

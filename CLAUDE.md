@@ -69,6 +69,8 @@ Videos and images share the `media_items` table through single-table inheritance
 - Polymorphic columns store `"MediaItem"`, not the subclass. In raw SQL the table is `media_items`, but foreign keys to a video are still named `video_id`.
 - Polymorphic id columns must be `:uuid`. Ids stored as strings never match in a SQL join. `active_storage_attachments.record_id` is still a string, so look those ids up in Ruby.
 - GIFs and animated WebPs are images with `animated: true`. Browsers show the original file, and only a WebP thumbnail is generated.
+- `/media` (`MediaController`, also the home page) is the mixed grid. A new media type needs an entry in `MediaItem::MEDIA_TYPES`, a radio button in the filter sidebar and a `shared/_<type>_card` partial.
+- Tag several items with `MediaItem.where(...).tag_all(tag)` and `untag_all`, not a loop: they skip per-record callbacks and broadcasts.
 - `Library#scan_images` turns image scanning off for one library.
 
 ## Upgrade Status
