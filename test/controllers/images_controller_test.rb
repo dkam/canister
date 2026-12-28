@@ -65,6 +65,19 @@ class ImagesControllerTest < ActionDispatch::IntegrationTest
     assert_match %r{\Ahttp://s3\.test/media/a\.gif\?}, response.location
   end
 
+  test "file relays from a bucket behind a loopback endpoint" do
+    bucket = Library.create!(name: "Silo", path: "s3://media", kind: "s3", endpoint: "http://127.0.0.1:8083", username: "k", password: "s")
+    stub_request(:head, "http://127.0.0.1:8083/media/a.gif").to_return(headers: {"Content-Length" => "6"})
+    stub_request(:get, "http://127.0.0.1:8083/media/a.gif").with(headers: {"Range" => "bytes=0-5"})
+      .to_return(status: 206, body: "GIF89a", headers: {"Content-Length" => "6"})
+
+    get file_image_path(image("a.gif", bucket))
+
+    assert_response :ok
+    assert_equal "GIF89a", response.body
+    assert_equal "image/gif", response.media_type
+  end
+
   test "thumbnail falls back to an uncached placeholder" do
     get thumbnail_image_path(@cat)
     assert_equal ["image/svg+xml", "no-store"], response.headers.values_at("Content-Type", "Cache-Control")

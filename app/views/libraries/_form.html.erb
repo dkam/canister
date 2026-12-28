@@ -55,7 +55,7 @@
       <%= f.label :endpoint, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
       <%= f.text_field :endpoint, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
             placeholder: "https://ACCOUNT_ID.r2.cloudflarestorage.com" %>
-      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank for AWS. For R2, B2, MinIO and others, the service's S3 URL without the bucket. Browsers must be able to reach it too, because videos play straight from it.</p>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank for AWS. For R2, B2, MinIO and others, the service's S3 URL without the bucket. Browsers must be able to reach it too, because videos play straight from it. The exception is a port on this server, such as <code class="font-mono">http://127.0.0.1:8083</code> from <code class="font-mono">silo forward</code>, where Canister fetches files for the browser.</p>
     </div>
 
     <div>
