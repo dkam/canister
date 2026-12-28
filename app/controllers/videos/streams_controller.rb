@@ -100,17 +100,17 @@ class Videos::StreamsController < ApplicationController
   end
 
   def build_ffmpeg_command(config, start_time)
+    input = @video.ffmpeg_input
+
     cmd = %w[ffmpeg -hide_banner -loglevel error]
-
+    cmd += Hls::FfmpegCommand.input_opts(input)
     cmd += ["-ss", start_time.to_s] if start_time > 0
-    cmd += ["-i", @video.ffmpeg_input]
+    cmd += ["-i", input]
 
-    # Video codec
-    cmd += if config[:video_copy]
-      %w[-c:v copy]
-    else
-      %w[-c:v libx264 -preset veryfast -crf 23]
-    end
+    # Video codec — shared encoder selection (hardware-accelerated when available,
+    # caps resolution, forces yuv420p). No forced keyframes: progressive MP4 isn't
+    # segmented, so it doesn't need them.
+    cmd += VideoEncoder.video_opts(copy: config[:video_copy])
 
     # Audio codec
     cmd += if config[:audio_transcode]
