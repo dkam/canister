@@ -329,6 +329,10 @@ video.video-js {
 .dark .ts-wrapper .ts-control .item .remove:hover {
   color: white;
 }
+/* A clicked chip turns pale grey (TomSelect's .active), so its × must go dark. */
+.dark .ts-wrapper .ts-control .item.active .remove {
+  color: inherit;
+}
 .dark .ts-dropdown {
   background-color: var(--color-gray-800);
   border-color: var(--color-gray-600);
@@ -343,4 +347,9 @@ video.video-js {
 }
 .dark .ts-dropdown .create {
   color: var(--color-gray-300);
+}
+/* The "Add …" row while highlighted. TomSelect's own stylesheet loads after this
+   one and colours it dark grey, so this needs the extra class to win. */
+.dark .ts-dropdown .active.create {
+  color: white;
 }
