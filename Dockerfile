@@ -1,4 +1,4 @@
-FROM ruby:4.0.10-slim
+FROM ruby:4.1.0-slim
 
 # Install system dependencies
 RUN apt-get update -qq \
