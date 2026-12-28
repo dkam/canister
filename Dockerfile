@@ -41,6 +41,10 @@ RUN bundle install \
 
 COPY . .
 
+# Read by config/initializers/revision.rb, so a running container knows its commit
+ARG GIT_SHA=unknown
+RUN echo "$GIT_SHA" > VERSION
+
 # Compile assets, including the Tailwind CSS, which is not in git
 RUN SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile
 
@@ -54,3 +58,10 @@ EXPOSE 3000
 
 ENTRYPOINT ["./bin/docker-entrypoint"]
 CMD ["bundle", "exec", "puma", "-C", "config/puma.rb"]
+
+# Last, because a new value rebuilds every layer after it
+ARG VERSION=unknown
+ARG GIT_SHA=unknown
+LABEL org.opencontainers.image.source=https://github.com/dkam/canister \
+      org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$GIT_SHA

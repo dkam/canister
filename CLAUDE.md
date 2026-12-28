@@ -49,6 +49,10 @@ rails metadata:process_videos    # enqueue transcode jobs for videos needing pro
 rails metadata:cleanup           # remove orphaned generated files
 ```
 
+## Releases
+
+`Canister::VERSION` in `config/version.rb` is the only place the version lives. Changing it on `main` publishes the Docker image, git tag and GitHub Release (`.github/workflows/build.yml`), so bump it in its own commit ("Version X.Y.Z") and never push a `v*` tag by hand. Every pull request that adds a gem must keep `x86_64-linux` and `aarch64-linux` in `Gemfile.lock`.
+
 ## App Structure
 
 - `app/controllers/` — controllers (HTML views + media streaming/serving)
