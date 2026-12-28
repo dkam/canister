@@ -11,7 +11,9 @@ module FaceTestHelper
     Faces::Similarity.normalize(vector)
   end
 
-  def found_face(axis, at: 1.0, size: 0.2, wobble: 0.0, towards: axis + 100)
+  def found_face(axis, at: 1.0, size: 0.2, wobble: 0.0, towards: nil)
+    axis, wobble, towards = axis if axis.is_a?(Array)
+    towards ||= axis + 100
     Faces::FrameScan::Found.new(at_ms: (at * 1000).round, x: 0.1, y: 0.1, width: size, height: size,
       score: 0.9, embedding: embedding(axis, wobble: wobble, towards: towards), crop: JPEG)
   end

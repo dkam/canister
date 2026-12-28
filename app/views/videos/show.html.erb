@@ -12,7 +12,7 @@
      data-player-title-value="<%= j(@video.title.presence || File.basename(@video.path, '.*')) %>"
      data-player-markers-value="<%= markers_json(@markers) %>"
      <%= "data-player-sprite-vtt-value=\"#{sprite_vtt_video_path(@video)}\"".html_safe if @video.sprite_vtt.attached? %>
-     class="bg-black relative">
+     class="group/player bg-black relative">
   <video id="video-player-element"
           class="video-js vjs-default-skin vjs-big-play-centered w-full max-h-[75vh]"
           controls
@@ -32,12 +32,13 @@
   </div>
   <% if @stream_endpoints.any? %>
     <div class="absolute inset-0 z-20 pointer-events-none" data-frame-faces-target="layer" hidden></div>
-    <div class="absolute top-2 right-2 z-30 flex items-center gap-2">
+    <%# Only once a real frame is showing. The thumbnail is from another moment. %>
+    <div class="absolute top-2 right-2 z-30 hidden group-has-[.vjs-has-started]/player:flex items-center gap-2">
       <span data-frame-faces-target="message" role="status" class="px-2 py-1 text-xs rounded bg-black/70 text-white" hidden></span>
       <button type="button"
               data-action="frame-faces#toggle"
               data-frame-faces-target="button"
-              class="px-2 py-1 text-xs font-medium rounded bg-black/60 text-white hover:bg-black/80 disabled:opacity-60">
+              class="px-2 py-1 text-xs font-medium rounded bg-black/60 text-white hover:bg-black/80 group-has-[.vjs-paused]/player:px-4 group-has-[.vjs-paused]/player:py-2 group-has-[.vjs-paused]/player:text-sm group-has-[.vjs-paused]/player:bg-indigo-600 group-has-[.vjs-paused]/player:hover:bg-indigo-700">
         Who’s this?
       </button>
     </div>

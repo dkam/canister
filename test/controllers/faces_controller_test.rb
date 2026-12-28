@@ -23,6 +23,29 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
     refute Face.exists?(stale.id)
   end
 
+  test "uses the frame from the browser when it sends one" do
+    seen = nil
+    found = [found_face(1, at: 3.2)]
+    with_method(Faces::FrameScan, :call, ->(_video, at:) { raise "fetched the frame again" }) do
+      with_method(Faces::FrameScan, :faces_in, ->(jpeg, at:) { seen = [jpeg, at]; found }) do
+        post video_frame_faces_path(@video), params: {at: "3.2", frame: upload(FaceTestHelper::JPEG)}
+      end
+    end
+
+    assert_response :success
+    assert_equal [FaceTestHelper::JPEG, 3.2], seen
+    assert_equal [3200], @video.faces.leftover.pluck(:at_ms)
+  end
+
+  test "fetches the frame itself when it's sent something that isn't a JPEG" do
+    found = [found_face(1)]
+    with_method(Faces::FrameScan, :call, ->(_video, at:) { found }) do
+      post video_frame_faces_path(@video), params: {at: "3.2", frame: upload("<svg/>")}
+    end
+
+    assert_response :success
+  end
+
   test "a frame with no faces says so" do
     look_at_frame([])
 
@@ -40,10 +63,10 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "text/plain", response.media_type
   end
 
-  test "naming a face adds the person and starts looking for others, once" do
+  test "naming a face adds the person, and offers to look for others" do
     face = Face.create_from!(found_face(1), video: @video)
 
-    assert_enqueued_with(job: CastCheckJob, args: [@video.id]) do
+    assert_no_enqueued_jobs(only: CastCheckJob) do
       patch face_path(face), params: {name: "Annie"}, as: :turbo_stream
     end
 
@@ -51,10 +74,7 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["Annie"], @video.reload.people.map(&:name)
     assert_select "turbo-stream[target='face_#{face.id}']", text: /Annie/
     assert_select "turbo-stream[target='people-picker'] option[selected]", text: "Annie"
-
-    @video.update_columns(cast_check: "done")
-    other = Face.create_from!(found_face(2), video: @video)
-    assert_no_enqueued_jobs(only: CastCheckJob) { patch face_path(other), params: {name: "Robyn"}, as: :turbo_stream }
+    assert_select "turbo-stream[target='cast-check'] button", text: "Look for others in this video"
   end
 
   test "a face can't be saved without a name" do
@@ -142,6 +162,8 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def upload(content) = Rack::Test::UploadedFile.new(StringIO.new(content.dup), "image/jpeg", true, original_filename: "frame.jpg")
 
   def look_at_frame(found)
     with_method(Faces::FrameScan, :call, ->(_video, at:) { found }) do
