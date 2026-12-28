@@ -1,0 +1,42 @@
+<%# Locals: item (a Video or an Image) %>
+<%# Title + studio + rating %>
+<div class="flex items-start justify-between gap-3 mb-4">
+  <div class="flex-1 min-w-0">
+    <div data-controller="inline-edit"
+         data-inline-edit-url-value="<%= url_for(item) %>"
+         data-inline-edit-param-value="<%= item.model_name.param_key %>"
+         data-inline-edit-field-value="title"
+         class="rounded transition-all">
+      <h1 data-inline-edit-target="display"
+          data-action="click->inline-edit#edit"
+          data-placeholder="Untitled"
+          class="text-xl font-bold text-gray-900 dark:text-gray-100 leading-snug cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400">
+        <%= item.display_title %>
+      </h1>
+      <input type="text"
+             data-inline-edit-target="input"
+             data-action="blur->inline-edit#save keydown->inline-edit#keydown"
+             data-original-value="<%= item.display_title %>"
+             value="<%= item.display_title %>"
+             class="w-full text-xl font-bold bg-transparent border border-indigo-400 rounded px-1 py-0.5 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+             hidden>
+    </div>
+    <% if item.studio.present? %>
+      <%= link_to item.studio.name, studio_path(item.studio),
+            class: "text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium" %>
+    <% end %>
+  </div>
+  <div data-controller="star-rating"
+       data-star-rating-url-value="<%= url_for(item) %>"
+       data-star-rating-param-value="<%= item.model_name.param_key %>"
+       data-star-rating-rating-value="<%= item.rating || 0 %>"
+       class="shrink-0 flex gap-0.5">
+    <% 5.times do |i| %>
+      <button data-star-rating-target="star"
+              data-action="click->star-rating#set"
+              data-index="<%= i %>"
+              type="button"
+              class="text-gray-400 cursor-pointer text-lg">★</button>
+    <% end %>
+  </div>
+</div>

@@ -1,4 +1,4 @@
-<%= form_with(model: library, class: "space-y-6 max-w-lg", data: { controller: "library-form" }) do |f| %>
+<%= form_with(model: library, class: "space-y-6 max-w-lg", data: { controller: "library-form", action: "turbo:render@window->library-form#refresh" }) do |f| %>
 
   <% if library.errors.any? %>
     <div class="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-4">
@@ -16,14 +16,6 @@
   </div>
 
   <div>
-    <%= f.label :path, "Path or URL", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
-    <%= f.text_field :path, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
-          placeholder: "/videos",
-          data: { library_form_target: "path", action: "input->library-form#pathChanged" } %>
-    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Local path, HTTP/WebDAV URL, or <code class="font-mono">s3://bucket/prefix</code> for S3 endpoints.</p>
-  </div>
-
-  <div>
     <%= f.label :kind, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
     <%= f.select :kind, Library.kinds.keys.map { |k| [k.titleize, k] },
           { include_blank: "Auto-detect" },
@@ -31,23 +23,42 @@
           data: { library_form_target: "kind", action: "change->library-form#kindChanged" } %>
   </div>
 
-  <div class="flex items-center gap-2">
-    <%= f.check_box :read_only, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
-    <%= f.label :read_only, "Read only", class: "text-sm text-gray-700 dark:text-gray-300" %>
-  </div>
+  <%# Only one of these two is shown. A disabled fieldset's inputs aren't submitted. %>
+  <%= tag.fieldset hidden: library.kind_s3?, disabled: library.kind_s3?, data: { library_form_target: "pathFields" } do %>
+    <%= f.label :path, "Path or URL", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+    <%= f.text_field :path, value: (library.path unless library.kind_s3?), class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
+          placeholder: "/videos",
+          data: { library_form_target: "path", action: "input->library-form#pathChanged" } %>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">A folder on this server, or an HTTP or WebDAV URL.</p>
+  <% end %>
 
-  <div>
-    <%= f.label :default_video_kind, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
-    <%= f.select :default_video_kind, Library.default_video_kinds.keys.map { |k| [k.titleize, k] },
-          {}, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
-  </div>
-
-  <%= tag.div class: "space-y-6", hidden: !library.kind_s3?, data: { library_form_target: "s3Fields" } do %>
+  <%= tag.fieldset class: "space-y-6", hidden: !library.kind_s3?, disabled: !library.kind_s3?, data: { library_form_target: "s3Fields" } do %>
     <div>
       <%= f.label :endpoint, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
       <%= f.text_field :endpoint, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
-            placeholder: "https://ACCOUNT_ID.r2.cloudflarestorage.com" %>
-      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank for AWS. For R2, B2, MinIO and others, the service's S3 URL without the bucket. Browsers must be able to reach it too, because videos play straight from it.</p>
+            placeholder: "https://ACCOUNT_ID.r2.cloudflarestorage.com",
+            data: { library_form_target: "endpoint" } %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The server's address, starting with <code class="font-mono">https://</code> or <code class="font-mono">http://</code>, without the bucket. Leave blank only if the bucket is on Amazon's own S3. Browsers must be able to reach it too, because videos play straight from it. The exception is a port on this server, such as <code class="font-mono">http://127.0.0.1:8083</code> from <code class="font-mono">silo forward</code>, where Canister fetches files for the browser.</p>
+    </div>
+
+    <div>
+      <%= f.label :bucket, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :bucket, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
+            placeholder: "media",
+            data: { library_form_target: "bucket", action: "change->library-form#bucketChanged" } %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Just its name. For a Silo library, that's the library's name in lower case with hyphens for spaces, so TV Shows is <code class="font-mono">tv-shows</code>.</p>
+      <p class="mt-2 text-sm text-amber-700 dark:text-amber-300" data-library-form-target="serverOffer" hidden>
+        <code class="font-mono" data-library-form-target="serverAddress"></code> is a server, not a bucket.
+        <button type="button" class="underline font-medium cursor-pointer" data-action="library-form#moveServerToEndpoint">Move it to Endpoint</button>
+      </p>
+    </div>
+
+    <div>
+      <%= f.label :folder, "Folder (optional)", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :folder, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
+            placeholder: "Films",
+            data: { library_form_target: "folder" } %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank for the whole bucket.</p>
     </div>
 
     <div>
@@ -57,6 +68,25 @@
       <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The bucket's region, such as <code class="font-mono">ap-southeast-2</code>.</p>
     </div>
   <% end %>
+
+  <div class="flex items-center gap-2">
+    <%= f.check_box :read_only, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+    <%= f.label :read_only, "Read only", class: "text-sm text-gray-700 dark:text-gray-300" %>
+  </div>
+
+  <div>
+    <div class="flex items-center gap-2">
+      <%= f.check_box :scan_images, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+      <%= f.label :scan_images, "Scan images and GIFs", class: "text-sm text-gray-700 dark:text-gray-300" %>
+    </div>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Turn this off for film and TV folders full of posters and artwork. Images already found are kept.</p>
+  </div>
+
+  <div>
+    <%= f.label :default_video_kind, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+    <%= f.select :default_video_kind, Library.default_video_kinds.keys.map { |k| [k.titleize, k] },
+          {}, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+  </div>
 
   <div>
     <%= f.label :username, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>

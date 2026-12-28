@@ -6,6 +6,34 @@ module Taggable
     has_many :tags, through: :taggings
   end
 
+  class_methods do
+    # Tags every record in the current scope with a handful of queries, however
+    # many there are. Skips callbacks, so nothing is broadcast. Returns how many
+    # records didn't have the tag yet.
+    def tag_all(tag)
+      transaction do
+        tagged = Tagging.where(tag: tag, taggable_type: polymorphic_name).select(:taggable_id)
+        untagged_ids = where.not(id: tagged).ids
+        next 0 if untagged_ids.empty?
+
+        Tagging.insert_all!(untagged_ids.map { |id|
+          {id: ActiveRecord::Type::Uuid.generate, tag_id: tag.id, taggable_type: polymorphic_name, taggable_id: id}
+        })
+        unscoped.where(id: untagged_ids).touch_all
+      end
+    end
+
+    # The reverse of tag_all. Returns how many records had the tag.
+    def untag_all(tag)
+      transaction do
+        taggings = Tagging.where(tag: tag, taggable_type: polymorphic_name, taggable_id: ids)
+        tagged_ids = taggings.pluck(:taggable_id)
+        taggings.delete_all
+        unscoped.where(id: tagged_ids).touch_all
+      end
+    end
+  end
+
   def tag_list
     tags.map(&:name)
   end

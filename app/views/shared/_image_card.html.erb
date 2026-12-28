@@ -1,0 +1,32 @@
+<%# Locals: image %>
+<%= link_to url_for(image),
+      id: dom_id(image),
+      data: {
+        turbo_frame: "_top",
+        controller: ("image-card" if image.animated?),
+        image_card_file_url_value: (file_image_path(image) if image.animated?)
+      },
+      class: "block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow overflow-hidden" do %>
+
+  <%= turbo_stream_from image, :card %>
+
+  <div data-card-picture class="relative aspect-square bg-gray-100 dark:bg-gray-700 overflow-hidden">
+    <img src="<%= thumbnail_image_path(image) %>"
+         alt="<%= image.display_title %>"
+         loading="lazy"
+         data-image-card-target="picture"
+         class="w-full h-full object-cover">
+    <% if image.animated? %>
+      <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">
+        <%= File.extname(image.path).delete_prefix(".").upcase %>
+      </span>
+    <% end %>
+  </div>
+
+  <div class="p-2">
+    <h3 class="text-xs font-medium text-gray-900 dark:text-gray-100 truncate"><%= image.display_title %></h3>
+    <% if image.rating.to_i.positive? %>
+      <div class="mt-1 text-xs"><%= rating_stars(image.rating) %></div>
+    <% end %>
+  </div>
+<% end %>

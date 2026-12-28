@@ -78,6 +78,21 @@ class DirectStreamsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "bytes 4-9/10", response.headers["Content-Range"]
   end
 
+  test "relays ranges from a bucket behind a loopback endpoint" do
+    library = Library.create!(name: "Silo", path: "s3://movies", kind: "s3", endpoint: "http://127.0.0.1:8083",
+      username: "key", password: "secret")
+    video = create_video(path: "a b.mp4", library: library)
+    stub_request(:head, "http://127.0.0.1:8083/movies/a%20b.mp4").to_return(headers: {"Content-Length" => "10"})
+    stub_request(:get, "http://127.0.0.1:8083/movies/a%20b.mp4").with(headers: {"Range" => "bytes=4-9"})
+      .to_return(status: 206, body: "456789", headers: {"Content-Length" => "6"})
+
+    get stream_video_path(video), headers: {"Range" => "bytes=4-"}
+
+    assert_response :partial_content
+    assert_equal "456789", response.body
+    assert_equal "bytes 4-9/10", response.headers["Content-Range"]
+  end
+
   test "redirects when the backend can hand out a URL" do
     library = Library.create!(name: "Bucket", path: "http://bucket.test/", kind: "webdav")
     video = create_video(path: "a.mp4", library: library)

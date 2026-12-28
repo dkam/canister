@@ -1,10 +1,12 @@
 class TagsController < ApplicationController
   # GET /tags
   def index
-    @tags = Tag.joins("LEFT JOIN taggings ON taggings.tag_id = tags.id AND taggings.taggable_type = 'Video'")
-               .select("tags.*, COUNT(taggings.id) AS videos_count")
+    @tags = Tag.left_joins(:media_items)
+               .select("tags.*",
+                 "COUNT(CASE WHEN media_items.type = 'Video' THEN 1 END) AS videos_count",
+                 "COUNT(CASE WHEN media_items.type = 'Image' THEN 1 END) AS images_count")
                .group("tags.id")
-               .order("name ASC")
+               .order("tags.name ASC")
   end
 
   # POST /tags

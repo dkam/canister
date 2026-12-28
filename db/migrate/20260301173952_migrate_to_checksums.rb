@@ -1,4 +1,10 @@
 class MigrateToChecksums < ActiveRecord::Migration[8.1]
+  # The app's Video has since moved to another table
+  class Video < ActiveRecord::Base
+    self.table_name = "videos"
+    def self.polymorphic_name = "Video"
+  end
+
   def up
     require_relative "../../lib/open_subtitles_hash"
 

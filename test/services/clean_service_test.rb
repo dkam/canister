@@ -22,6 +22,17 @@ class CleanServiceTest < ActiveSupport::TestCase
     refute Video.exists?(gone.id)
   end
 
+  test "removes images whose file is gone, in a library holding only images" do
+    @dir.join("kept.png").write("x")
+    kept = media(Image, @local, "kept.png")
+    gone = media(Image, @local, "gone.png")
+
+    clean
+
+    assert Image.exists?(kept.id)
+    refute Image.exists?(gone.id)
+  end
+
   test "keeps videos when a local volume is unmounted" do
     video = video(@local, "clip.mp4")
 
@@ -99,10 +110,12 @@ class CleanServiceTest < ActiveSupport::TestCase
 
   def clean = CleanService.new.start
 
-  def video(library, path)
-    Video.new(library: library, path: path).tap do |video|
-      video.checksums.build(checksum_type: :opensubtitles, hash_value: SecureRandom.hex(8))
-      video.save!
+  def video(library, path) = media(Video, library, path)
+
+  def media(type, library, path)
+    type.new(library: library, path: path).tap do |item|
+      item.checksums.build(checksum_type: :opensubtitles, hash_value: SecureRandom.hex(8))
+      item.save!
     end
   end
 

@@ -4,9 +4,10 @@ class ExportService
 
   def start
     create_folders
-    @mappings = {people: [], studios: [], galleries: [], videos: []}
+    @mappings = {people: [], studios: [], galleries: [], videos: [], images: []}
 
     export_videos
+    export_images
     export_galleries
     export_people
     export_studios
@@ -20,6 +21,7 @@ class ExportService
 
   def create_folders
     FileUtils.mkdir_p(Canister::STASH_VIDEOS_DIRECTORY) unless File.directory?(Canister::STASH_VIDEOS_DIRECTORY)
+    FileUtils.mkdir_p(Canister::STASH_IMAGES_DIRECTORY)
     FileUtils.mkdir_p(Canister::STASH_GALLERIES_DIRECTORY) unless File.directory?(Canister::STASH_GALLERIES_DIRECTORY)
     FileUtils.mkdir_p(Canister::STASH_PEOPLE_DIRECTORY) unless File.directory?(Canister::STASH_PEOPLE_DIRECTORY)
     FileUtils.mkdir_p(Canister::STASH_STUDIOS_DIRECTORY) unless File.directory?(Canister::STASH_STUDIOS_DIRECTORY)
@@ -74,6 +76,28 @@ class ExportService
       next if existing_json == json.as_json
 
       JsonUtility.save_video(id: video.id, json: json)
+    end
+  end
+
+  def export_images
+    Image.includes(:checksums, :tags, :studio).find_each do |image|
+      @mappings[:images].push(id: image.id, path: image.path)
+
+      json = {
+        checksums: image.checksums.map { |c| {type: c.checksum_type, value: c.hash_value} },
+        title: image.title,
+        studio: image.studio&.name,
+        url: image.url,
+        date: image.date&.to_s,
+        rating: image.rating,
+        details: image.details,
+        tags: get_names(image.tags).presence,
+        file: {size: image.size, width: image.width, height: image.height, animated: image.animated}
+      }.compact
+
+      next if JsonUtility.image(image.id) == json.as_json
+
+      JsonUtility.save_image(id: image.id, json: json)
     end
   end
 

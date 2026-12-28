@@ -1,8 +1,16 @@
 module ApplicationHelper
   def nav_link_class(section)
-    active = request.path.start_with?("/#{section}")
+    active = request.path.start_with?("/#{section}") || (section == "media" && request.path == root_path)
     base = "text-sm font-medium transition-colors"
     active ? "#{base} text-indigo-600" : "#{base} text-gray-600 hover:text-gray-900"
+  end
+
+  def video_sort_options
+    media_sort_options.insert(4, ["Duration", "duration"])
+  end
+
+  def media_sort_options
+    [["Date Added", "created_at"], ["Title", "title"], ["Published Date", "date"], ["Rating", "rating"], ["File Size", "size"], ["Random", "random"], ["Path", "path"]]
   end
 
   def rating_stars(rating)

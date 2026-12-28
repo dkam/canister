@@ -5,6 +5,9 @@ require "aws-sdk-s3"
 # The library's path is s3://bucket or s3://bucket/prefix. Its username and
 # password hold the access key ID and secret; when they are blank the AWS SDK
 # looks for credentials itself (environment, ~/.aws, instance role).
+#
+# The endpoint can also be a port on this machine that leads somewhere else, such
+# as `silo forward`, which reaches a Silo server over iroh.
 class Library::S3Backend < Library::Backend
   DEFAULT_REGION = "us-east-1"
 
@@ -13,14 +16,17 @@ class Library::S3Backend < Library::Backend
   URL_LIFETIME = 12.hours
 
   # Objects are often stored as application/octet-stream, which some browsers
-  # refuse to play.
-  CONTENT_TYPES = {
+  # refuse to show.
+  CONTENT_TYPES = Canister::IMAGE_CONTENT_TYPES.merge(
     ".mp4" => "video/mp4",
     ".m4v" => "video/mp4",
     ".mov" => "video/mp4",
     ".webm" => "video/webm",
     ".mkv" => "video/x-matroska"
-  }.freeze
+  ).freeze
+
+  # Misdirected Request: how `silo forward` says it can't reach its server.
+  UNREACHABLE_BEHIND_ENDPOINT = 421
 
   def list_files(extensions:)
     wanted = extensions.map(&:downcase)
@@ -65,12 +71,13 @@ class Library::S3Backend < Library::Backend
   end
 
   # Reachable if the service answers, as for HTTP. A key limited to one folder may
-  # be refused here and still play videos, so only server errors count as down.
+  # be refused here and still play videos, so other refusals don't count as down.
   def probe
     client.head_bucket(bucket: bucket)
     true
   rescue Aws::Errors::ServiceError => e
-    e.context.http_response.status_code < 500
+    status = e.context.http_response.status_code
+    status < 500 && status != UNREACHABLE_BEHIND_ENDPOINT
   rescue => e
     Rails.logger.warn "Library #{library.id} (#{library.path}) unreachable: #{e.class}: #{e.message}"
     false
@@ -80,8 +87,11 @@ class Library::S3Backend < Library::Backend
     presigned_url(relative_path)
   end
 
-  # A URL that a browser can play from the bucket, without going through Canister.
+  # A URL that a browser can load from the bucket, without going through Canister.
+  # In a browser on another machine, a loopback address would mean that machine.
   def direct_url(relative_path)
+    return if loopback_endpoint?
+
     presigned_url(relative_path, response_content_type: CONTENT_TYPES[File.extname(relative_path).downcase])
   end
 
@@ -104,24 +114,40 @@ class Library::S3Backend < Library::Backend
     nil
   end
 
+  def stream_range(relative_path, range)
+    object = {bucket: bucket, key: key(relative_path), range: "bytes=#{range.begin}-#{range.end}"}
+
+    client.get_object(**object) do |chunk, headers|
+      # Any other length means the service ignored Range, or the file has changed
+      unless headers["content-length"].to_i == range.size
+        raise "Range request for #{relative_path} returned #{headers["content-length"].inspect} bytes, not #{range.size}"
+      end
+
+      yield chunk
+    end
+  end
+
   def absolute_path(relative_path)
     nil
   end
 
   private
 
-  def bucket
-    location.first
+  def loopback_endpoint?
+    return false if library.endpoint.blank?
+
+    host = URI(library.endpoint).hostname
+    host.casecmp?("localhost") || IPAddr.new(host).loopback?
+  rescue IPAddr::Error # a name, not an address
+    false
   end
+
+  delegate :bucket, to: :library
 
   # Ends in a slash, so that s3://media/tv doesn't pick up tv-old/.
   def prefix
-    folder = location.last.to_s.chomp("/")
+    folder = library.folder.to_s.chomp("/")
     folder.empty? ? "" : "#{folder}/"
-  end
-
-  def location
-    library.path.delete_prefix("s3://").split("/", 2)
   end
 
   def key(relative_path)

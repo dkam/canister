@@ -1,7 +1,9 @@
 class Library < ApplicationRecord
   broadcasts_refreshes
 
-  has_many :videos, dependent: :destroy
+  has_many :media_items, dependent: :destroy
+  has_many :videos
+  has_many :images
 
   enum :kind, {local: "local", http: "http", webdav: "webdav", s3: "s3",
                 jellyfin: "jellyfin", plex: "plex", dlna: "dlna"}, prefix: true
@@ -17,15 +19,36 @@ class Library < ApplicationRecord
 
   scope :visible, -> { status_active }
 
+  # A server's address where a bucket's name should be: http://..., a port, or an
+  # IP address. None of them is allowed in a bucket's name. The same check is in
+  # library_form_controller.js.
+  SERVER_ADDRESS = %r{\Ahttps?:|:\d+\z|\A\d+(\.\d+){3}\z}i
+
   validates :name, presence: true
-  validates :path, presence: true, uniqueness: true
-  validates :path, format: {with: %r{\As3://[^/]+(/|\z)}, message: "must look like s3://bucket or s3://bucket/folder"},
+  validates :path, presence: true, uniqueness: {message: "%{value} is already used by another library"}
+  validates :bucket, presence: true, if: :kind_s3?
+  validates :bucket, format: {without: SERVER_ADDRESS, message: "is a server's address, which goes in Endpoint"},
     if: :kind_s3?
   validates :endpoint, format: {with: %r{\Ahttps?://[^/]+}, message: "must start with http:// or https://"},
     allow_blank: true
 
   # A new location/credentials invalidate the cached probe result.
   before_save :reset_reachability, if: :connection_details_changed?
+
+  # The form asks for an S3 library's bucket and folder in two fields, but they are
+  # stored as one path: s3://bucket or s3://bucket/folder.
+  def self.s3_path(bucket, folder = nil)
+    location = "#{bucket.to_s.strip.delete_prefix("s3://")}/#{folder.to_s.strip.delete_prefix("/")}"
+    "s3://#{location.delete_suffix("/").delete_suffix("/")}"
+  end
+
+  def bucket
+    s3_location.first
+  end
+
+  def folder
+    s3_location.second
+  end
 
   def backend
     @backend ||= case kind
@@ -42,16 +65,23 @@ class Library < ApplicationRecord
     backend.supported?
   end
 
+  def scan_extensions
+    scan_images? ? Canister::MEDIA_EXTENSIONS : Canister::MEDIA_EXTENSIONS - Canister::IMAGE_EXTENSIONS
+  end
+
   def scan
     ScanJob.perform_later(id)
   end
 
   # Hide the library immediately and tear it down in the background. Deleting a
-  # large library destroys thousands of videos one-by-one (for file cleanup),
+  # large library destroys thousands of records one-by-one (for file cleanup),
   # which is too slow for a request and would otherwise flood the queue with
-  # per-video Turbo broadcasts. See DestroyLibraryJob.
+  # per-record Turbo broadcasts. See DestroyLibraryJob.
+  #
+  # Not validated, so that a library saved before a validation was added can go.
   def destroy_async!
-    status_deleting!
+    self.status = :deleting
+    save!(validate: false)
     DestroyLibraryJob.perform_later(id)
   end
 
@@ -74,6 +104,12 @@ class Library < ApplicationRecord
   end
 
   private
+
+  # A server's address in the bucket's place keeps its http://, so that the form
+  # shows what was typed and saving it again doesn't change it.
+  def s3_location
+    path.to_s.match(%r{\As3://((?:https?://)?[^/]*)(?:/(.*))?\z}mi)&.captures || []
+  end
 
   def connection_details_changed?
     will_save_change_to_path? || will_save_change_to_username? || will_save_change_to_password? ||

@@ -13,6 +13,7 @@ class ImportService
 
     Video.transaction {
       import_videos
+      import_images
     }
   end
 
@@ -186,6 +187,9 @@ class ImportService
       end
     }
 
+    # Exports from before images were supported don't have this key.
+    @mappings["images"]&.each { |mapping| tag_names += JsonUtility.image(mapping["id"])&.dig("tags") || [] }
+
     tag_names.uniq!
 
     tag_names.each { |tag_name|
@@ -301,6 +305,31 @@ class ImportService
     }
 
     Rails.logger.info("Video import complete")
+  end
+
+  # Like videos, imported images have no library until a scan matches their
+  # checksum to a file.
+  def import_images
+    @mappings["images"]&.each do |mapping|
+      json = JsonUtility.image(mapping["id"])
+      unless json && mapping["path"]
+        Rails.logger.warn("Image mapping without metadata or path! #{mapping}")
+        next
+      end
+
+      image = Image.find_or_initialize_by(id: mapping["id"])
+      image.path = mapping["path"]
+      image.assign_attributes(json.slice("title", "details", "url", "date", "rating"))
+      image.assign_attributes((json["file"] || {}).slice("size", "width", "height", "animated"))
+      image.studio = get_studio(json["studio"])
+      image.tags = get_tags(json["tags"]) || []
+      image.checksums = (json["checksums"] || []).map do |checksum|
+        Checksum.new(checksum_type: checksum["type"], hash_value: checksum["value"])
+      end
+      image.save!(validate: false)
+    end
+
+    Rails.logger.info("Image import complete")
   end
 
   def get_studio(studio_name)

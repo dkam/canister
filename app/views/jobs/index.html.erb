@@ -15,8 +15,10 @@
             blurb: "Find videos without a sprite image, enqueue GenerateSpriteJob." %>
       <%= render "task_card", name: "probes",   title: "Probe missing metadata",
             blurb: "Find videos without duration, enqueue ProbeVideoJob." %>
+      <%= render "task_card", name: "thumbnails", title: "Generate missing thumbnails",
+            blurb: "Find images without a thumbnail, enqueue GenerateThumbnailJob." %>
       <%= render "task_card", name: "cleanup",  title: "Cleanup orphans",
-            blurb: "Remove orphaned generated files and stale Video records." %>
+            blurb: "Remove orphaned generated files and records of deleted files." %>
     </div>
   </section>
 

@@ -1,4 +1,11 @@
 class CreateFtsScenes < ActiveRecord::Migration[8.1]
+  # The app's Video has since moved to another table
+  class Video < ActiveRecord::Base
+    self.table_name = "videos"
+    include SqliteSearch
+    search_scope :title, :details, :path
+  end
+
   def up
     execute <<~SQL
       CREATE VIRTUAL TABLE fts_videos

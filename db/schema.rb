@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_160000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -79,7 +79,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
 
   create_table "galleries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.string "ownable_id"
+    t.uuid "ownable_id"
     t.string "ownable_type"
     t.string "path"
     t.string "title"
@@ -117,8 +117,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
     t.string "username"
     t.string "endpoint"
     t.string "region"
+    t.boolean "scan_images", default: true, null: false
     t.index ["path"], name: "index_libraries_on_path", unique: true
     t.index ["status"], name: "index_libraries_on_status"
+  end
+
+  create_table "media_items", id: :uuid, force: :cascade do |t|
+    t.string "audio_codec"
+    t.integer "bitrate"
+    t.datetime "created_at", null: false
+    t.date "date"
+    t.string "details"
+    t.decimal "duration", precision: 7, scale: 2
+    t.decimal "framerate", precision: 7, scale: 2
+    t.integer "height"
+    t.json "hls_segment_durations"
+    t.uuid "library_id"
+    t.string "path"
+    t.integer "rating"
+    t.string "size"
+    t.uuid "studio_id"
+    t.string "title"
+    t.datetime "updated_at", null: false
+    t.string "url"
+    t.string "video_codec"
+    t.integer "width"
+    t.boolean "hls_copy_safe"
+    t.string "type", default: "Video", null: false
+    t.boolean "animated", default: false, null: false
+    t.string "cast_check"
+    t.datetime "cast_check_started_at"
+    t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
+    t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
+    t.index ["studio_id"], name: "index_media_items_on_studio_id"
+    t.index ["type", "created_at"], name: "index_media_items_on_type_and_created_at"
   end
 
   create_table "people", id: :uuid, force: :cascade do |t|
@@ -197,7 +229,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
   create_table "taggings", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "tag_id"
-    t.string "taggable_id"
+    t.uuid "taggable_id"
     t.string "taggable_type"
     t.datetime "updated_at", null: false
     t.index ["tag_id"], name: "index_taggings_on_tag_id"
@@ -223,48 +255,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end
 
-  create_table "videos", id: :uuid, force: :cascade do |t|
-    t.string "audio_codec"
-    t.integer "bitrate"
-    t.datetime "created_at", null: false
-    t.date "date"
-    t.string "details"
-    t.decimal "duration", precision: 7, scale: 2
-    t.decimal "framerate", precision: 7, scale: 2
-    t.integer "height"
-    t.json "hls_segment_durations"
-    t.uuid "library_id"
-    t.string "path"
-    t.integer "rating"
-    t.string "size"
-    t.uuid "studio_id"
-    t.string "title"
-    t.datetime "updated_at", null: false
-    t.string "url"
-    t.string "video_codec"
-    t.integer "width"
-    t.boolean "hls_copy_safe"
-    t.string "cast_check"
-    t.datetime "cast_check_started_at"
-    t.index ["library_id", "path"], name: "index_videos_on_library_id_and_path", unique: true
-    t.index ["studio_id"], name: "index_videos_on_studio_id"
-  end
-
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "face_groups", "videos"
+  add_foreign_key "face_groups", "media_items", column: "video_id"
   add_foreign_key "faces", "face_groups"
+  add_foreign_key "faces", "media_items", column: "video_id"
   add_foreign_key "faces", "people"
-  add_foreign_key "faces", "videos"
+  add_foreign_key "media_items", "libraries"
+  add_foreign_key "media_items", "studios"
   add_foreign_key "scraped_items", "studios"
-  add_foreign_key "screenshots", "videos"
+  add_foreign_key "screenshots", "media_items", column: "video_id"
   add_foreign_key "taggings", "tags"
+  add_foreign_key "video_markers", "media_items", column: "video_id"
   add_foreign_key "video_markers", "tags", column: "primary_tag_id"
-  add_foreign_key "video_markers", "videos"
-  add_foreign_key "videos", "libraries"
-  add_foreign_key "videos", "studios"
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
-  create_virtual_table "fts_videos", "fts5", ["title", "details", "path", "video_id UNINDEXED"]
+  create_virtual_table "fts_media_items", "fts5", ["title", "details", "path", "media_item_id UNINDEXED"]
 end

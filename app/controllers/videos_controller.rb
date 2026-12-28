@@ -1,4 +1,6 @@
 class VideosController < ApplicationController
+  include MediaSorting
+
   before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt]
 
   # GET /videos
@@ -103,7 +105,7 @@ class VideosController < ApplicationController
     # Try to find by UUID first
     @video = Video.find_by(id: params[:id])
     # If not found by UUID, try finding by any checksum
-    @video ||= Checksum.find_by(hash_value: params[:id], hashable_type: "Video")&.hashable
+    @video ||= Checksum.find_by(hash_value: params[:id], hashable_type: Video.polymorphic_name)&.hashable
 
     raise ActiveRecord::RecordNotFound unless @video
   end
@@ -127,22 +129,6 @@ class VideosController < ApplicationController
 
   def video_update_params
     params.require(:video).permit(:title, :details, :date, :rating)
-  end
-
-  def apply_sort(scope)
-    sort = params[:sort].presence || "created_at"
-    direction = params[:direction] == "asc" ? "asc" : "desc"
-
-    case sort
-    when "random"
-      scope.reorder(Arel.sql("RANDOM()"))
-    when "size"
-      scope.reorder(Arel.sql("CAST(videos.size AS INTEGER) #{direction}"))
-    when *%w[created_at title date rating duration path]
-      scope.reorder("videos.#{sort} #{direction}")
-    else
-      scope.reorder("videos.created_at #{direction}")
-    end
   end
 
   def video_filter_params

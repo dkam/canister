@@ -2,7 +2,9 @@ class Library::LocalBackend < Library::Backend
   def list_files(extensions:)
     return [] unless Dir.exist?(base_path)
 
-    pattern = File.join(base_path, "**", "*.{#{extensions.join(",")}}")
+    # Cameras and Windows write .JPG, and Dir.glob has no case-insensitive mode here.
+    wanted = extensions.flat_map { |ext| [ext, ext.upcase] }
+    pattern = File.join(base_path, "**", "*.{#{wanted.join(",")}}")
     Dir.glob(pattern).map { |f| Pathname.new(f).relative_path_from(base_path).to_s }
   end
 

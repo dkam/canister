@@ -1,4 +1,6 @@
 class LibrariesController < ApplicationController
+  include MediaSorting
+
   before_action :set_library, only: [:show, :edit, :update, :destroy, :scan]
 
   def index
@@ -61,29 +63,16 @@ class LibrariesController < ApplicationController
 
   private
 
-  def apply_sort(scope)
-    sort = params[:sort].presence || "created_at"
-    direction = params[:direction] == "asc" ? "asc" : "desc"
-
-    case sort
-    when "random"
-      scope.reorder(Arel.sql("RANDOM()"))
-    when "size"
-      scope.reorder(Arel.sql("CAST(videos.size AS INTEGER) #{direction}"))
-    when *%w[created_at title date rating duration path]
-      scope.reorder("videos.#{sort} #{direction}")
-    else
-      scope.reorder("videos.created_at #{direction}")
-    end
-  end
-
   def set_library
     @library = Library.find(params[:id])
   end
 
   def library_params
-    permitted = params.require(:library).permit(:name, :path, :kind, :read_only, :default_video_kind, :username, :password, :endpoint, :region)
+    permitted = params.require(:library).permit(:name, :path, :bucket, :folder, :kind, :read_only, :scan_images, :default_video_kind, :username, :password, :endpoint, :region)
     permitted.delete(:password) if permitted[:password].blank?
+
+    bucket, folder = permitted.delete(:bucket), permitted.delete(:folder)
+    permitted[:path] = Library.s3_path(bucket, folder) if bucket
     permitted
   end
 

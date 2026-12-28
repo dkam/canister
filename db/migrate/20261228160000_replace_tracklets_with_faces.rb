@@ -25,14 +25,14 @@ class ReplaceTrackletsWithFaces < ActiveRecord::Migration[8.1]
 
     # An unnamed person who keeps appearing in one video, waiting to be named
     create_table :face_groups, id: :uuid do |t|
-      t.references :video, type: :uuid, null: false, foreign_key: true
+      t.references :video, type: :uuid, null: false, foreign_key: {to_table: :media_items}
       t.integer :appearances, null: false, default: 0
       t.timestamps
     end
 
     # Box coordinates are fractions of the frame, so they fit any display size
     create_table :faces, id: :uuid do |t|
-      t.references :video, type: :uuid, null: false, foreign_key: true
+      t.references :video, type: :uuid, null: false, foreign_key: {to_table: :media_items}
       t.references :person, type: :uuid, foreign_key: true
       t.references :face_group, type: :uuid, foreign_key: true
       t.integer :at_ms, null: false
@@ -45,8 +45,8 @@ class ReplaceTrackletsWithFaces < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_column :videos, :cast_check, :string
-    add_column :videos, :cast_check_started_at, :datetime
+    add_column :media_items, :cast_check, :string
+    add_column :media_items, :cast_check_started_at, :datetime
 
     create_table :settings, id: :uuid do |t|
       t.boolean :visage_enabled, null: false, default: false
