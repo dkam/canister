@@ -173,6 +173,29 @@ class Library::WebdavBackendTest < ActiveSupport::TestCaseWithoutFixtures
     assert_equal "http://192.168.1.10:8080/video.mp4", url
   end
 
+  test "stream_range asks the server for exactly the range" do
+    stub = stub_request(:get, "http://192.168.1.10:8080/my%20video.mp4")
+      .with(headers: {"Range" => "bytes=2-5"})
+      .to_return(status: 206, body: "2345")
+
+    received = +""
+    @backend.stream_range("my video.mp4", 2..5) { |chunk| received << chunk }
+
+    assert_equal "2345", received
+    assert_requested stub
+  end
+
+  test "stream_range refuses a server that ignores the range" do
+    stub_request(:get, "http://192.168.1.10:8080/video.mp4")
+      .to_return(status: 200, body: "0123456789", headers: {"Content-Length" => "10"})
+
+    assert_raises(IOError) { @backend.stream_range("video.mp4", 2..5) { flunk } }
+  end
+
+  test "direct_url is nil, because the browser can't be given the credentials" do
+    assert_nil @backend.direct_url("video.mp4")
+  end
+
   test "local? returns false" do
     refute @backend.local?
   end

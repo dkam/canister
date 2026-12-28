@@ -72,8 +72,11 @@ class VideoEncoder
     end
 
     # Fit within the MAX box, preserve aspect, never upscale, keep dimensions even.
+    # The box turns on its side for portrait video, so a 1080x1920 phone clip
+    # isn't squeezed into 1080 lines.
     def scale_filter
-      ["-vf", "scale=w='min(#{MAX_WIDTH},iw)':h='min(#{MAX_HEIGHT},ih)':" \
+      ["-vf", "scale=w='if(gte(iw,ih),min(#{MAX_WIDTH},iw),min(#{MAX_HEIGHT},iw))':" \
+              "h='if(gte(iw,ih),min(#{MAX_HEIGHT},ih),min(#{MAX_WIDTH},ih))':" \
               "force_original_aspect_ratio=decrease:force_divisible_by=2"]
     end
 
