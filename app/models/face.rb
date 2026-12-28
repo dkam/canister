@@ -1,7 +1,7 @@
 # A face seen in one frame of a video. With a person it's one of the faces they
 # are recognised by. Without one it's waiting to be named, or to be thrown away.
 class Face < ApplicationRecord
-  # Little-endian 32-bit floats, the layout sqlite-vec reads
+  # Little-endian 32-bit floats, the layout Numo::SFloat reads
   module Vector
     def self.dump(vector) = vector&.pack("e*")
     def self.load(bytes) = bytes&.unpack("e*")
