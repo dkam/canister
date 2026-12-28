@@ -95,7 +95,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
   create_table "libraries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "default_video_kind", default: "video", null: false
-    t.string "endpoint"
     t.string "kind", default: "local", null: false
     t.string "name", null: false
     t.string "password"
@@ -103,10 +102,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
     t.string "reachability", default: "unknown", null: false
     t.datetime "reachability_checked_at"
     t.boolean "read_only", default: false, null: false
-    t.string "region"
     t.string "status", default: "active", null: false
     t.datetime "updated_at", null: false
     t.string "username"
+    t.string "endpoint"
+    t.string "region"
     t.boolean "scan_images", default: true, null: false
     t.index ["path"], name: "index_libraries_on_path", unique: true
     t.index ["status"], name: "index_libraries_on_status"
@@ -121,7 +121,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
     t.decimal "duration", precision: 7, scale: 2
     t.decimal "framerate", precision: 7, scale: 2
     t.integer "height"
-    t.boolean "hls_copy_safe"
     t.json "hls_segment_durations"
     t.uuid "library_id"
     t.string "path"
@@ -133,6 +132,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
     t.string "url"
     t.string "video_codec"
     t.integer "width"
+    t.boolean "hls_copy_safe"
     t.string "type", default: "Video", null: false
     t.boolean "animated", default: false, null: false
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
