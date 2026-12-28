@@ -62,7 +62,7 @@ class Library::Backend
   end
 
   # Whether this kind has a working backend implementation. Unsupported
-  # kinds (s3, jellyfin, plex, dlna, unknown) override this to false.
+  # kinds (jellyfin, plex, dlna, unknown) override this to false.
   def supported?
     true
   end

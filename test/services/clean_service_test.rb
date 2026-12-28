@@ -81,8 +81,8 @@ class CleanServiceTest < ActiveSupport::TestCase
   end
 
   test "keeps videos in a library kind it cannot check" do
-    s3 = Library.create!(name: "Bucket", path: "s3://bucket", kind: "s3")
-    video = video(s3, "clip.mp4")
+    plex = Library.create!(name: "Plex", path: "http://plex.test", kind: "plex")
+    video = video(plex, "clip.mp4")
 
     clean
     assert Video.exists?(video.id)

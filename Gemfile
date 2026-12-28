@@ -53,6 +53,7 @@ gem 'numo-narray'    # fast tensor construction for onnxruntime inputs
 #gem 'ruby-filemagic'#, '0.7.2'
 #gem 'filemagic'#, '0.7.2'
 gem 'activerecord-import'#, '0.23.0'
+gem 'aws-sdk-s3', '~> 1.250', require: false # S3 libraries; loaded by Library::S3Backend
 
 # Frontend
 gem 'propshaft'

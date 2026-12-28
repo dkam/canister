@@ -42,11 +42,27 @@
           {}, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
   </div>
 
+  <%= tag.div class: "space-y-6", hidden: !library.kind_s3?, data: { library_form_target: "s3Fields" } do %>
+    <div>
+      <%= f.label :endpoint, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :endpoint, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
+            placeholder: "https://ACCOUNT_ID.r2.cloudflarestorage.com" %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank for AWS. For R2, B2, MinIO and others, the service's S3 URL without the bucket. Browsers must be able to reach it too, because videos play straight from it.</p>
+    </div>
+
+    <div>
+      <%= f.label :region, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :region, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500",
+            placeholder: Library::S3Backend::DEFAULT_REGION %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The bucket's region, such as <code class="font-mono">ap-southeast-2</code>.</p>
+    </div>
+  <% end %>
+
   <div>
     <%= f.label :username, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
     <%= f.text_field :username, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500",
           autocomplete: "off" %>
-    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Required for WebDAV, HTTP, and S3 libraries.</p>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">For WebDAV and HTTP, the login. For S3, the access key ID, with the secret access key as the password.</p>
   </div>
 
   <div>

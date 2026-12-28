@@ -73,6 +73,12 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "new", @library.reload.password
   end
 
+  test "PATCH update saves S3 settings" do
+    patch library_path(@library), params: {library: {path: "s3://media/tv", kind: "s3", endpoint: "http://minio.test:9000", region: "garage"}}
+    assert_redirected_to library_path(@library)
+    assert_equal ["http://minio.test:9000", "garage"], @library.reload.values_at(:endpoint, :region)
+  end
+
   test "DELETE destroy" do
     assert_difference("Library.count", -1) do
       delete library_path(@library)

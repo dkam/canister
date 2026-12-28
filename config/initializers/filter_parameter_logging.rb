@@ -1,4 +1,5 @@
 # Be sure to restart your server when you modify this file.
 
 # Configure sensitive parameters which will be filtered from the log file.
-Rails.application.config.filter_parameters += [:password]
+# Signed bucket URLs are logged when /videos/:id/stream redirects to them.
+Rails.application.config.filter_parameters += [:password, "X-Amz-Signature"]

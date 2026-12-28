@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -95,6 +95,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   create_table "libraries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "default_video_kind", default: "video", null: false
+    t.string "endpoint"
     t.string "kind", default: "local", null: false
     t.string "name", null: false
     t.string "password"
@@ -102,6 +103,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.string "reachability", default: "unknown", null: false
     t.datetime "reachability_checked_at"
     t.boolean "read_only", default: false, null: false
+    t.string "region"
     t.string "status", default: "active", null: false
     t.datetime "updated_at", null: false
     t.string "username"

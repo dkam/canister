@@ -1,5 +1,5 @@
 # Null backend for library kinds that have no implementation yet
-# (s3, jellyfin, plex, dlna) or any unknown kind. Keeps the app from
+# (jellyfin, plex, dlna) or any unknown kind. Keeps the app from
 # crashing when a faulty/unsupported library is added — every operation
 # is a safe no-op and the backend reports itself as unsupported so the UI
 # can show proper messaging.

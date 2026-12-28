@@ -19,6 +19,10 @@ class Library < ApplicationRecord
 
   validates :name, presence: true
   validates :path, presence: true, uniqueness: true
+  validates :path, format: {with: %r{\As3://[^/]+(/|\z)}, message: "must look like s3://bucket or s3://bucket/folder"},
+    if: :kind_s3?
+  validates :endpoint, format: {with: %r{\Ahttps?://[^/]+}, message: "must start with http:// or https://"},
+    allow_blank: true
 
   # A new location/credentials invalidate the cached probe result.
   before_save :reset_reachability, if: :connection_details_changed?
@@ -28,6 +32,7 @@ class Library < ApplicationRecord
     when "local" then Library::LocalBackend.new(self)
     when "webdav" then Library::WebdavBackend.new(self)
     when "http" then Library::HttpBackend.new(self)
+    when "s3" then Library::S3Backend.new(self)
     else
       Library::UnsupportedBackend.new(self)
     end
@@ -71,7 +76,8 @@ class Library < ApplicationRecord
   private
 
   def connection_details_changed?
-    will_save_change_to_path? || will_save_change_to_username? || will_save_change_to_password?
+    will_save_change_to_path? || will_save_change_to_username? || will_save_change_to_password? ||
+      will_save_change_to_endpoint? || will_save_change_to_region?
   end
 
   def reset_reachability
