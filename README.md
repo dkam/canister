@@ -72,29 +72,42 @@ docker compose up
 
 The databases are created, or migrated, each time the web server starts. If you don't set `SECRET_KEY_BASE` or `RAILS_MASTER_KEY`, a key is made on the first run and kept in `storage/`.
 
-The default `docker-compose.yml`:
+The default `compose.yml` runs two containers from the same image, the web server and the worker that does scans, thumbnails, previews and transcodes:
 
 ```yaml
+x-app: &app
+  build: .
+  volumes:
+    - /videos:/app/videos          # your video library (the app looks for /videos under /app)
+    - /transcodes:/transcodes      # transcoded files
+    - /storage:/app/storage        # SQLite databases, ActiveStorage and metadata
+  environment:
+    - RAILS_ENV=production
+    - RAILS_LOG_TO_STDOUT=true
+    - DEFAULT_LIBRARY_PATH=/videos
+    - TRANSCODE_PATH=/transcodes
+    - STASH_PATH=/app/storage/metadata
+    - SECRET_KEY_BASE              # passed through if set in the shell or .env
+    - RAILS_MASTER_KEY
+
 services:
   web:
-    build: .
+    <<: *app
     ports:
-      - "3000:3000"
-    volumes:
-      - /videos:/videos              # your video library
-      - /transcodes:/transcodes      # transcoded files
-      - /storage:/app/storage        # SQLite databases + ActiveStorage
-    environment:
-      - RAILS_ENV=production
-      - RAILS_LOG_TO_STDOUT=true
-      - DEFAULT_LIBRARY_PATH=/videos
-      - TRANSCODE_PATH=/transcodes
+      - "5002:3000"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
+
+  jobs:
+    <<: *app
+    command: bin/jobs
+    depends_on:
+      web:
+        condition: service_healthy
 ```
 
 Adjust the left side of each volume mount to match your host paths. The `storage/` volume is important — it holds the SQLite databases. Losing it means re-scanning your library.
