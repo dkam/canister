@@ -23,7 +23,6 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 | **ffmpeg** | Video processing, thumbnail generation, transcoding |
 | **ImageMagick** | Image manipulation (sprite sheets, thumbnails) |
 | **libvips** | Fast image processing (used via `ruby-vips`) |
-| **Node.js** | Required by `tailwindcss-rails` for CSS builds |
 
 All of these are installed automatically in the Docker image.
 
@@ -57,9 +56,21 @@ bin/rails metadata:scan
 
 ## Docker
 
+CI publishes an image for `linux/amd64` to `ghcr.io/dkam/canister`:
+
+| Tag | Built from |
+|---|---|
+| `latest` | the newest commit on `main` |
+| `sha-<commit>` | that commit |
+| `1.2.3`, `1.2` | the git tag `v1.2.3` |
+
+To use it, replace `build: .` in the compose file with `image: ghcr.io/dkam/canister:latest`. To build your own:
+
 ```bash
 docker compose up
 ```
+
+The databases are created, or migrated, each time the web server starts. If you don't set `SECRET_KEY_BASE` or `RAILS_MASTER_KEY`, a key is made on the first run and kept in `storage/`.
 
 The default `docker-compose.yml`:
 
@@ -101,6 +112,7 @@ A `.env.example` is provided as a reference for available environment variables.
 | `STASH_PATH` | `./metadata` | Metadata directory (screenshots, VTT, markers, JSON exports) |
 | `RAILS_ENV` | `development` | Set to `production` for Docker/deployment |
 | `RAILS_LOG_TO_STDOUT` | — | Enable for Docker (logs go to stdout instead of files) |
+| `SECRET_KEY_BASE` | made on first run in Docker | Signs sessions and links |
 | `RAILS_MASTER_KEY` | — | Required in production if using encrypted credentials |
 | `PORT` | `3000` | Puma listen port |
 | `RAILS_MAX_THREADS` | `5` | Puma threads per worker |
