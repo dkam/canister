@@ -48,6 +48,21 @@ class Library::LocalBackend < Library::Backend
     nil
   end
 
+  def stream_range(relative_path, range, &block)
+    self.class.stream_file(absolute_path(relative_path), range, &block)
+  end
+
+  def self.stream_file(path, range)
+    File.open(path, "rb") do |f|
+      f.seek(range.begin)
+      remaining = range.size
+      while remaining > 0 && (chunk = f.read([remaining, 64 * 1024].min))
+        remaining -= chunk.bytesize
+        yield chunk
+      end
+    end
+  end
+
   def absolute_path(relative_path)
     File.join(base_path, relative_path)
   end

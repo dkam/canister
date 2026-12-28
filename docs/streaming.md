@@ -25,18 +25,17 @@ The app supports 2 video streaming formats via FFmpeg on-the-fly transcoding.
 
 The backend generates an ordered list of available stream endpoints for each video based on the file's codec metadata. It does not pick one format — it offers everything that's valid and lets the frontend decide.
 
-**Audio codec compatibility** gates which endpoints are offered:
+The direct stream (`/stream`) is offered when the container could hold the codecs, going by the file extension and what ffprobe reported:
 
-| Container | Allowed audio codecs |
-|-----------|----------------------|
-| MP4 | AAC, MP3 |
-| WebM | Opus, Vorbis |
-| MKV | Never offered as direct (browsers don't support MKV) |
+| Container | Video | Audio |
+|-----------|-------|-------|
+| MP4, M4V, MOV | H.264, H.265, VP9, AV1 | AAC, MP3, Opus, FLAC, AC-3, E-AC-3, or none |
+| WebM | VP8, VP9, AV1 | Opus, Vorbis, or none |
+| MKV | H.264, H.265, VP8, VP9, AV1 | AAC, MP3, Opus, Vorbis, FLAC, AC-3, E-AC-3, or none |
 
-The direct stream (`/stream`) is only included if:
-1. Video codec is valid HTML5 (H.264, H.265, VP8, VP9, AV1)
-2. Audio codec matches container (AAC/MP3 for MP4, Opus/Vorbis for WebM)
-3. Container is browser-native (MP4, WebM, MOV, M4V)
+This list is wider than any one browser supports. The direct stream therefore carries a `play_type`, such as `video/mp4; codecs="hvc1.1.6.L120.B0, mp4a.40.2"`, and the browser has the last word (see below).
+
+A pre-generated transcode is served in place of the source, and is always H.264/AAC in MP4.
 
 MP4 progressive stream (`/stream.mp4`) includes smart codec flags:
 - `video_copy: true` if source is H.264
@@ -56,13 +55,18 @@ The `stream_mp4` controller uses the stream config to build smart FFmpeg command
 
 The player receives the full list and works through it:
 
-1. **Play first source** — usually direct stream
-2. **Auto-fallback** — if playback fails with `MEDIA_ERR_SRC_NOT_SUPPORTED` or `MEDIA_ERR_DECODE`, player moves to the next source
-3. **User override** — a source selector dropdown lets user force a specific format
+1. **Ask the browser** — a direct stream is dropped unless `canPlayType(play_type)` says it can play. This has to happen up front: a browser missing one decoder may raise no error, and play silently or with a black picture.
+2. **Play first source** — the direct stream if it survived, otherwise HLS
+3. **Auto-fallback** — on an error, or if a direct stream loads with no picture, the player moves to the next source and carries on from the same position
 
 ### Seeking
 
 Direct streaming (`/stream`) uses byte-range requests for seeking.
+
+`Videos::DirectStreamsController` answers these itself, since Rails' `send_file` ignores the `Range` header. An open-ended range gets at most 8 MB per response, so a paused tab doesn't hold a Puma thread. For remote libraries:
+
+- If the backend's `direct_url` returns a URL (a signed bucket URL, say), the browser is redirected and fetches the bytes itself.
+- Otherwise (WebDAV, whose credentials can't go to the browser) Canister relays the range through the backend's `stream_range`.
 
 Progressive streaming (`/stream.mp4`) requires a `?start=<seconds>` parameter — the FFmpeg process restarts at that offset.
 
@@ -279,7 +283,8 @@ This is the key lesson. Two FFmpeg processes encoding the same source at the sam
 | File | Purpose |
 |------|---------|
 | `app/models/concerns/streamable.rb` | Stream configuration generation with codec flags |
-| `app/controllers/scenes/streams_controller.rb` | Direct streaming, progressive MP4, HLS manifest + segment serving |
+| `app/controllers/videos/direct_streams_controller.rb` | Direct streaming with Range support |
+| `app/controllers/videos/streams_controller.rb` | Progressive MP4, HLS manifest + segment serving |
 | `app/services/hls/stream_manager.rb` | Singleton orchestrator — one transcode process per scene |
 | `app/services/hls/transcode_process.rb` | Single FFmpeg process lifecycle — start, stop, monitor, dotfile rename |
 | `app/services/hls/ffmpeg_command.rb` | FFmpeg command builder (single unified method) |

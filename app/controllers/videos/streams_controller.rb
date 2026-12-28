@@ -3,13 +3,6 @@ class Videos::StreamsController < ApplicationController
 
   before_action :set_video
 
-  # Byte-range streaming — works for native MP4/WebM and pre-generated transcodes
-  def stream
-    return head :not_found if @video.remote?
-    Rails.logger.debug "Range header: #{request.headers["Range"]}"
-    send_file @video.stream_file_path, disposition: "inline"
-  end
-
   # Progressive MP4 streaming — FFmpeg pipe, fragmented MP4, smart codec selection
   def stream_mp4
     stream_config = @video.available_streams.find { |s| s[:kind] == :progressive && s[:mime_type] == "video/mp4" }
@@ -21,8 +14,9 @@ class Videos::StreamsController < ApplicationController
     Rails.logger.info "Streaming video #{@video.id} as MP4 (video_copy: #{stream_config[:video_copy]}, audio_transcode: #{stream_config[:audio_transcode]}, start: #{start_time})"
 
     cmd = build_ffmpeg_command(stream_config, start_time)
+    input = cmd[cmd.index("-i") + 1]
 
-    Rails.logger.info "FFmpeg command: #{cmd.join(" ")}"
+    Rails.logger.info "FFmpeg command: #{@video.redact_ffmpeg_input(cmd.join(" "), input: input)}"
 
     response.headers["Content-Type"] = "video/mp4"
     response.headers["Cache-Control"] = "no-store"
@@ -41,7 +35,7 @@ class Videos::StreamsController < ApplicationController
       # Consume stderr in background thread to prevent deadlock
       Thread.new do
         stderr_output = stderr.read
-        Rails.logger.info "FFmpeg stderr: #{stderr_output}" if stderr_output.present?
+        Rails.logger.info "FFmpeg stderr: #{@video.redact_ffmpeg_input(stderr_output, input: input)}" if stderr_output.present?
       rescue IOError
       end
 

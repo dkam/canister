@@ -104,6 +104,29 @@ class Library::HttpBackend < Library::Backend
     nil
   end
 
+  def stream_range(relative_path, range, &block)
+    uri = build_uri(relative_path)
+
+    request = Net::HTTP::Get.new(uri.request_uri)
+    request.basic_auth(library.username, library.password) if library.username.present?
+    request["Range"] = "bytes=#{range.begin}-#{range.end}"
+    # Net::HTTP otherwise asks for gzip, which would break the byte offsets
+    request["Accept-Encoding"] = "identity"
+
+    http_client(uri).start do |http|
+      http.request(request) do |response|
+        # A 200 means the server ignored Range and is sending the whole file,
+        # which is only right if the whole file is what we asked for
+        whole_file = response.is_a?(Net::HTTPOK) && range.begin == 0 && response.content_length == range.size
+        unless response.is_a?(Net::HTTPPartialContent) || whole_file
+          raise IOError, "Range request for #{relative_path} returned #{response.code}"
+        end
+
+        response.read_body(&block)
+      end
+    end
+  end
+
   def absolute_path(relative_path)
     nil
   end

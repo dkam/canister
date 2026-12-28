@@ -47,7 +47,8 @@ export default class extends Controller {
   // depending on whether the current video has a playable stream. Called on
   // connect and whenever the streams value changes (Turbo navigation).
   _render() {
-    const first = this.streamsValue[0]
+    this._streams = this._playableStreams(this.element.querySelector("video"))
+    const first = this._streams[0]
 
     if (!first) {
       if (this.player) {
@@ -85,6 +86,7 @@ export default class extends Controller {
     })
 
     this.player.on("error", () => this._tryNextSource())
+    this.player.on("loadedmetadata", () => this._checkVideoDecoded())
     this._attachSeekHandler(first)
 
     if (this.vttValue) {
@@ -491,6 +493,9 @@ export default class extends Controller {
 
   _recoverStall() {
     if (!this.player || this.player.paused() || this.player.ended()) return
+    // A direct stream reports "stalled" for a quiet network even while it plays
+    // happily from its buffer
+    if (this._stallSource.play_type && this.player.readyState() >= 3) return
     if (this._stallAttempts >= 3) {
       console.warn("Player stall: giving up after 3 recovery attempts")
       return
@@ -610,8 +615,21 @@ export default class extends Controller {
 
   // --- Existing private methods ---
 
+  // Direct streams carry the file's container and codecs. Asking first matters:
+  // a browser missing just one decoder may raise no error, and play the file
+  // silently or with a black picture instead.
+  _playableStreams(videoEl) {
+    return this.streamsValue.filter(s => !s.play_type || videoEl.canPlayType(s.play_type) !== "")
+  }
+
+  // Catches a browser that claimed support but then decoded only the audio
+  _checkVideoDecoded() {
+    const current = this._streams[this._sourceIndex]
+    if (current?.play_type && !this.player.videoWidth()) this._tryNextSource()
+  }
+
   _tryNextSource() {
-    const streams = this.streamsValue
+    const streams = this._streams
     this._sourceIndex = (this._sourceIndex || 0) + 1
 
     if (this._sourceIndex >= streams.length) {
@@ -622,13 +640,18 @@ export default class extends Controller {
     const next = streams[this._sourceIndex]
     console.log(`Stream failed, trying: ${next.label}`)
 
+    // Carry on from where the failed source stopped, playing only if it was
+    const time = this.player.currentTime()
+    const wasPlaying = !this.player.paused() || this.player.autoplay()
+
     this.player.error(null)
     this.player.off("seeking")
     this.player.src([{ src: next.url, type: next.mime_type }])
     this._attachSeekHandler(next)
     this._stallSource = next
     this._stallAttempts = 0
-    this.player.play()
+    if (time > 0) this.player.one("loadedmetadata", () => this.player.currentTime(time))
+    if (wasPlaying) this.player.play()
   }
 
   _attachSeekHandler(source) {

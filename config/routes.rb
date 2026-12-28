@@ -18,7 +18,7 @@ Rails.application.routes.draw do
 
   resources :videos, only: [:index, :show, :update] do
     member do
-      get :stream, to: "videos/streams#stream"
+      get :stream, to: "videos/direct_streams#show"
       get :stream_mp4, to: "videos/streams#stream_mp4"
       get :stream_hls, to: "videos/streams#stream_hls"
       get "stream_hls/:segment", to: "videos/streams#stream_hls_segment", as: :stream_hls_segment
