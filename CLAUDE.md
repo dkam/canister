@@ -5,7 +5,7 @@ Rails app for the Canister media organizer. Serves an HTML frontend using Turbo/
 ## Stack
 
 - **Ruby**: 4.0.10
-- **Rails**: 8.1.3
+- **Rails**: 8.1.4.1
 - **Database**: SQLite3 (`db/development.sqlite3`, `db/test.sqlite3`)
 - **Frontend**: Turbo, Stimulus, Tailwind CSS, Propshaft, Importmap
 
@@ -63,14 +63,10 @@ rails metadata:cleanup           # remove orphaned generated files
 
 ## Upgrade Status
 
-Rails upgrade **complete** — now on Rails 8.1.2.
+Rails upgrade **complete** — now on Rails 8.1.4.1.
 Solid stack **complete** — Solid Cache, Solid Queue, Solid Cable in use (no Redis).
 UUIDv7 **complete** — all primary key `id` columns use UUIDv7. Stored as 16-byte binary (`blob(16)` in SQLite), exposed as 25-char base36 strings (e.g. `"01jcqzx8h0000000000000000"`). Custom type registered in `lib/rails_ext/active_record_uuid_type.rb`; generation via `SecureRandom.uuid_v7`. No `primary_key` declarations needed in models.
 HLS streaming **basic working** — HLS playback is functional.
-
-### Known issues
-
-- `rubyzip` uses pre-v3 API — update when convenient
 
 ## Roadmap
 
