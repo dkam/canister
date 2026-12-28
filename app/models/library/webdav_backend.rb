@@ -20,6 +20,28 @@ class Library::WebdavBackend < Library::Backend
     false
   end
 
+  def file_status(relative_path)
+    case head(relative_path)
+    when Net::HTTPSuccess then :present
+    when Net::HTTPNotFound, Net::HTTPGone then :missing
+    else :unknown
+    end
+  rescue => e
+    Rails.logger.warn "WebDAV file_status error: #{e.message}"
+    :unknown
+  end
+
+  def available?
+    response = propfind("", depth: "1")
+    return false unless response.is_a?(Net::HTTPSuccess)
+
+    # The first response is the root itself.
+    Nokogiri::XML(response.body).remove_namespaces!.xpath("//response").size > 1
+  rescue => e
+    Rails.logger.warn "WebDAV available? error: #{e.message}"
+    false
+  end
+
   def ffmpeg_input(relative_path)
     uri = build_uri(relative_path)
     uri.user = library.username
@@ -68,7 +90,7 @@ class Library::WebdavBackend < Library::Backend
 
   private
 
-  def propfind(path)
+  def propfind(path, depth: "infinity")
     uri = URI.join(library.path, path)
 
     http = Net::HTTP.new(uri.host, uri.port)
@@ -76,7 +98,7 @@ class Library::WebdavBackend < Library::Backend
 
     request = Net::HTTP::Propfind.new(uri.request_uri)
     request.basic_auth(library.username, library.password) if library.username.present?
-    request["Depth"] = "infinity"
+    request["Depth"] = depth
     request["Content-Type"] = "application/xml"
     request.body = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>'
 

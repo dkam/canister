@@ -14,6 +14,8 @@
 #   - GenerateScreenshotJob calls video.probe! inline if probe hasn't run yet
 #
 class ScanService
+  FAILED_CHECKSUM = ("0" * 16).freeze
+
   class LogSubscriber < ActiveSupport::LogSubscriber
     def list_files(event)
       info "  List files (#{event.duration.round(1)}ms) #{event.payload[:library]}"
@@ -51,8 +53,9 @@ class ScanService
   def start
     @klass = path_class
 
-    item = @klass.find_by(path: @path)
+    item = find_by_path
     if item
+      repair_failed_checksum(item)
       GenerateScreenshotJob.perform_later(item.id) if @klass == Video && item.screenshots.none?
       return nil
     end
@@ -64,8 +67,18 @@ class ScanService
     existing_item = Checksum.find_by(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.to_s)&.hashable
 
     if existing_item
+      # Same content under another path. It only moved if the old file is gone:
+      # if that is still there this is a copy, and if we can't tell, leave it be.
+      # Imported videos have no library until a scan finds their file.
+      if existing_item.is_a?(Video) && existing_item.library && (status = existing_item.media_status) != :missing
+        Rails.logger.info("#{@path} matches #{existing_item.path} (#{status}).  Skipping...")
+        return nil
+      end
+
       Rails.logger.info("#{@path} already exists.  Updating path...")
-      existing_item.update(path: @path)
+      existing_item.path = @path
+      existing_item.library = @library if existing_item.is_a?(Video)
+      existing_item.save!
       GenerateScreenshotJob.perform_later(existing_item.id) if existing_item.is_a?(Video) && existing_item.screenshots.none?
       return nil
     end
@@ -88,6 +101,19 @@ class ScanService
 
   private
 
+  # Videos are identified by library and path; galleries have no library.
+  def find_by_path
+    return @klass.find_by(path: @path) unless @klass == Video
+
+    Video.find_by(path: @path, library: @library)
+  end
+
+  # Failed remote reads used to be stored as an all-zero hash.
+  def repair_failed_checksum(item)
+    checksum = item.checksums.find_by(checksum_type: :opensubtitles, hash_value: FAILED_CHECKSUM)
+    checksum&.update!(hash_value: calculate_checksum)
+  end
+
   def path_class
     (File.extname(@path) == ".zip") ? Gallery : Video
   end
@@ -107,20 +133,14 @@ class ScanService
   end
 
   def calculate_remote_opensubtitles_hash
-    first_64k = @backend.read_range(@path, 0)
     file_size = @backend.file_size(@path)
+    raise OpenSubtitlesHash::Error, "could not read size of #{@path}" unless file_size
+    raise OpenSubtitlesHash::Error, "#{@path} is empty" if file_size.zero?
 
-    return "0" * 16 unless first_64k && file_size
+    chunk = OpenSubtitlesHash::CHUNK_SIZE
+    first = @backend.read_range(@path, 0..[file_size, chunk].min - 1)
+    last = @backend.read_range(@path, [file_size - chunk, 0].max..file_size - 1)
 
-    last_64k = @backend.read_range(@path, file_size - 65536..file_size - 1)
-    return "0" * 16 unless last_64k
-
-    data = first_64k + last_64k
-
-    sum = 0
-    data.unpack("Q<*").each { |n| sum += n }
-
-    ((sum + file_size) & 0xffffffffffffffff).to_s(16).downcase.rjust(16, "0")
+    OpenSubtitlesHash.hash_chunks(first, last, file_size)
   end
-
 end
