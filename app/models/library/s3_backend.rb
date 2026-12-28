@@ -142,18 +142,12 @@ class Library::S3Backend < Library::Backend
     false
   end
 
-  def bucket
-    location.first
-  end
+  delegate :bucket, to: :library
 
   # Ends in a slash, so that s3://media/tv doesn't pick up tv-old/.
   def prefix
-    folder = location[1].to_s.chomp("/")
+    folder = library.folder.to_s.chomp("/")
     folder.empty? ? "" : "#{folder}/"
-  end
-
-  def location
-    library.path.delete_prefix("s3://").split("/", 2)
   end
 
   def key(relative_path)

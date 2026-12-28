@@ -49,6 +49,48 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
     end
   end
 
+  test "s3 bucket can't be a server's address" do
+    ["s3://127.0.0.1:8083/media", "s3://minio.local:9000", "s3://192.168.1.10/media", "s3://http://minio.local/media"].each do |path|
+      library = Library.new(name: "Test", path: path, kind: "s3")
+      refute library.valid?, path
+      assert_equal ["Bucket is a server's address, which goes in Endpoint"], library.errors.full_messages, path
+    end
+
+    ["s3://my.bucket.com", "s3://arn:aws:s3:us-west-2:123456789012:accesspoint:tv"].each do |path|
+      assert Library.new(name: "Test", path: path, kind: "s3").valid?, path
+    end
+  end
+
+  test "s3_path joins a bucket and a folder" do
+    {
+      ["media"] => "s3://media",
+      ["media", ""] => "s3://media",
+      [" media ", "/Films/"] => "s3://media/Films",
+      ["media", "Films/Old ones"] => "s3://media/Films/Old ones",
+      ["s3://media/Films", ""] => "s3://media/Films"
+    }.each { |fields, path| assert_equal path, Library.s3_path(*fields), fields.inspect }
+  end
+
+  test "bucket and folder come from an s3 path" do
+    {
+      "s3://media" => ["media", nil],
+      "s3://media/Films/Old ones" => ["media", "Films/Old ones"],
+      "/videos" => [nil, nil],
+      nil => [nil, nil]
+    }.each do |path, location|
+      library = Library.new(path: path)
+      assert_equal location, [library.bucket, library.folder], path.inspect
+    end
+  end
+
+  test "a path can belong to one library only" do
+    Library.create!(name: "Test", path: "s3://media", kind: "s3")
+    library = Library.new(name: "Other", path: "s3://media", kind: "s3")
+
+    refute library.valid?
+    assert_equal ["Path s3://media is already used by another library"], library.errors.full_messages
+  end
+
   test "endpoint must be an http URL" do
     library = Library.new(name: "Test", path: "s3://media", kind: "s3", endpoint: "minio.local:9000")
     refute library.valid?

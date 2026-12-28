@@ -79,6 +79,38 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["http://minio.test:9000", "garage"], @library.reload.values_at(:endpoint, :region)
   end
 
+  test "PATCH update stores the bucket and folder as the path" do
+    patch library_path(@library), params: {library: {kind: "s3", bucket: "media", folder: "Films"}}
+    assert_redirected_to library_path(@library)
+    assert_equal "s3://media/Films", @library.reload.path
+
+    patch library_path(@library), params: {library: {bucket: "media", folder: ""}}
+    assert_equal "s3://media", @library.reload.path
+  end
+
+  test "POST create without a bucket renders the form" do
+    assert_no_difference("Library.count") do
+      post libraries_path, params: {library: {name: "S3", kind: "s3", endpoint: "http://minio.test:9000", bucket: "", folder: "Films"}}
+    end
+    assert_response :unprocessable_entity
+    assert_select "li", text: "Bucket can't be blank"
+    assert_select "input[name='library[folder]'][value='Films']"
+  end
+
+  test "the form submits a path, or a bucket and folder, but never both" do
+    get edit_library_path(@library)
+    assert_select "fieldset:not([disabled]):not([hidden]) input[name='library[path]'][value='/videos']"
+    assert_select "fieldset[disabled][hidden] input[name='library[bucket]']"
+
+    @library.update!(path: "s3://media/Films", kind: "s3")
+    get edit_library_path(@library)
+    assert_select "fieldset[disabled][hidden] input[name='library[path]']:not([value])"
+    assert_select "fieldset:not([disabled]):not([hidden])" do
+      assert_select "input[name='library[bucket]'][value='media']"
+      assert_select "input[name='library[folder]'][value='Films']"
+    end
+  end
+
   test "DELETE destroy hides the library at once and removes it in a job" do
     delete library_path(@library)
     assert_redirected_to libraries_path
