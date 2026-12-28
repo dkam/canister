@@ -12,7 +12,7 @@ module Hls
       segment_count = [(duration / segment_duration).ceil, 1].max
       last_duration = duration - ((segment_count - 1) * segment_duration)
 
-      # Under -copyts the TS muxer shifts all PTS forward by ~1.4s, so the final
+      # Under -copyts the TS muxer shifts all PTS forward by ~1.48s, so the final
       # manifest-budgeted segment can come out tiny — even video-less (just an
       # overlapping audio tail). VHS fatals when it appends such a fragment and
       # the player collapses to its MP4 fallback ("media could not be loaded").
