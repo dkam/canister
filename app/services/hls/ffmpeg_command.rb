@@ -32,7 +32,10 @@ module Hls
 
     def self.video_opts(config)
       if config[:video_copy]
-        %w[-c:v copy -bsf:v h264_mp4toannexb]
+        # No bitstream filter: FFmpeg auto-applies h264_mp4toannexb when muxing
+        # to MPEG-TS from MP4 sources, and forcing it on MKV inputs (already
+        # Annex-B) can corrupt segments.
+        %w[-c:v copy]
       else
         %w[-flags +cgop -force_key_frames expr:gte(t,n_forced*2) -c:v libx264 -preset veryfast -crf 23]
       end

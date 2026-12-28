@@ -11,6 +11,26 @@
       </dd>
     </div>
     <div>
+      <dt class="text-gray-500 dark:text-gray-400">Status</dt>
+      <dd>
+        <% status_classes = {
+             available: "bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300",
+             unreachable: "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300",
+             unsupported: "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300"
+           } %>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium <%= status_classes[library.backend.status] %>">
+          <%= library.backend.status_label %>
+        </span>
+      </dd>
+    </div>
+    <% unless library.backend_supported? %>
+      <div class="rounded-md bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3">
+        <p class="text-sm text-red-700 dark:text-red-300">
+          The "<%= library.kind %>" backend is not yet supported. This library can't be scanned or streamed.
+        </p>
+      </div>
+    <% end %>
+    <div>
       <dt class="text-gray-500 dark:text-gray-400">Path</dt>
       <dd class="font-mono text-gray-900 dark:text-gray-100 break-all"><%= library.path %></dd>
     </div>

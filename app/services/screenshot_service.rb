@@ -1,4 +1,5 @@
 require "streamio-ffmpeg"
+require "vips"
 
 class ScreenshotService
   # Generate a screenshot and attach it to a Screenshot model via ActiveStorage
@@ -6,9 +7,10 @@ class ScreenshotService
     video.probe! unless video.probed?
     return unless video.duration
 
+    seconds ||= video.duration * 0.2
+
     ffmpeg_path = video.ffmpeg_input
     movie = FFMPEG::Movie.new(ffmpeg_path)
-    seconds ||= video.duration * 0.2
     width ||= movie.width
 
     Tempfile.create(["screenshot", ".jpg"]) do |tmp|

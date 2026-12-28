@@ -1,8 +1,15 @@
+require "vips"
+
 class GenerateSpriteService
-  COLUMNS = 9
-  ROWS = 9
-  THUMB_COUNT = COLUMNS * ROWS # 81
   THUMB_WIDTH = 160
+
+  # Duration-scaled thumbnail count (mirrors Stash's sprite generator): aim for one
+  # thumbnail per TARGET_INTERVAL seconds, clamp to [MIN, MAX], then snap up to a
+  # perfect square so the grid fills completely. Short clips stay lush; long videos
+  # get usable scrub resolution without an enormous sheet.
+  TARGET_INTERVAL = 10.0
+  MIN_SPRITES = 81   # legacy default (9x9)
+  MAX_SPRITES = 400  # cap sheet size (<=20x20)
 
   def initialize(video:)
     @video = video
@@ -16,15 +23,16 @@ class GenerateSpriteService
 
     Rails.logger.info("Generating sprite for #{@video.path}")
 
-    movie = FFMPEG::Movie.new(@video.ffmpeg_input)
-    interval = movie.duration / THUMB_COUNT
+    grid     = sprite_grid(@video.duration)
+    count    = grid * grid
+    interval = @video.duration / count
 
     Dir.mktmpdir("canister_sprite") do |tmpdir|
       sprite_path = File.join(tmpdir, "sprite.jpg")
-      generate_sprite_sheet(movie, sprite_path, interval)
+      generate_sprite_sheet(sprite_path, interval, grid)
+      thumb_height = detect_thumb_height(sprite_path, grid)
 
-      thumb_height = detect_thumb_height(sprite_path)
-      vtt_content = generate_vtt(interval, thumb_height)
+      vtt_content = generate_vtt(interval, count, grid, thumb_height)
 
       @video.sprite_image.attach(
         io: File.open(sprite_path),
@@ -46,37 +54,56 @@ class GenerateSpriteService
 
   private
 
-  # Single ffmpeg command: extract frames at intervals and tile them into a grid.
-  # No ImageMagick dependency — ffmpeg handles everything.
-  def generate_sprite_sheet(movie, output_path, interval)
+  # Columns == rows: snap the clamped count up to the next perfect square, then
+  # cap it to what the source can actually supply (see #frame_budget_grid).
+  def sprite_grid(duration)
+    count = (duration / TARGET_INTERVAL).ceil.clamp(MIN_SPRITES, MAX_SPRITES)
+    grid = Math.sqrt(count).ceil
+    [grid, frame_budget_grid].min.clamp(1, grid)
+  end
+
+  # Largest square grid whose tile count doesn't exceed the video's distinct
+  # frames. Without this, a sub-5-second or low-framerate clip has fewer than
+  # MIN_SPRITES frames, so ffmpeg repeats frames to fill the grid and the sheet
+  # fills with duplicate tiles. Snap *down* so grid*grid stays within budget.
+  # Returns the MAX_SPRITES grid (effectively no cap) when the framerate is
+  # unknown — we can't tell, so assume a normal-length video.
+  def frame_budget_grid
+    return Math.sqrt(MAX_SPRITES).ceil unless @video.framerate&.positive?
+
+    available = (@video.duration * @video.framerate).floor
+    Math.sqrt(available).floor
+  end
+
+  # Single ffmpeg pass: sample one frame per interval, scale to thumb width, tile
+  # into a grid x grid sheet. No frame store, no ImageMagick.
+  def generate_sprite_sheet(output_path, interval, grid)
     ffmpeg_input = @video.ffmpeg_input
     input_arg = @video.local? ? Shellwords.escape(ffmpeg_input) : "\"#{ffmpeg_input}\""
 
-    # fps=1/interval selects one frame per interval, scale sets thumb width,
-    # tile assembles them into a COLUMNS x ROWS grid.
     cmd = "ffmpeg -v quiet -i #{input_arg}" \
-          " -vf fps=1/#{interval},scale=#{THUMB_WIDTH}:-2,tile=#{COLUMNS}x#{ROWS}" \
+          " -vf fps=1/#{interval},scale=#{THUMB_WIDTH}:-2,tile=#{grid}x#{grid}" \
           " -frames:v 1 -qscale:v 5" \
           " -y #{Shellwords.escape(output_path)}"
     raise "ffmpeg sprite generation failed: #{$?}" unless system(cmd)
   end
 
-  # Derive thumb height from the sprite sheet dimensions.
-  def detect_thumb_height(sprite_path)
+  # Derive per-thumb height from the finished sheet (rows == grid).
+  def detect_thumb_height(sprite_path, grid)
     output = `ffprobe -v quiet -select_streams v:0 -show_entries stream=height -of csv=p=0 #{Shellwords.escape(sprite_path)} 2>/dev/null`.strip
     return 90 if output.empty?
 
-    (output.to_i.to_f / ROWS).round
+    (output.to_i.to_f / grid).round
   end
 
-  def generate_vtt(interval, thumb_height)
+  def generate_vtt(interval, count, grid, thumb_height)
     lines = ["WEBVTT", ""]
 
-    THUMB_COUNT.times do |i|
+    count.times do |i|
       start_time = i * interval
       end_time = (i + 1) * interval
-      col = i % COLUMNS
-      row = i / COLUMNS
+      col = i % grid
+      row = i / grid
       x = col * THUMB_WIDTH
       y = row * thumb_height
 

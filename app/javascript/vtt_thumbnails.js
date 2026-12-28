@@ -1,3 +1,5 @@
+import { parseSpriteVtt } from "sprite_vtt"
+
 /**
  * VTT Thumbnails plugin for Video.js
  *
@@ -18,75 +20,18 @@ export function vttThumbnails(player, options = {}) {
     fetch(source)
       .then((r) => r.text())
       .then((text) => {
-        vttData = parseVtt(text)
+        vttData = parseSpriteVtt(text, source).map((cue) => ({
+          start: cue.start,
+          end: cue.end,
+          style: {
+            background: `url("${cue.url}") no-repeat -${cue.x}px -${cue.y}px`,
+            width: cue.w + "px",
+            height: cue.h + "px",
+          },
+        }))
         setupElement()
       })
       .catch((e) => console.warn("VTT thumbnails: failed to load", e))
-  }
-
-  function parseVtt(text) {
-    const cues = []
-    const lines = text.split(/\r?\n/)
-    let i = 0
-
-    // Skip header
-    while (i < lines.length && !lines[i].includes("-->")) i++
-
-    while (i < lines.length) {
-      const line = lines[i]
-      const match = line.match(
-        /(\d{2}:\d{2}:\d{2}[.,]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[.,]\d{3})/
-      )
-      if (match) {
-        const start = parseTimestamp(match[1])
-        const end = parseTimestamp(match[2])
-        i++
-        // Collect cue text (may be multiple lines)
-        let cueText = ""
-        while (i < lines.length && lines[i].trim() !== "") {
-          cueText += lines[i].trim()
-          i++
-        }
-        const style = parseCueStyle(cueText)
-        if (style) {
-          cues.push({ start, end, style })
-        }
-      }
-      i++
-    }
-    return cues
-  }
-
-  function parseTimestamp(ts) {
-    const parts = ts.replace(",", ".").split(":")
-    return (
-      parseFloat(parts[0]) * 3600 +
-      parseFloat(parts[1]) * 60 +
-      parseFloat(parts[2])
-    )
-  }
-
-  function parseCueStyle(text) {
-    const match = text.match(/^([^#]*)#xywh=(\d+),(\d+),(\d+),(\d+)$/i)
-    if (!match) return null
-
-    // Resolve the image URL relative to the VTT source
-    let imageUrl = match[1]
-    if (imageUrl && !imageUrl.includes("://")) {
-      const base = source.split(/[^/]*$/)[0]
-      imageUrl = base + imageUrl
-    }
-
-    const x = parseInt(match[2], 10)
-    const y = parseInt(match[3], 10)
-    const w = parseInt(match[4], 10)
-    const h = parseInt(match[5], 10)
-
-    return {
-      background: `url("${imageUrl}") no-repeat -${x}px -${y}px`,
-      width: w + "px",
-      height: h + "px",
-    }
   }
 
   function setupElement() {

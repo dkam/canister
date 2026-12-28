@@ -60,6 +60,10 @@ module Streamable
   #   play_type: only on :direct — MIME type with codecs. The player skips the
   #              stream unless the browser says it can play this.
   def available_streams
+    # A remote backend that's down can serve nothing — don't offer streams
+    # the player would only fail to load.
+    return [] unless backend_available?
+
     streams = []
 
     if direct_streamable?
@@ -120,7 +124,11 @@ module Streamable
       mime_type: "application/vnd.apple.mpegurl",
       label: "HLS",
       seek_mode: :hls,
-      video_copy: video_codec == "h264",
+      # Stream-copy only when the source's keyframes already sit on the segment
+      # grid. Otherwise copied segments drift from the uniform manifest and seek
+      # restarts land on different keyframes, causing periodic forward jumps.
+      # Re-encoding with forced keyframes (the non-copy path) avoids this.
+      video_copy: video_codec == "h264" && hls_copy_safe == true,
       audio_transcode: !audio_codec.in?(%w[aac mp3])
     }
   end

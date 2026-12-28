@@ -1,0 +1,15 @@
+<div class="scrubber-wrapper hidden md:flex"
+     data-controller="scrubber"
+     data-scrubber-sprite-vtt-value="<%= sprite_vtt_video_path(video) %>"
+     data-scrubber-duration-value="<%= video.duration %>">
+  <button type="button" class="scrubber-button" data-action="click->scrubber#pageBack" aria-label="Scrub back">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+  </button>
+  <div class="scrubber-content" data-scrubber-target="content">
+    <div class="scrubber-slider" data-scrubber-target="slider"></div>
+    <div class="scrubber-center"></div>
+  </div>
+  <button type="button" class="scrubber-button" data-action="click->scrubber#pageForward" aria-label="Scrub forward">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+  </button>
+</div>

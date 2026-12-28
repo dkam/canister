@@ -145,10 +145,11 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     assert_equal 'video/mp4; codecs="avc1.640028, mp4a.40.2"', direct_stream[:play_type]
   end
 
-  test "available_streams offers remote files directly without asking the server" do
+  test "available_streams offers remote files directly without asking the server for each one" do
     @video.library = Library.new(name: "Dav", path: "http://dav.test/", kind: "webdav")
     @video.path = "video.mp4"
     @video.singleton_class.remove_method(:stream_file_exists?)
+    stub_request(:head, "http://dav.test/") # reachability probe
 
     assert_equal :direct, @video.available_streams.first[:kind]
     assert_not_requested :head, "http://dav.test/video.mp4"
@@ -436,5 +437,29 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     result = @video.send(:build_mp4_stream)
 
     assert_equal "MP4 AAC transcode", result[:label]
+  end
+
+  test "build_hls_stream copies H264 video only when keyframes are grid-aligned" do
+    @video.update(video_codec: "h264", audio_codec: "aac", hls_copy_safe: true)
+
+    assert @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream transcodes H264 video when keyframes are not grid-aligned" do
+    @video.update(video_codec: "h264", audio_codec: "aac", hls_copy_safe: false)
+
+    refute @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream transcodes H264 video when copy safety is undetermined" do
+    @video.update(video_codec: "h264", audio_codec: "aac", hls_copy_safe: nil)
+
+    refute @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream never copies non-H264 video even when flagged copy-safe" do
+    @video.update(video_codec: "vp9", audio_codec: "opus", hls_copy_safe: true)
+
+    refute @video.send(:build_hls_stream)[:video_copy]
   end
 end

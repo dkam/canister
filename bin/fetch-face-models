@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Download the buffalo_l face models (SCRFD detection + ArcFace recognition) used
+# by the in-process face pipeline. Source defaults to the public immich-app HF
+# repo — the same weights immich-ml ships. Override FACE_MODEL_BASE_URL to mirror.
+set -euo pipefail
+
+base="${FACE_MODEL_BASE_URL:-https://huggingface.co/immich-app/buffalo_l/resolve/main}"
+dir="$(cd "$(dirname "$0")/.." && pwd)/vendor/models"
+mkdir -p "$dir"
+
+fetch() {
+  local remote="$1" out="$2"
+  if [ -f "$dir/$out" ]; then
+    echo "have $out"
+    return
+  fi
+  echo "downloading $out from $base/$remote"
+  curl -fsSL "$base/$remote" -o "$dir/$out.tmp"
+  mv "$dir/$out.tmp" "$dir/$out"
+}
+
+fetch detection/model.onnx scrfd_10g.onnx
+fetch recognition/model.onnx w600k_r50.onnx
+echo "face models ready in $dir"

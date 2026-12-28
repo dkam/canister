@@ -4,8 +4,8 @@ Rails app for the Canister media organizer. Serves an HTML frontend using Turbo/
 
 ## Stack
 
-- **Ruby**: 4.0.1
-- **Rails**: 8.1.2
+- **Ruby**: 4.0.10
+- **Rails**: 8.1.3
 - **Database**: SQLite3 (`db/development.sqlite3`, `db/test.sqlite3`)
 - **Frontend**: Turbo, Stimulus, Tailwind CSS, Propshaft, Importmap
 

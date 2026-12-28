@@ -1,10 +1,13 @@
-FROM ruby:4.0.1-slim
+FROM ruby:4.0.10-slim
 
 # Install system dependencies
 RUN apt-get update -qq \
   && apt-get install -y --no-install-recommends \
     ffmpeg \
     imagemagick \
+    libvips42 \
+    libgomp1 \
+    curl \
     nodejs \
     yarn \
     build-essential \
@@ -21,6 +24,11 @@ RUN bundle install
 # Install frontend dependencies (if package.json exists)
 COPY package.json* yarn.lock* ./
 RUN if [ -f package.json ]; then yarn install; fi
+
+# Fetch face model weights as a cached layer (skips on rebuilds unless the
+# script changes) so a code change doesn't re-download ~190MB.
+COPY bin/fetch-face-models ./bin/fetch-face-models
+RUN ./bin/fetch-face-models
 
 # Copy application code
 COPY . .
