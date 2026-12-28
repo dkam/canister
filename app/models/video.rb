@@ -8,7 +8,7 @@ class Video < ApplicationRecord
 
   search_scope :title, :details, :path
 
-  validates :path, presence: true, uniqueness: true
+  validates :path, presence: true, uniqueness: {scope: :library_id}
   validates :checksums, presence: true
 
   has_one_attached :preview_clip
@@ -108,6 +108,19 @@ class Video < ApplicationRecord
 
   def media_exists?
     library ? backend.file_exists?(path) : File.exist?(path)
+  end
+
+  # :present, :missing or :unknown. Unlike media_exists?, this never reports a
+  # file as gone just because its storage couldn't be reached.
+  def media_status
+    return backend.file_status(path) if library
+    return :unknown unless path.start_with?("/")
+    return :present if File.exist?(path)
+
+    File.directory?(File.dirname(path)) ? :missing : :unknown
+  rescue => e
+    Rails.logger.warn("Could not check #{path}: #{e.message}")
+    :unknown
   end
 
   def ffmpeg_input

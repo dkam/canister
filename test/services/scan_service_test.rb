@@ -1,12 +1,135 @@
 require "test_helper"
 
 class ScanServiceTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
+  WEBDAV = "http://dav.test/"
+
   setup do
-    @library = Library.create!(name: "Test", path: "/videos", kind: "local")
+    @dir = Pathname.new(Dir.mktmpdir("scan", Rails.root.join("tmp")))
+    @one = local_library("one")
+    @two = local_library("two")
+    @remote = Library.create!(name: "Remote", path: WEBDAV, kind: "webdav")
   end
 
-  test "initializes with path and library" do
-    service = ScanService.new(path: "test.mp4", library: @library)
-    assert_instance_of ScanService, service
+  teardown { FileUtils.rm_rf(@dir) }
+
+  test "indexes the same relative path in two libraries" do
+    write(@one, "clip.mp4", "a" * 100)
+    write(@two, "clip.mp4", "b" * 100)
+
+    scan(@one, "clip.mp4")
+    scan(@two, "clip.mp4")
+
+    assert_equal [@one, @two].map(&:id).sort, Video.where(path: "clip.mp4").pluck(:library_id).sort
+  end
+
+  test "rescanning creates nothing new" do
+    write(@one, "clip.mp4", "a" * 100)
+
+    assert_difference("Video.count", 1) { 2.times { scan(@one, "clip.mp4") } }
+  end
+
+  test "a moved file keeps its record and follows it to the new library" do
+    write(@one, "old.mp4", "a" * 100)
+    write(@one, "other.mp4", "b" * 100)
+    scan(@one, "old.mp4")
+    video = Video.find_by!(path: "old.mp4", library: @one)
+
+    FileUtils.mv(file(@one, "old.mp4"), file(@two, "new.mp4"))
+    assert_no_difference("Video.count") { scan(@two, "new.mp4") }
+
+    assert_equal ["new.mp4", @two], [video.reload.path, video.library]
+  end
+
+  test "a copy leaves the original record alone" do
+    write(@one, "clip.mp4", "a" * 100)
+    write(@two, "copy.mp4", "a" * 100)
+    scan(@one, "clip.mp4")
+
+    assert_no_difference("Video.count") { scan(@two, "copy.mp4") }
+    assert Video.exists?(path: "clip.mp4", library: @one)
+  end
+
+  test "an unreachable original is not treated as moved" do
+    write(@one, "clip.mp4", "a" * 100)
+    write(@two, "copy.mp4", "a" * 100)
+    scan(@one, "clip.mp4")
+    FileUtils.rm_rf(base(@one))
+
+    scan(@two, "copy.mp4")
+    assert Video.exists?(path: "clip.mp4", library: @one)
+  end
+
+  test "an imported video without a library is adopted by the scan" do
+    write(@one, "clip.mp4", "a" * 100)
+    video = Video.new(path: "clip.mp4")
+    video.checksums.build(checksum_type: :opensubtitles, hash_value: checksum(@one, "clip.mp4"))
+    video.save!
+
+    assert_no_difference("Video.count") { scan(@one, "clip.mp4") }
+    assert_equal @one, video.reload.library
+  end
+
+  test "remote hashes match local ones on either side of 64 KB" do
+    [1, 100, 65_535, 65_536, 65_537, 200_000].each do |size|
+      data = Random.new(size).bytes(size)
+      write(@one, "f.mp4", data)
+      serve("f.mp4", data)
+
+      assert_equal checksum(@one, "f.mp4"), checksum(@remote, "f.mp4"), "#{size} bytes"
+    end
+  end
+
+  test "failed remote reads create no records" do
+    serve("bad.mp4", "x" * 100)
+    stub_request(:get, "#{WEBDAV}bad.mp4").to_return(status: 503)
+
+    assert_no_difference("Video.count") do
+      assert_raises(OpenSubtitlesHash::Error) { scan(@remote, "bad.mp4") }
+    end
+  end
+
+  test "a server that ignores Range is an error, not a wrong hash" do
+    serve("big.mp4", "x" * 200_000)
+    stub_request(:get, "#{WEBDAV}big.mp4").to_return(status: 200, body: "x" * 200_000)
+
+    assert_raises(OpenSubtitlesHash::Error) { checksum(@remote, "big.mp4") }
+  end
+
+  test "rescanning repairs an all-zero hash" do
+    write(@one, "clip.mp4", "a" * 100)
+    scan(@one, "clip.mp4")
+    video = Video.find_by!(path: "clip.mp4", library: @one)
+    good = video.checksum
+    video.checksums.first.update!(hash_value: "0" * 16)
+
+    scan(@one, "clip.mp4")
+    assert_equal good, video.checksum
+  end
+
+  private
+
+  def local_library(name)
+    path = "/#{@dir.relative_path_from(Rails.root)}/#{name}"
+    Library.create!(name: name, path: path, kind: "local").tap { |l| FileUtils.mkdir_p(base(l)) }
+  end
+
+  def base(library) = library.backend.send(:base_path)
+
+  def file(library, path) = File.join(base(library), path)
+
+  def write(library, path, data) = File.binwrite(file(library, path), data)
+
+  def scan(library, path) = ScanService.new(path: path, library: library).start
+
+  def checksum(library, path) = ScanService.new(path: path, library: library).send(:calculate_checksum)
+
+  def serve(path, data)
+    stub_request(:head, "#{WEBDAV}#{path}").to_return(headers: {"Content-Length" => data.bytesize.to_s})
+    stub_request(:get, "#{WEBDAV}#{path}").to_return do |request|
+      from, to = request.headers["Range"].match(/\Abytes=(\d+)-(\d+)\z/).captures.map(&:to_i)
+      {status: 206, body: data.byteslice(from..to)}
+    end
   end
 end
