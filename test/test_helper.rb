@@ -88,5 +88,4 @@ end
 
 # For tests that don't need fixtures (e.g., testing concerns)
 class ActiveSupport::TestCaseWithoutFixtures < ActiveSupport::TestCase
-  self.use_transactional_tests = false
 end

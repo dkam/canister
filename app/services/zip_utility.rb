@@ -48,7 +48,7 @@ module ZipUtility
 
           unless File.exist?(file_path)
             FileUtils.mkdir_p(File.dirname(file_path))
-            file.extract(file_path)
+            file.extract(destination_directory: gallery_cache_path)
           end
         }
       end
