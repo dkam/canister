@@ -30,6 +30,12 @@ class ScanServiceTest < ActiveSupport::TestCase
     assert_difference("Video.count", 1) { 2.times { scan(@one, "clip.mp4") } }
   end
 
+  test "a zip file becomes a gallery" do
+    write(@one, "photos.zip", "z" * 100)
+
+    assert_difference("Gallery.count", 1) { scan(@one, "photos.zip") }
+  end
+
   test "a moved file keeps its record and follows it to the new library" do
     write(@one, "old.mp4", "a" * 100)
     write(@one, "other.mp4", "b" * 100)

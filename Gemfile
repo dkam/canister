@@ -49,7 +49,7 @@ gem 'naturally'#, '2.1.0'
 gem 'mini_magick'#, '4.8.0'
 gem 'ruby-vips'
 gem 'onnxruntime'    # in-process SCRFD face detection (replaces immich-ml detect calls)
-gem 'numo-narray'    # fast tensor construction for onnxruntime inputs
+gem 'numo-narray-alt' # fast tensor construction for onnxruntime inputs (fork: numo-narray doesn't build on Ruby 4.1)
 #gem 'ruby-filemagic'#, '0.7.2'
 #gem 'filemagic'#, '0.7.2'
 gem 'activerecord-import'#, '0.23.0'

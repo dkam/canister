@@ -17,7 +17,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 
 | Dependency | Notes |
 |---|---|
-| **Ruby** | 4.0.10 |
+| **Ruby** | 4.1.0 |
 | **ffmpeg** | Video processing, thumbnail generation, transcoding |
 | **ImageMagick** | Image manipulation (sprite sheets, thumbnails) |
 | **libvips** | Fast image processing (used via `ruby-vips`) |

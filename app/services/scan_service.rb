@@ -84,7 +84,8 @@ class ScanService
     end
 
     Rails.logger.info("#{@path} doesn't exist.  Creating new item...")
-    item = @klass.new(path: @path, library: (@library if @klass == Video))
+    item = @klass.new(path: @path)
+    item.library = @library if @klass == Video
 
     item.checksums.build(checksum_type: :opensubtitles, hash_value: checksum)
     item.save!

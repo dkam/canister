@@ -43,7 +43,7 @@ class GeneratePreviewService
       input_arg = @video.local? ? Shellwords.escape(ffmpeg_input) : "\"#{ffmpeg_input}\""
       cmd = "ffmpeg -v quiet -ss #{i * step} -t #{CHUNK_DURATION} -i #{input_arg}" \
             " -y -c:v libx264 -profile:v high -level 4.2 -preset medium -crf 21" \
-            " -vsync 2 -threads 4 -vf scale=#{WIDTH}:-2 -an" \
+            " -fps_mode vfr -threads 4 -vf scale=#{WIDTH}:-2 -an" \
             " -movflags +faststart #{Shellwords.escape(chunk_path)}"
       system(cmd)
       chunk_path
