@@ -1,0 +1,151 @@
+require "test_helper"
+require "support/face_test_helper"
+
+class FacesControllerTest < ActionDispatch::IntegrationTest
+  include FaceTestHelper
+  include ActiveJob::TestHelper
+
+  setup do
+    @video = videos(:video)
+    @video.update_columns(duration: 60, width: 1280, height: 720)
+  end
+
+  test "looking at a frame saves its faces and offers matches" do
+    named_face(person_named("Annie"), 1)
+    stale = Face.create_from!(found_face(5), video: @video)
+
+    look_at_frame([found_face(1), found_face(2)])
+
+    assert_response :success
+    assert_select "button[aria-label='Name this face']", 2
+    assert_select "form button", text: /Annie\s+likely/, count: 1
+    assert_equal 2, @video.faces.leftover.count
+    refute Face.exists?(stale.id)
+  end
+
+  test "a frame with no faces says so" do
+    look_at_frame([])
+
+    assert_response :not_found
+    assert_equal "No faces found in this frame.", response.body
+  end
+
+  test "an unreadable frame says so" do
+    unavailable = Faces::FrameScan::FrameUnavailable
+    with_method(Faces::FrameScan, :call, ->(_video, at:) { raise unavailable }) do
+      post video_frame_faces_path(@video), params: {at: 3}, as: :json
+    end
+
+    assert_response :service_unavailable
+    assert_equal "text/plain", response.media_type
+  end
+
+  test "naming a face adds the person and starts looking for others, once" do
+    face = Face.create_from!(found_face(1), video: @video)
+
+    assert_enqueued_with(job: CastCheckJob, args: [@video.id]) do
+      patch face_path(face), params: {name: "Annie"}, as: :turbo_stream
+    end
+
+    assert_response :success
+    assert_equal ["Annie"], @video.reload.people.map(&:name)
+    assert_select "turbo-stream[target='face_#{face.id}']", text: /Annie/
+    assert_select "turbo-stream[target='people-picker'] option[selected]", text: "Annie"
+
+    @video.update_columns(cast_check: "done")
+    other = Face.create_from!(found_face(2), video: @video)
+    assert_no_enqueued_jobs(only: CastCheckJob) { patch face_path(other), params: {name: "Robyn"}, as: :turbo_stream }
+  end
+
+  test "a face can't be saved without a name" do
+    face = Face.create_from!(found_face(1), video: @video)
+    patch face_path(face), params: {name: ""}, as: :turbo_stream
+
+    assert_response :unprocessable_entity
+    assert_nil face.reload.person
+  end
+
+  test "a wrongly saved face can be removed from the person's page" do
+    annie = person_named("Annie")
+    face = named_face(annie, 1)
+    get person_path(annie)
+    assert_select "#face_#{face.id}"
+
+    delete face_path(face), as: :turbo_stream
+
+    assert_response :success
+    refute Face.exists?(face.id)
+  end
+
+  test "the video page asks about each group, and naming or skipping one removes it" do
+    named, skipped = group_of(@video, 1), group_of(@video, 2)
+    @video.update_columns(cast_check: "done")
+
+    get video_path(@video)
+    assert_response :success
+    assert_select "#cast-check [id^=face_group_] input[name=name]", 2
+
+    patch face_group_path(named), params: {name: "Annie"}, as: :turbo_stream
+    assert_select "turbo-stream[target='cast-check'] [id^=face_group_] input[name=name]", 1
+
+    delete face_group_path(skipped), as: :turbo_stream
+    assert_select "turbo-stream[target='cast-check']", text: /No one else to name/
+    assert_equal ["Annie"], @video.reload.people.map(&:name)
+  end
+
+  test "starting a check shows that it's running" do
+    assert_enqueued_with(job: CastCheckJob) { post video_cast_check_path(@video), as: :turbo_stream }
+    assert_select "turbo-stream[target='cast-check'] [role=status]"
+  end
+
+  test "Visage is off until it's turned on in settings" do
+    face = Face.create_from!(found_face(1), video: @video)
+    post ask_visage_face_path(face), as: :turbo_stream
+    assert_response :forbidden
+    assert_not_requested :any, /.*/
+
+    look_at_frame([found_face(1)])
+    assert_select "button", text: "Ask Visage", count: 0
+  end
+
+  test "Visage's suggestions can be picked, for a face or a group" do
+    Setting.create!(visage_enabled: true, visage_url: "http://visage.test:7860")
+    stub_request(:post, "http://visage.test:7860/gradio_api/upload").to_return(body: '["/tmp/f.jpg"]')
+    stub_request(:post, "http://visage.test:7860/gradio_api/call/multiple_image_search").to_return(body: '{"event_id": "e"}')
+    stub_request(:get, "http://visage.test:7860/gradio_api/call/multiple_image_search/e").to_return(
+      body: "event: complete\ndata: #{[[{area: {w: 1, h: 1}, performers: [{name: "Jane Doe", confidence: 91, performer_url: "https://stashdb.org/performers/1"}]}]].to_json}\n\n"
+    )
+    face = Face.create_from!(found_face(1), video: @video)
+
+    look_at_frame([found_face(1)])
+    assert_select "button", text: "Ask Visage", count: 1
+    face = @video.faces.leftover.sole
+
+    post ask_visage_face_path(face), as: :turbo_stream
+    assert_select "turbo-stream[target='visage_face_#{face.id}'] button", text: "Jane Doe"
+    post ask_visage_face_group_path(group_of(@video, 2)), as: :turbo_stream
+    assert_select "button", text: "Jane Doe"
+
+    patch face_path(face), params: {name: "Jane Doe", url: "https://stashdb.org/performers/1"}, as: :turbo_stream
+    assert_equal "https://stashdb.org/performers/1", Person.find_by!(name: "Jane Doe").url
+  end
+
+  test "Visage trouble is shown beside the face" do
+    Setting.create!(visage_enabled: true, visage_url: "http://visage.test")
+    stub_request(:post, "http://visage.test/gradio_api/upload").to_timeout
+    face = Face.create_from!(found_face(1), video: @video)
+
+    post ask_visage_face_path(face), as: :turbo_stream
+
+    assert_response :success
+    assert_select "turbo-stream", text: /Couldn't reach Visage at visage.test/
+  end
+
+  private
+
+  def look_at_frame(found)
+    with_method(Faces::FrameScan, :call, ->(_video, at:) { found }) do
+      post video_frame_faces_path(@video), params: {at: 3.2}, as: :json
+    end
+  end
+end

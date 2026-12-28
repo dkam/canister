@@ -1,0 +1,10 @@
+<%# Locals: video %>
+<turbo-frame id="person-cards">
+  <% if video.people.any? %>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-6">
+      <% video.people.each do |person| %>
+        <%= render "shared/person_card", person: person %>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>

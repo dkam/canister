@@ -1,0 +1,6 @@
+<%# Locals: faces. Sized by the frame-faces controller to cover the picture exactly. %>
+<div class="absolute" data-frame-faces-target="picture">
+  <% faces.each do |face| %>
+    <%= render "videos/frame_faces/face", face: face %>
+  <% end %>
+</div>

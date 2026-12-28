@@ -1,0 +1,13 @@
+<%# Locals: video. TomSelect people picker. %>
+<div id="people-picker"
+     class="mb-4"
+     data-controller="people-select"
+     data-people-select-url-value="<%= video_path(video) %>"
+     data-people-select-search-url-value="<%= search_people_path(format: :json) %>"
+     data-people-select-create-url-value="<%= people_path %>">
+  <select multiple placeholder="Search or add people…">
+    <% video.people.each do |person| %>
+      <option value="<%= person.id %>" selected><%= person.name %></option>
+    <% end %>
+  </select>
+</div>

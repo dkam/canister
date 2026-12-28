@@ -1,10 +1,10 @@
 <% content_for :title, @video.title.presence || "Video" %>
 <%= turbo_stream_from @video %>
 
-<% has_faces = @video.tracklets.exists? %>
 <%# Full-width player — data-turbo-permanent persists it during video-to-video navigation %>
 <div id="video-player"
-     data-controller="player<%= " face-overlay" if has_faces %>"
+     data-controller="player frame-faces"
+     data-frame-faces-url-value="<%= video_frame_faces_path(@video) %>"
      data-player-streams-value="<%= @stream_endpoints.to_json %>"
      data-player-poster-value="<%= screenshot_video_path(@video) %>"
      data-player-vtt-value="<%= chapter_vtt_video_path(@video) %>"
@@ -12,11 +12,6 @@
      data-player-title-value="<%= j(@video.title.presence || File.basename(@video.path, '.*')) %>"
      data-player-markers-value="<%= markers_json(@markers) %>"
      <%= "data-player-sprite-vtt-value=\"#{sprite_vtt_video_path(@video)}\"".html_safe if @video.sprite_vtt.attached? %>
-     <% if has_faces %>
-       data-face-overlay-faces-value="<%= faces_json(@video) %>"
-       data-face-overlay-video-width-value="<%= @video.width %>"
-       data-face-overlay-video-height-value="<%= @video.height %>"
-     <% end %>
      class="bg-black relative">
   <video id="video-player-element"
           class="video-js vjs-default-skin vjs-big-play-centered w-full max-h-[75vh]"
@@ -35,14 +30,17 @@
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="32" height="32"><path d="M11.5 3C6.81 3 3 6.81 3 11.5S6.81 20 11.5 20a8.48 8.48 0 0 0 5.92-2.48l-1.42-1.42A6.46 6.46 0 0 1 11.5 18C7.91 18 5 15.09 5 11.5S7.91 5 11.5 5 18 7.91 18 11.5h-3l4 4 4-4h-3C20 6.81 16.19 3 11.5 3z"/><text x="11.5" y="14.5" text-anchor="middle" font-size="7" font-weight="bold" fill="currentColor">10</text></svg>
     </button>
   </div>
-  <% if has_faces %>
-    <div class="pointer-events-none absolute inset-0 z-10" data-face-overlay-target="layer"></div>
-    <button type="button"
-            data-action="face-overlay#toggle"
-            data-face-overlay-target="toggle"
-            class="absolute top-2 right-2 z-30 px-2 py-1 text-xs font-medium rounded bg-black/60 text-white hover:bg-black/80 data-[active=true]:bg-indigo-600">
-      Faces
-    </button>
+  <% if @stream_endpoints.any? %>
+    <div class="absolute inset-0 z-20 pointer-events-none" data-frame-faces-target="layer" hidden></div>
+    <div class="absolute top-2 right-2 z-30 flex items-center gap-2">
+      <span data-frame-faces-target="message" role="status" class="px-2 py-1 text-xs rounded bg-black/70 text-white" hidden></span>
+      <button type="button"
+              data-action="frame-faces#toggle"
+              data-frame-faces-target="button"
+              class="px-2 py-1 text-xs font-medium rounded bg-black/60 text-white hover:bg-black/80 disabled:opacity-60">
+        Who’s this?
+      </button>
+    </div>
   <% end %>
   <%# Shown when the video has no playable stream. The reason is rendered
       server-side because the player controller only knows that streams are
@@ -159,43 +157,15 @@
           </div>
         </div>
       <% end %>
-
-      <%# Actions %>
-      <div class="mt-4">
-        <%= button_to detect_faces_video_path(@video),
-              class: "w-full text-sm font-medium px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700" do %>
-          <%= has_faces ? "Re-run face detection" : "Detect faces" %>
-        <% end %>
-      </div>
-
     </div>
 
     <%# Right: people %>
     <div class="flex-1 min-w-0">
       <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3">People</h2>
 
-      <%# TomSelect people picker %>
-      <div class="mb-4"
-           data-controller="people-select"
-           data-people-select-url-value="<%= video_path(@video) %>"
-           data-people-select-search-url-value="<%= search_people_path(format: :json) %>"
-           data-people-select-create-url-value="<%= people_path %>">
-        <select multiple placeholder="Search or add people…">
-          <% @video.people.each do |person| %>
-            <option value="<%= person.id %>" selected><%= person.name %></option>
-          <% end %>
-        </select>
-      </div>
-
-      <turbo-frame id="person-cards">
-        <% if @video.people.any? %>
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-6">
-            <% @video.people.each do |person| %>
-              <%= render "shared/person_card", person: person %>
-            <% end %>
-          </div>
-        <% end %>
-      </turbo-frame>
+      <%= render "videos/people_picker", video: @video %>
+      <%= render "videos/person_cards", video: @video %>
+      <%= render "videos/cast_checks/panel", video: @video %>
 
       <%= render "shared/item_file_info", item: @video %>
     </div>

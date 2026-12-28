@@ -1,0 +1,18 @@
+<%# Locals: matches, form_url %>
+<% if matches.empty? %>
+  <p class="text-xs text-gray-500 dark:text-gray-400">Visage doesn’t know this face.</p>
+<% else %>
+  <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Visage suggests:</p>
+  <ul class="space-y-1">
+    <% matches.each do |match| %>
+      <li class="flex items-center gap-2 text-sm">
+        <%= button_to match.name, form_url, method: :patch, params: {name: match.name, url: match.url}.compact,
+              class: "font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400" %>
+        <span class="text-xs text-gray-500 dark:text-gray-400"><%= match.confidence %>%</span>
+        <% if match.url %>
+          <%= link_to "profile", match.url, target: "_blank", rel: "noopener noreferrer", class: "text-xs text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

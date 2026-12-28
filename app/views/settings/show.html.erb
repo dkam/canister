@@ -1,0 +1,35 @@
+<% content_for :title, "Settings" %>
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Settings</h1>
+
+  <%= form_with model: @setting, url: settings_path, method: :patch, class: "space-y-6 max-w-lg" do |f| %>
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Naming people</h2>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        Canister finds faces and suggests people you’ve already named, all on this server.
+        It can also ask <a href="https://github.com/stashapp/CommunityScripts/tree/main/plugins/visage" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Visage</a>,
+        a face search for the performers in Stash’s databases.
+      </p>
+
+      <div class="flex items-start gap-2">
+        <%= f.check_box :visage_enabled, class: "mt-1 rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+        <div>
+          <%= f.label :visage_enabled, "Show an “Ask Visage” button when naming a face", class: "text-sm font-medium text-gray-700 dark:text-gray-300" %>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Clicking it sends a picture of that face to the Visage server below. Nothing is sent until you click.</p>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :visage_url, "Visage server", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+        <%= f.text_field :visage_url, placeholder: Faces::VisageClient::CLOUD_URL,
+              class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500" %>
+        <% if @setting.errors[:visage_url].any? %>
+          <p class="mt-1 text-xs text-red-700 dark:text-red-300">The address <%= @setting.errors[:visage_url].first %></p>
+        <% end %>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank to use the public server on Hugging Face. If you run your own Visage Server, enter its address, such as <code class="font-mono">http://192.168.1.50:7860</code>.</p>
+      </div>
+    </section>
+
+    <%= f.submit "Save", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+  <% end %>
+</div>

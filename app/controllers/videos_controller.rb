@@ -1,7 +1,7 @@
 class VideosController < ApplicationController
   include MediaSorting
 
-  before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt, :detect_faces]
+  before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt]
 
   # GET /videos
   def index
@@ -97,12 +97,6 @@ class VideosController < ApplicationController
 
     expires_in 1.week
     send_data @video.sprite_vtt.download, disposition: "inline", type: "text/vtt"
-  end
-
-  # POST /videos/:id/detect_faces
-  def detect_faces
-    TrackFacesJob.perform_later(@video.id)
-    redirect_back fallback_location: video_path(@video), notice: "Face detection started."
   end
 
   private

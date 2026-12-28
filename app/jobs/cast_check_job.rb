@@ -1,0 +1,17 @@
+class CastCheckJob < ApplicationJob
+  queue_as :media
+
+  def perform(video_id)
+    video = Video.find(video_id)
+    begin
+      Faces::CastCheck.new(video).call
+      video.finish_cast_check("done")
+    rescue Faces::FrameScan::FrameUnavailable => e
+      Rails.logger.warn("Cast check of video #{video.id} stopped: #{e.message}")
+      video.finish_cast_check("failed")
+    rescue
+      video.finish_cast_check("failed")
+      raise
+    end
+  end
+end

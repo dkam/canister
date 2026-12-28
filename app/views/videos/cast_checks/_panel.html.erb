@@ -1,0 +1,23 @@
+<%# Locals: video. Asks who else is in the video. Also rendered from CastCheckJob. %>
+<section id="cast-check" class="mb-6">
+  <% groups = video.face_groups.most_seen_first.includes(faces: {crop_attachment: :blob}).to_a %>
+  <% check_button = "text-sm font-medium px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700" %>
+
+  <% if video.checking_cast? %>
+    <p role="status" class="text-sm text-gray-500 dark:text-gray-400">Looking for other people in this video… This can take a minute.</p>
+  <% elsif groups.any? %>
+    <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Who else is in this video?</h3>
+    <div class="space-y-3">
+      <%= render partial: "face_groups/question", collection: groups, as: :group %>
+    </div>
+  <% else %>
+    <div class="flex flex-wrap items-center gap-3">
+      <% if video.cast_check_failed? %>
+        <p class="text-sm text-amber-700 dark:text-amber-300">Couldn’t look through this video. Is its library online?</p>
+      <% elsif video.cast_check_done? %>
+        <p class="text-sm text-gray-500 dark:text-gray-400">No one else to name.</p>
+      <% end %>
+      <%= button_to video.cast_check ? "Look again" : "Find people in this video", video_cast_check_path(video), class: check_button %>
+    </div>
+  <% end %>
+</section>

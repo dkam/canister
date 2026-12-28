@@ -43,33 +43,6 @@ module ApplicationHelper
     }.to_json
   end
 
-  # Per-tracklet face boxes for the debug overlay. Coordinates are emitted as
-  # fractions of the full video frame (detection ran on a 960px-wide frame),
-  # so the client can map them onto the letterboxed player regardless of size.
-  def faces_json(video)
-    return "[]".html_safe unless video.width.to_i.positive? && video.height.to_i.positive?
-
-    frame_w = 960.0
-    frame_h = frame_w * video.height.to_f / video.width.to_f
-
-    video.tracklets.includes(:face_embeddings).map { |t|
-      {
-        person_id: t.person_id,
-        start: (t.start_ms || 0) / 1000.0,
-        end: (t.end_ms || 0) / 1000.0,
-        boxes: t.face_embeddings.sort_by { |b| b.source_frame_ms.to_i }.map { |b|
-          {
-            t: b.source_frame_ms.to_i / 1000.0,
-            x: b.bbox_x1.to_f / frame_w,
-            y: b.bbox_y1.to_f / frame_h,
-            w: (b.bbox_x2.to_f - b.bbox_x1.to_f) / frame_w,
-            h: (b.bbox_y2.to_f - b.bbox_y1.to_f) / frame_h
-          }
-        }
-      }
-    }.to_json
-  end
-
   # Deterministic colour from a tag name, so a tag always renders the same hue.
   def marker_color(name)
     hue = Zlib.crc32(name) % 360
