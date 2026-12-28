@@ -10,7 +10,6 @@ module NamesFaces
     # Keep where a new person was looked up
     person.update_column(:url, params[:url]) if person.url.blank? && params[:url].to_s.match?(%r{\Ahttps?://}i)
     Faces::Namer.call(faces, person: person, video: video)
-    video.start_cast_check if video.cast_check.nil?
 
     video.reload
     render turbo_stream: [

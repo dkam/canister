@@ -4,6 +4,7 @@ class CastCheckJob < ApplicationJob
   def perform(video_id)
     video = Video.find(video_id)
     begin
+      video.cast_check_reached(0)
       Faces::CastCheck.new(video).call
       video.finish_cast_check("done")
     rescue Faces::FrameScan::FrameUnavailable => e

@@ -15,7 +15,7 @@ class Video < MediaItem
   before_destroy :cleanup_hls_cache
 
   # Where the look for who else is in this video has got to. Nil if never asked.
-  enum :cast_check, {running: "running", done: "done", failed: "failed"}, prefix: true
+  enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
 
   scoped_search on: [:title, :details, :path]
   scoped_search relation: :checksums, on: :hash_value
@@ -134,19 +134,28 @@ class Video < MediaItem
   def start_cast_check
     return if checking_cast?
 
-    update_columns(cast_check: "running", cast_check_started_at: Time.current)
+    update_columns(cast_check: "waiting", cast_check_frames: 0, cast_check_active_at: Time.current)
     CastCheckJob.perform_later(id)
   end
 
-  # A check whose worker was killed never reports back, so stop waiting for it
-  def checking_cast?
-    cast_check_running? && cast_check_started_at&.after?(15.minutes.ago)
+  # Called as the check gets through the video's frames
+  def cast_check_reached(frames)
+    update_columns(cast_check: "running", cast_check_frames: frames, cast_check_active_at: Time.current)
+    broadcast_cast_check
   end
 
-  # Shows the result on the video's page if it's open
   def finish_cast_check(result)
     update_columns(cast_check: result)
-    broadcast_replace_to self, target: "cast-check", partial: "videos/cast_checks/panel", locals: {video: self}
+    broadcast_cast_check
+  end
+
+  # A check whose worker was killed never reports back, so stop waiting once it has
+  # gone quiet. Three frames can take a minute or more on a slow connection.
+  def checking_cast?
+    return false unless cast_check_active_at
+
+    (cast_check_running? && cast_check_active_at.after?(5.minutes.ago)) ||
+      (cast_check_waiting? && cast_check_active_at.after?(1.hour.ago))
   end
 
   def chapter_vtt
@@ -196,6 +205,11 @@ class Video < MediaItem
   end
 
   private
+
+  # Only the status, so it never disturbs a name being typed
+  def broadcast_cast_check
+    broadcast_replace_to self, target: "cast-check-status", partial: "videos/cast_checks/status", locals: {video: self}
+  end
 
   def get_vtt_time(seconds)
     Time.at(seconds).gmtime.strftime("%H:%M:%S")

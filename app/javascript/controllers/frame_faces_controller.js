@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
+const FRAME_WIDTH = 1280
+
 // Pauses the video, finds the faces in the frame on screen, and lets you name them.
 // The server draws the boxes and forms; this places them over the picture.
 export default class extends Controller {
@@ -66,14 +68,19 @@ export default class extends Controller {
 
     const request = this._request = new AbortController()
     try {
+      const form = new FormData()
+      form.set("at", this._time(video))
+      const frame = await this._frame(video)
+      if (frame) form.set("frame", frame, "frame.jpg")
+      if (request.signal.aborted) return
+
       const response = await fetch(this.urlValue, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           "Accept": "text/html",
           "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content,
         },
-        body: JSON.stringify({ at: this._time(video) }),
+        body: form,
         signal: request.signal,
       })
       const body = await response.text()
@@ -91,6 +98,34 @@ export default class extends Controller {
     } catch (error) {
       if (error.name !== "AbortError") this._say("Couldn’t reach Canister. Try again.")
     }
+  }
+
+  // The picture on screen as a JPEG, which saves the server from fetching it again.
+  // Null if the browser won't hand it over, as when it plays straight from S3.
+  async _frame(video) {
+    if (!video.videoWidth || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null
+
+    const canvas = document.createElement("canvas")
+    canvas.width = Math.min(FRAME_WIDTH, video.videoWidth)
+    canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth)
+    try {
+      const context = canvas.getContext("2d")
+      context.drawImage(video, 0, 0, canvas.width, canvas.height)
+      if (this._isBlank(context, canvas)) return null
+      return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92))
+    } catch (error) {
+      if (error.name === "SecurityError") return null
+      throw error
+    }
+  }
+
+  // Some browsers draw nothing for some streams, rather than refusing
+  _isBlank(context, canvas) {
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+    for (let i = 0; i < data.length; i += 4 * 97) {
+      if (data[i] > 24 || data[i + 1] > 24 || data[i + 2] > 24) return false
+    }
+    return true
   }
 
   // The remuxed MP4 stream restarts its clock at zero from wherever it was asked

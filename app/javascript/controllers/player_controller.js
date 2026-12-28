@@ -89,6 +89,10 @@ export default class extends Controller {
     this.player.on("loadedmetadata", () => this._checkVideoDecoded())
     this._attachSeekHandler(first)
 
+    // Picking up partway through, or seeking before pressing play, would otherwise
+    // leave the thumbnail up, which is from another moment
+    this.player.on("seeked", () => { if (this.player.currentTime() > 0) this.player.hasStarted(true) })
+
     if (this.vttValue) {
       this.player.addRemoteTextTrack({
         kind: "chapters",

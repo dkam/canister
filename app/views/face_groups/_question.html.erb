@@ -1,10 +1,6 @@
 <%# Locals: group %>
-<div id="<%= dom_id(group) %>" class="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-  <div class="flex flex-wrap gap-2 mb-3">
-    <% group.faces.each do |face| %>
-      <%= image_tag rails_blob_path(face.crop, only_path: true), alt: "", loading: "lazy", class: "w-20 h-20 object-cover rounded" if face.crop.attached? %>
-    <% end %>
-  </div>
+<div id="<%= dom_id(group) %>" data-question class="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+  <%= render "face_groups/faces", group: group %>
   <div class="flex flex-wrap items-start gap-3">
     <div class="flex-1 min-w-48">
       <%= render "faces/name_form", record: group, form_url: face_group_path(group), embedding: group.embedding, ask_url: ask_visage_face_group_path(group) %>

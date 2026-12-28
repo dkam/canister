@@ -1,0 +1,27 @@
+<%# Locals: video. Replaced on the video's page as a check gets further. %>
+<div id="cast-check-status" class="mb-3 text-sm text-gray-500 dark:text-gray-400">
+  <% if video.checking_cast? %>
+    <p role="status">
+      <% if video.cast_check_waiting? %>
+        Waiting to look through this video…
+      <% else %>
+        Looking through this video… <%= video.cast_check_frames %> of <%= Faces::CastCheck.new(video).moments.size %> frames. People show up here as they’re found.
+      <% end %>
+    </p>
+  <% elsif !video.cast_check_done? || video.face_groups.none? %>
+    <div class="flex flex-wrap items-center gap-3">
+      <% if video.cast_check_failed? %>
+        <p class="text-amber-700 dark:text-amber-300">Couldn’t look through this video. Is its library online?</p>
+      <% elsif video.cast_check_done? %>
+        <p>No one else to name.</p>
+      <% elsif video.cast_check %>
+        <p>The last look stopped before it finished.</p>
+      <% end %>
+      <%= button_to video.cast_check ? "Look again" : (video.people.any? ? "Look for others in this video" : "Look through the whole video"), video_cast_check_path(video),
+            class: "font-medium px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700" %>
+      <% if video.cast_check.nil? && video.people.none? %>
+        <p>To name just one face, pause on it and click “Who’s this?”</p>
+      <% end %>
+    </div>
+  <% end %>
+</div>
