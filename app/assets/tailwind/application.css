@@ -98,6 +98,17 @@
   line-height: 1;
 }
 
+/* A video with no playable stream never gets a Video.js player, so nothing sizes
+   the bare <video>. Give it the shape of the player, so the "unavailable" notice
+   has room. Video.js moves this class to its own wrapper once it starts. */
+video.video-js {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  aspect-ratio: 16 / 9;
+}
+
 /* Show control bar on hover even before playback starts */
 .video-js:hover .vjs-control-bar,
 .video-js.vjs-has-started .vjs-control-bar {
