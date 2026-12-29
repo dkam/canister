@@ -59,6 +59,7 @@
            "Username" => @library.username,
            "Read only" => @library.read_only? ? "Yes" : "No",
            "Scans images and GIFs" => @library.scan_images? ? "Yes" : "No",
+           "Builds seek-bar previews" => @library.seek_previews ? "Yes" : "No",
            "Default video kind" => (@library.default_video_kind || "video").humanize
          }.each do |label, value| %>
         <% next if value.blank? %>

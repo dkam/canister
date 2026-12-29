@@ -21,6 +21,9 @@ class Video < MediaItem
   # Where the look for who else is in this video has got to. Nil if never asked.
   enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
 
+  # A build of the seek-bar previews that was asked for, or that didn't work
+  enum :seek_previews_build, {waiting: "waiting", failed: "failed"}, prefix: true
+
   scoped_search on: [:title, :details, :path]
   scoped_search relation: :checksums, on: :hash_value
   scoped_search relation: :video_markers, on: :title
@@ -117,6 +120,28 @@ class Video < MediaItem
   # See Library::Backend#generates_previews?
   def generates_previews?
     library.nil? || backend.generates_previews?
+  end
+
+  # Whether scans and batches should build them. They can always be asked for.
+  def seek_previews?
+    source.library.nil? || source.library.seek_previews
+  end
+
+  def build_seek_previews
+    return if sprite_vtt.attached? || building_seek_previews?
+
+    update_columns(seek_previews_build: "waiting", seek_previews_asked_at: Time.current)
+    GenerateSpriteJob.perform_later(id)
+  end
+
+  # A build whose worker was killed never reports back, so it can be asked for again
+  def building_seek_previews?
+    seek_previews_build_waiting? && seek_previews_asked_at.after?(6.hours.ago)
+  end
+
+  def finish_seek_previews
+    update_columns(seek_previews_build: sprite_vtt.attached? ? nil : "failed")
+    broadcast_replace_to self, target: "seek-previews", partial: "videos/seek_previews/panel", locals: {video: self}
   end
 
   def ffmpeg_input

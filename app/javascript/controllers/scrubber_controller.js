@@ -33,6 +33,7 @@ export default class extends Controller {
 
     this._load()
     this._resolvePlayer()
+    this.dispatch("connected", { detail: { src: this.spriteVttValue } })
   }
 
   disconnect() {

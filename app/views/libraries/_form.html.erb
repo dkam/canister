@@ -84,6 +84,16 @@
   </div>
   <% end %>
 
+  <div>
+    <div class="flex items-center gap-2">
+      <%# On a new library, this follows the kind until somebody changes it %>
+      <%= f.check_box :seek_previews, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500",
+            data: (library.new_record? ? { library_form_target: "seekPreviews", action: "library-form#seekPreviewsChanged" } : {}) %>
+      <%= f.label :seek_previews, "Build seek-bar previews", class: "text-sm text-gray-700 dark:text-gray-300" %>
+    </div>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The pictures you see while moving through a video. Building them reads every video in full, so this starts off for S3 and Jellyfin. When it’s off, you can still build them for one video from its page, and any already built are kept.</p>
+  </div>
+
   <% if library.persisted? && !library.clips? && !library.kind_jellyfin? %>
     <% others = Library.takes_clips.where.not(id: library.id).where.not(path: Library::CLIPS_PATH).order(:name) %>
     <% options = [["The Clips library", ""]] %>

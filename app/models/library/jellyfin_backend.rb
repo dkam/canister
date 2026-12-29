@@ -58,7 +58,7 @@ class Library::JellyfinBackend < Library::HttpBackend
     nil
   end
 
-  # Making a sprite reads the whole film, over what may be a friend's home connection
+  # It may be on a friend's home connection
   def generates_previews?
     false
   end

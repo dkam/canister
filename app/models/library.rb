@@ -119,6 +119,12 @@ class Library < ApplicationRecord
     backend.supported?
   end
 
+  # Whether to build the pictures shown while moving through a video. Until somebody
+  # chooses, only for kinds where reading every video in full costs nothing much.
+  def seek_previews
+    super.nil? ? !(kind_s3? || kind_jellyfin?) : super
+  end
+
   def scan_extensions
     scan_images? ? Canister::MEDIA_EXTENSIONS : Canister::MEDIA_EXTENSIONS - Canister::IMAGE_EXTENSIONS
   end

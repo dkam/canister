@@ -1,0 +1,21 @@
+<%# Locals: video. The filmstrip under the player, or a way to build it. Replaced once it's built. %>
+<div id="seek-previews">
+  <% if video.sprite_vtt.attached? %>
+    <%= render "videos/scrubber", video: video %>
+  <% else %>
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+      <% if video.building_seek_previews? %>
+        <p role="status">Building seek-bar previews… They’ll show up here when they’re ready.</p>
+      <% else %>
+        <% if video.seek_previews_build_failed? %>
+          <p class="text-amber-700 dark:text-amber-300">Couldn’t build seek-bar previews. Is this video’s library online?</p>
+        <% end %>
+        <%= button_to video.seek_previews_build_failed? ? "Try again" : "Build seek-bar previews", video_seek_previews_path(video),
+              class: "font-medium px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer" %>
+        <% if video.remote? %>
+          <p>This reads the whole video from <%= video.source.library.name %>.</p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

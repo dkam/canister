@@ -64,7 +64,7 @@ class Library::Backend
     nil
   end
 
-  # Whether to make preview clips and sprites, which read much or all of the file
+  # Whether to make preview clips. Seek-bar previews are Library#seek_previews.
   def generates_previews?
     true
   end

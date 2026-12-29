@@ -10,7 +10,7 @@
 #      a. ProbeVideoJob      — ffprobe metadata (duration, codecs, resolution)
 #      b. GenerateScreenshotJob — screenshot at 20% (or custom timecode)
 #      c. GeneratePreviewJob — animated preview clip
-#      d. GenerateSpriteJob  — sprite sheet + VTT for thumbnail scrubbing
+#      d. GenerateSpriteJob  — sprite sheet + VTT for thumbnail scrubbing, if the library builds them
 #
 # Jobs are idempotent:
 #   - ProbeVideoJob skips if duration is already set (video.probed?)
@@ -50,10 +50,8 @@ class ScanService
 
   def self.generate_pictures(video)
     GenerateScreenshotJob.perform_later(video.id)
-    return unless video.generates_previews?
-
-    GeneratePreviewJob.perform_later(video.id)
-    GenerateSpriteJob.perform_later(video.id)
+    GeneratePreviewJob.perform_later(video.id) if video.generates_previews?
+    GenerateSpriteJob.perform_later(video.id) if video.seek_previews?
   end
 
   def initialize(path:, library:)
@@ -99,6 +97,7 @@ class ScanService
     else
       record_copy(item, checksum)
       generate_missing_thumbnail(item)
+      generate_missing_seek_previews(item)
       nil
     end
   end
@@ -231,6 +230,13 @@ class ScanService
     when Video then GenerateScreenshotJob.perform_later(item.id) if item.screenshots.none?
     when Image then GenerateThumbnailJob.perform_later(item.id) unless item.thumbnail.attached?
     end
+  end
+
+  # The new copy may be in a library that builds them when the others' don't
+  def generate_missing_seek_previews(item)
+    return unless item.is_a?(Video) && !item.sprite_vtt.attached?
+
+    GenerateSpriteJob.perform_later(item.id) if item.reload.seek_previews?
   end
 
   # Failed remote reads used to be stored as an all-zero hash.
