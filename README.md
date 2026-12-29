@@ -89,7 +89,7 @@ x-app: &app
     - STASH_PATH=/app/storage/metadata
     - SECRET_KEY_BASE              # passed through if set in the shell or .env
     - RAILS_MASTER_KEY
-    - SENTRY_DSN                   # where to report errors, if anywhere
+    # - SENTRY_DSN=https://public_key@splat.example.com/canister   # report errors to Splat
 
 services:
   web:
@@ -151,7 +151,7 @@ Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, 
 
 ### Error Reporting
 
-Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set `SENTRY_DSN` for both the web server and the worker. Without it, nothing is sent.
+Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set it as `SENTRY_DSN` for both the web server and the worker. In `compose.yml`, uncomment the line for it. Without it, nothing is sent.
 
 Reports cover failed requests and jobs, files that a scan couldn't read, and videos that wouldn't play. They can contain file names and library addresses, but not cookies, form contents, passwords in addresses or S3 signatures.
 
