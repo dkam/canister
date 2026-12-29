@@ -1,4 +1,5 @@
-# App-wide settings, kept in a single row
+# App-wide settings, kept in a single row. Read them with Setting.current, which
+# has the defaults until something is saved.
 class Setting < ApplicationRecord
   normalizes :visage_url, with: ->(url) { url.strip.chomp("/").presence }
 

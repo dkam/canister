@@ -8,6 +8,30 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Faces::VisageClient::CLOUD_URL, Setting.current.visage_server
   end
 
+  test "markers don't loop until that's turned on" do
+    get settings_path
+    assert_select "input[type=checkbox][name='setting[loop_markers]']:not([checked])"
+    assert_not Setting.current.loop_markers?
+
+    patch settings_path, params: {setting: {loop_markers: "1"}}
+    assert Setting.current.loop_markers?
+
+    get settings_path
+    assert_select "input[type=checkbox][name='setting[loop_markers]'][checked]"
+  end
+
+  test "general settings, libraries and jobs are tabs of one settings area" do
+    {settings_path => "General", libraries_path => "Libraries", jobs_path => "Jobs"}.each do |path, name|
+      get path
+      assert_response :success
+      assert_select "h1", text: "Settings", count: 1
+      assert_select "nav[aria-label=Settings]" do
+        assert_select "a", count: 3
+        assert_select "a[aria-current=page]", count: 1, text: name
+      end
+    end
+  end
+
   test "saving keeps one row" do
     patch settings_path, params: {setting: {visage_enabled: "1", visage_url: ""}}
     patch settings_path, params: {setting: {visage_enabled: "1", visage_url: " http://192.168.1.50:7860/ "}}

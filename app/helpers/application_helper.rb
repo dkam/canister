@@ -1,6 +1,7 @@
 module ApplicationHelper
-  def nav_link_class(section)
-    active = request.path.start_with?("/#{section}") || (section == "media" && request.path == root_path)
+  # Pass more than one section for a link that leads to several of them
+  def nav_link_class(*sections)
+    active = sections.any? { |section| request.path.start_with?("/#{section}") } || (sections.include?("media") && request.path == root_path)
     base = "text-sm font-medium transition-colors"
     active ? "#{base} text-indigo-600" : "#{base} text-gray-600 hover:text-gray-900"
   end
