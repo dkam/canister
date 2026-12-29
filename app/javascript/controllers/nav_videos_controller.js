@@ -1,5 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Remembers the filters last used on the Videos page, so the link in the header
+// goes back to them. The library isn't one of them: following a library's link
+// would otherwise leave Videos showing only that library.
 export default class extends Controller {
   static targets = ["link"]
 
@@ -16,15 +19,24 @@ export default class extends Controller {
 
   onFrameLoad(event) {
     if (event.target.id === "videos") {
-      sessionStorage.setItem("canister-videos-url", event.target.src)
+      this.remember(event.target.src)
       this.restore()
     }
   }
 
   save() {
     if (window.location.pathname === "/videos") {
-      sessionStorage.setItem("canister-videos-url", window.location.href)
+      this.remember(window.location.href)
     }
+  }
+
+  remember(address) {
+    const url = new URL(address)
+    if (url.searchParams.get("library_id")) {
+      url.searchParams.delete("library_id")
+      url.searchParams.delete("page") // It counted that library's pages
+    }
+    sessionStorage.setItem("canister-videos-url", url.href)
   }
 
   restore() {
