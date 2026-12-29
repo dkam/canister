@@ -1,9 +1,21 @@
 module ApplicationHelper
-  # Pass more than one section for a link that leads to several of them
-  def nav_link_class(*sections)
+  # A link in the top navigation, underlined while its section is showing.
+  # Pass more than one section for a link that leads to several of them.
+  def nav_link(name, path, *sections, **options)
     active = sections.any? { |section| request.path.start_with?("/#{section}") } || (sections.include?("media") && request.path == root_path)
-    base = "text-sm font-medium transition-colors"
-    active ? "#{base} text-indigo-600" : "#{base} text-gray-600 hover:text-gray-900"
+    # "page" is only for the page the link goes to, and "true" for the ones beneath it
+    current = (request.path == path || request.path == root_path) ? "page" : "true" if active
+
+    link_to name, path, aria: {current: current}, class: ["flex h-full items-center border-b-2 pt-0.5 text-sm font-medium transition-colors", current_link_class(active)], **options
+  end
+
+  # Shared by the top navigation and the settings tabs, so both mark the current page alike
+  def current_link_class(current)
+    if current
+      "border-indigo-600 dark:border-indigo-400 text-indigo-600 dark:text-indigo-400"
+    else
+      "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
+    end
   end
 
   def video_sort_options
