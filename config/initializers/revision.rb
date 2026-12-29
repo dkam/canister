@@ -11,3 +11,11 @@ Rails.application.config.x.revision = begin
 
   from_file || from_git || "unknown"
 end
+
+# When the image was built, which the Dockerfile writes to BUILT_AT. Nil outside one.
+Rails.application.config.x.built_at = begin
+  built_at_file = Rails.root.join("BUILT_AT")
+  Time.iso8601(built_at_file.read.strip) if built_at_file.exist?
+rescue ArgumentError
+  nil
+end

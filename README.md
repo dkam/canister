@@ -66,7 +66,7 @@ Images for `linux/amd64` and `linux/arm64` are published to `ghcr.io/dkam/canist
 | `v1.2.3` | that release |
 | `latest` | the newest release |
 
-To use one, replace `build: .` in the compose file with `image: ghcr.io/dkam/canister:latest`. To build your own:
+To use one, replace the `build:` section in the compose file with `image: ghcr.io/dkam/canister:latest`. To build your own:
 
 ```bash
 docker compose up
@@ -78,7 +78,10 @@ The default `compose.yml` runs two containers from the same image, the web serve
 
 ```yaml
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      GIT_SHA: ${GIT_SHA:-unknown}   # shown in Settings
   volumes:
     - /videos:/app/videos          # your video library (the app looks for /videos under /app)
     - /transcodes:/transcodes      # transcoded files
@@ -251,7 +254,11 @@ The version is `Canister::VERSION` in `config/version.rb`, and **changing it on 
 
 A pre-release, such as `0.4.0-dev`, publishes its own image tag but doesn't move `latest` and gets no git tag.
 
-The Settings page shows the version and the commit the image was built from. `bin/build` builds an image locally with both filled in.
+The bottom of the General tab in Settings shows the version, the commit the image was built from and when it was built. `bin/build` builds an image locally with these filled in. With compose, pass the commit yourself:
+
+```bash
+GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+```
 
 ## Library Backends
 

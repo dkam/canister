@@ -42,8 +42,9 @@ RUN bundle install \
 COPY . .
 
 # Read by config/initializers/revision.rb, so a running container knows its commit
+# and when it was built
 ARG GIT_SHA=unknown
-RUN echo "$GIT_SHA" > VERSION
+RUN echo "$GIT_SHA" > VERSION && date -u +%Y-%m-%dT%H:%M:%SZ > BUILT_AT
 
 # Compile assets, including the Tailwind CSS, which is not in git
 RUN SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile

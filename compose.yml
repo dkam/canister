@@ -1,7 +1,12 @@
 # The web server and the job worker share these settings. They need the same volumes,
 # because the web server shows files that the worker makes.
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      # Shown under Settings > General > About, to tell one build from another:
+      #   GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+      GIT_SHA: ${GIT_SHA:-unknown}
   volumes:
     # The app looks for a library's path under /app, so /videos is /app/videos here
     - /videos:/app/videos

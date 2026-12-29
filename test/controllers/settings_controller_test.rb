@@ -60,29 +60,33 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, Setting.count
   end
 
-  test "says which version and commit is running" do
-    with_revision("0123456789abcdef") do
+  test "says which version and commit is running, and when it was built" do
+    with_build(revision: "0123456789abcdef", built_at: Time.utc(2026, 12, 29, 20, 15)) do
       get settings_path
       assert_select "a[href=?]", "#{Canister::SOURCE_URL}/releases/tag/v#{Canister::VERSION}", text: Canister::VERSION
       assert_select "a[href=?]", "#{Canister::SOURCE_URL}/commit/0123456789abcdef", text: "0123456"
+      assert_select "time[datetime=?]", "2026-12-29T20:15:00Z", text: /29 Dec 2026, 20:15 UTC/
     end
   end
 
-  test "leaves out a commit it doesn't know" do
-    with_revision("unknown") do
+  test "says so when it doesn't know its commit, and leaves out the build time" do
+    with_build(revision: "unknown", built_at: nil) do
       get settings_path
       assert_select "dt", text: "Version"
-      assert_select "dt", text: "Commit", count: 0
+      assert_select "dd", text: /Unknown.*GIT_SHA/
+      assert_select "a[href*='/commit/']", count: 0
+      assert_select "dt", text: "Built", count: 0
     end
   end
 
   private
 
-  def with_revision(revision)
-    original = Rails.application.config.x.revision
-    Rails.application.config.x.revision = revision
+  def with_build(revision:, built_at:)
+    config = Rails.application.config.x
+    original = [config.revision, config.built_at]
+    config.revision, config.built_at = revision, built_at
     yield
   ensure
-    Rails.application.config.x.revision = original
+    config.revision, config.built_at = original
   end
 end
