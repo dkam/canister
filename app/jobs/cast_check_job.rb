@@ -1,5 +1,5 @@
 class CastCheckJob < ApplicationJob
-  queue_as :media
+  queue_as :long
 
   def perform(video_id)
     video = Video.find(video_id)

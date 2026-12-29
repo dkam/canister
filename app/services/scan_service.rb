@@ -6,7 +6,7 @@
 # ScanService.run iterates library files and for each new video:
 #   1. Checksum  — compute OpenSubtitles hash (sync, ~275ms remote)
 #   2. DB insert — create Video record with path + checksum only
-#   3. Enqueue background jobs (all on :media queue):
+#   3. Enqueue background jobs (c and d on the :long queue, the rest on :media):
 #      a. ProbeVideoJob      — ffprobe metadata (duration, codecs, resolution)
 #      b. GenerateScreenshotJob — screenshot at 20% (or custom timecode)
 #      c. GeneratePreviewJob — animated preview clip

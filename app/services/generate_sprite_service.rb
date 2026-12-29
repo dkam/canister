@@ -11,6 +11,11 @@ class GenerateSpriteService
   MIN_SPRITES = 81   # legacy default (9x9)
   MAX_SPRITES = 400  # cap sheet size (<=20x20)
 
+  # From this many seconds, only keyframes are decoded. That's many times faster, so a
+  # restart costs little although the job starts again. A picture can be a few seconds
+  # early, which would show in a shorter video.
+  KEYFRAMES_FROM = 20 * 60
+
   def initialize(video:)
     @video = video
   end
@@ -78,14 +83,23 @@ class GenerateSpriteService
   # Single ffmpeg pass: sample one frame per interval, scale to thumb width, tile
   # into a grid x grid sheet. No frame store, no ImageMagick.
   def generate_sprite_sheet(output_path, interval, grid)
-    ffmpeg_input = @video.ffmpeg_input
-    input_arg = @video.local? ? Shellwords.escape(ffmpeg_input) : "\"#{ffmpeg_input}\""
+    return tile_frames(output_path, interval, grid) if @video.duration < KEYFRAMES_FROM
 
-    cmd = "ffmpeg -v quiet -i #{input_arg}" \
-          " -vf fps=1/#{interval},scale=#{THUMB_WIDTH}:-2,tile=#{grid}x#{grid}" \
-          " -frames:v 1 -qscale:v 5" \
-          " -y #{Shellwords.escape(output_path)}"
-    raise "ffmpeg sprite generation failed: #{$?}" unless system(cmd)
+    begin
+      tile_frames(output_path, interval, grid, only: %w[-skip_frame nokey])
+    rescue FfmpegCommand::Error => e
+      Rails.logger.warn("#{e.message}. Trying again with every frame...")
+      tile_frames(output_path, interval, grid)
+    end
+  end
+
+  # tpad repeats the last frame, for a tile after the last keyframe
+  def tile_frames(output_path, interval, grid, only: [])
+    input = @video.ffmpeg_input
+    FfmpegCommand.run(*only, "-i", input, "-map", "0:V:0",
+      "-vf", "fps=1/#{interval},scale=#{THUMB_WIDTH}:-2,tpad=stop_mode=clone:stop=2,tile=#{grid}x#{grid}",
+      "-frames:v", "1", "-qscale:v", "5", output_path,
+      failure: "Couldn't make the seek-bar previews of #{@video.path}", hide: {input => @video.source_path})
   end
 
   # Derive per-thumb height from the finished sheet (rows == grid).

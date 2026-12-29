@@ -35,19 +35,31 @@ class GeneratePreviewService
 
   private
 
+  # The ones that could be cut. A file can be damaged in places, or have sound that goes
+  # on after its picture.
   def generate_chunks(movie, tmpdir)
     step = movie.duration / CHUNK_COUNT
-    ffmpeg_input = @video.ffmpeg_input
-    CHUNK_COUNT.times.map do |i|
+    failure = nil
+    chunk_paths = CHUNK_COUNT.times.filter_map do |i|
       chunk_path = File.join(tmpdir, "chunk_#{i.to_s.rjust(3, "0")}.mp4")
-      input_arg = @video.local? ? Shellwords.escape(ffmpeg_input) : "\"#{ffmpeg_input}\""
-      cmd = "ffmpeg -v quiet -ss #{i * step} -t #{CHUNK_DURATION} -i #{input_arg}" \
-            " -y -c:v libx264 -profile:v high -level 4.2 -preset medium -crf 21" \
-            " -fps_mode vfr -threads 4 -vf scale=#{WIDTH}:-2 -an" \
-            " -movflags +faststart #{Shellwords.escape(chunk_path)}"
-      system(cmd)
+      cut_chunk(chunk_path, i * step)
       chunk_path
+    rescue VideoCutter::Error => e
+      failure = e
+      nil
     end
+    raise failure if chunk_paths.empty?
+
+    Rails.logger.warn("Preview for #{@video.path} is missing a part: #{failure.message}") if failure
+    chunk_paths
+  end
+
+  # yuv420p, because browsers can't play the 10-bit video that a 10-bit film would give,
+  # and libx264 refuses to make it with this profile
+  def cut_chunk(path, from)
+    VideoCutter.cut(@video, to: path, from: from, length: CHUNK_DURATION,
+      options: %W[-abort_on empty_output -c:v libx264 -pix_fmt yuv420p -profile:v high -level 4.2
+        -preset medium -crf 21 -fps_mode vfr -threads 4 -vf scale=#{WIDTH}:-2 -an])
   end
 
   def write_concat_file(tmpdir, chunk_paths)
@@ -57,8 +69,7 @@ class GeneratePreviewService
   end
 
   def concatenate_chunks(concat_path, output_path)
-    cmd = "ffmpeg -v quiet -f concat -safe 0 -i #{Shellwords.escape(concat_path)}" \
-          " -y -c copy #{Shellwords.escape(output_path)}"
-    raise "ffmpeg preview concat failed: #{$?}" unless system(cmd)
+    FfmpegCommand.run("-f", "concat", "-safe", "0", "-i", concat_path, "-c", "copy", output_path,
+      failure: "Couldn't join the parts of the preview of #{@video.path}")
   end
 end

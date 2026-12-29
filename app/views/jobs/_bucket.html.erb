@@ -20,6 +20,12 @@
       <p class="mt-2 text-sm text-gray-600 dark:text-gray-400 font-mono break-all line-clamp-2">
         <%= bucket.sample_message %>
       </p>
+      <% if bucket.media_items.any? %>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          <%= safe_join(bucket.media_items.first(5).map { |item| link_to(item.full_title, item, class: "text-indigo-600 dark:text-indigo-400 hover:underline") }, ", ") %>
+          <% if bucket.media_items.size > 5 %>and <%= bucket.media_items.size - 5 %> more<% end %>
+        </p>
+      <% end %>
       <%= link_to "View sample", job_path(bucket.sample_id),
             class: "mt-2 inline-block text-xs text-indigo-600 dark:text-indigo-400 hover:underline" %>
     </div>
