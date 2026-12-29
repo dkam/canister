@@ -9,7 +9,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Web UI for browsing, searching, and tagging videos (Turbo + Stimulus + Tailwind)
 - Images and animated GIFs, tagged and searched like videos
 - One grid for videos, GIFs and images, with tagging of several items at once
-- TV shows from Jellyfin libraries, with seasons, and the next episode when one ends
+- TV shows with seasons, and the next episode when one ends, from Jellyfin or from file names such as `Lost/Season 1/Lost - S01E02 - Tabula Rasa.mkv`
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding
 - Multiple library backends (local filesystem, WebDAV — more planned)

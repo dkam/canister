@@ -10,22 +10,40 @@ class EpisodeFiler
 
   # When copies of a video disagree about where it belongs, its main copy decides
   def file(video, path)
+    # A clip from an episode is often named after it
+    return if video.made_from_marker?
+
     episode = @library&.backend&.episode(path) or return
-    return if video.season_id && !(video.library_id == @library.id && video.path == path)
+    main = video.library_id == @library.id && video.path == path
+    return if video.season_id && !main
+    return unfile(video, episode) unless @library.kind_jellyfin? || @library.find_shows?
 
     show = show_for(episode)
     season = season_for(show, episode)
     video.assign_attributes(season: season, episode_number: episode.number, last_episode_number: episode.last_number)
     # Before there were shows, a title had to say which one it was from
-    video.title = episode.title if video.title == episode.former_title
+    video.title = episode.title if video.title.presence == episode.former_title
+    save(video, season)
+  end
+
+  private
+
+  # For a library that was told it has no shows
+  def unfile(video, episode)
+    return unless video.season_id
+
+    video.assign_attributes(season: nil, episode_number: nil, last_episode_number: nil)
+    video.title = nil if video.title == episode.title
+    save(video, nil)
+  end
+
+  def save(video, season)
     return unless video.changed?
 
     left = video.season_id_was && Season.find_by(id: video.season_id_was)
     video.save!
     left&.remove_if_empty unless left == season
   end
-
-  private
 
   def show_for(episode)
     known = @shows[episode.show_id]
