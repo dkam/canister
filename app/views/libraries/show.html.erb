@@ -17,7 +17,7 @@
       <div class="flex items-center gap-2">
         <%= link_to "Edit", edit_library_path(@library),
               class: "rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800" %>
-        <% if @library.backend_supported? %>
+        <% if @library.backend_supported? && !@library.latest_scan&.active? %>
           <%= button_to "Scan", scan_library_path(@library), method: :post,
                 class: "rounded-lg border border-transparent bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium cursor-pointer" %>
         <% end %>
@@ -35,6 +35,14 @@
       <p class="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300">
         The "<%= @library.kind %>" backend is not yet supported. This library can't be scanned or streamed.
       </p>
+    <% end %>
+
+    <% if (scan = @library.latest_scan) %>
+      <% if scan.active? %>
+        <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4"><%= render scan %></div>
+      <% else %>
+        <p class="text-sm text-gray-600 dark:text-gray-400"><%= scan_result(scan) %></p>
+      <% end %>
     <% end %>
 
     <%# What's in it. Browsing happens on the Videos and Images pages, filtered to this library. %>

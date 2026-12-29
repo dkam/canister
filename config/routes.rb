@@ -139,6 +139,7 @@ Rails.application.routes.draw do
   resources :libraries do
     member do
       post :scan
+      delete :scan, action: :stop_scan
     end
     collection do
       post :detect_kind

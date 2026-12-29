@@ -188,10 +188,44 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "POST scan enqueues job" do
-    assert_enqueued_with(job: ScanJob, args: [@library.id]) do
+    assert_enqueued_with(job: ScanJob, args: ->(args) { args.first == @library.id }) do
       post scan_library_path(@library)
     end
     assert_redirected_to library_path(@library)
+  end
+
+  test "shows how far a scan has got, with a Stop button" do
+    scan = scanning(done: 28, total: 412)
+
+    [library_path(@library), libraries_path, jobs_path].each do |page|
+      get page
+      assert_select "##{ActionView::RecordIdentifier.dom_id(scan)}", /Scanning: 28 of 412/
+      assert_select "form[action='#{scan_library_path(@library)}'] button", "Stop"
+    end
+    get library_path(@library)
+    assert_select "button", text: "Scan", count: 0
+  end
+
+  test "DELETE scan stops it" do
+    scan = scanning(done: 28, total: 412)
+    delete scan_library_path(@library)
+    assert scan.reload.stopped?
+
+    follow_redirect!
+    assert_select "p", /stopped .* after 28 of 412 files/
+    assert_select "button", "Scan"
+  end
+
+  test "DELETE scan does nothing when there's no scan" do
+    delete scan_library_path(@library)
+    assert_redirected_to library_path(@library)
+  end
+
+  def scanning(**progress)
+    scan = @library.scan
+    scan.update!(status: "running", **progress)
+    SolidQueue::Job.create!(queue_name: "default", class_name: "ScanJob", arguments: {}, active_job_id: scan.active_job_id)
+    scan
   end
 
   test "chooses where clips go, among libraries that can take them" do

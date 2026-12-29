@@ -1,8 +1,8 @@
 class LibrariesController < ApplicationController
-  before_action :set_library, only: [:show, :edit, :update, :destroy, :scan]
+  before_action :set_library, only: [:show, :edit, :update, :destroy, :scan, :stop_scan]
 
   def index
-    @libraries = Library.visible.order(:name)
+    @libraries = Library.visible.includes(:latest_scan).order(:name)
     @pagy, @libraries = pagy(@libraries)
     @jellyfin_servers = JellyfinServer.order(:name)
   end
@@ -46,6 +46,12 @@ class LibrariesController < ApplicationController
   def scan
     @library.scan
     redirect_to @library, notice: "Scan queued for #{@library.name}."
+  end
+
+  # DELETE /libraries/:id/scan
+  def stop_scan
+    @library.latest_scan&.stop
+    redirect_back_or_to @library, notice: "Stopped scanning #{@library.name}."
   end
 
   def detect_kind

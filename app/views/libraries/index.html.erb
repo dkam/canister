@@ -1,5 +1,7 @@
 <% content_for :title, "Libraries" %>
 
+<%= turbo_stream_from "scans" %>
+
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
   <%= render "settings/tabs" %>
 
@@ -41,6 +43,9 @@
               <td class="px-6 py-4">
                 <% status, label = library.reachability_summary %>
                 <%= render "status", status: status, label: label %>
+                <% if library.latest_scan&.active? %>
+                  <div class="mt-2"><%= render library.latest_scan %></div>
+                <% end %>
               </td>
               <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 font-mono truncate max-w-xs"><%= library.location %></td>
               <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400"><%= library.videos.size %></td>

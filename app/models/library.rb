@@ -4,6 +4,7 @@ class Library < ApplicationRecord
   before_destroy :forget_files
   has_many :media_files
   has_many :file_copies, dependent: :destroy
+  has_one :latest_scan, class_name: "Scan", dependent: :destroy
 
   # Where videos made from this library's markers go. Nil is the Clips library.
   belongs_to :clips_library, class_name: "Library", optional: true
@@ -138,7 +139,7 @@ class Library < ApplicationRecord
   end
 
   def scan
-    ScanJob.perform_later(id)
+    Scan.start(self)
   end
 
   # Hide the library immediately and tear it down in the background. Deleting a
@@ -150,6 +151,7 @@ class Library < ApplicationRecord
   def destroy_async!
     self.status = :deleting
     save!(validate: false)
+    latest_scan&.stop
     DestroyLibraryJob.perform_later(id)
   end
 
