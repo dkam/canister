@@ -82,6 +82,7 @@ class Videos::StreamsController < ApplicationController
         disposition: "inline", type: "video/MP2T"
     when Hls::StreamManager::TranscodeFailure
       Rails.logger.error "[HLS] video=#{@video.id} seg=#{segment} respond=502 #{result.message}"
+      Rails.error.report(result, handled: true, severity: :error, context: {video_id: @video.id, segment: segment})
       render plain: "Transcode failed for video #{@video.id} (segment #{segment}):\n#{result.message}",
         status: :bad_gateway
     when :timeout

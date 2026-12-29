@@ -76,6 +76,12 @@ rails metadata:cleanup           # remove orphaned generated files
 - `/settings` has a tab for each area: General, Libraries, Jobs and Sign-in. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
 - `loop_markers` ("Loop markers by default") starts off.
 
+## Error Reporting
+
+- `config/initializers/sentry.rb` reports errors to Splat (a Sentry clone) when `SENTRY_DSN` is set, and does nothing otherwise. Tests blank it.
+- Unhandled errors in requests and jobs are reported for you. An error that's rescued and only logged isn't, so add `Rails.error.report` if somebody should look at it. Leave it out for what's expected, such as a library being offline.
+- Library addresses can hold passwords and signatures. `ErrorScrubber` removes them from every report's messages.
+
 ## People and Faces
 
 People are named by hand; nothing creates a `Person` automatically.

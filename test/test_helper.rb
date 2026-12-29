@@ -1,4 +1,5 @@
 ENV["RAILS_ENV"] ||= "test"
+ENV["SENTRY_DSN"] = "" # so that one in .env doesn't get the tests' errors
 require File.expand_path("../../config/environment", __FILE__)
 require "rails/test_help"
 require "webmock/minitest"
