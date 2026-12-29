@@ -31,6 +31,7 @@ class MediaControllerTest < ActionDispatch::IntegrationTest
       {q: "cat", media_type: "gif"} => [@gif],
       {tags: [cats]} => [@gif, @video],
       {untagged: "1"} => [@image],
+      {filter_people: [people(:person).id]} => [@video],
       {rating: 40} => [@gif, @video],
       {rating: 60} => [@video],
       {sort: "path", direction: "asc"} => [@video, @gif, @image]
@@ -38,6 +39,40 @@ class MediaControllerTest < ActionDispatch::IntegrationTest
       get media_path(params)
       assert_equal expected, shown, params.inspect
     end
+  end
+
+  test "All, Videos and Images filter by library" do
+    films = Library.create!(name: "Films", path: "/films", kind: "local")
+    get videos_path
+    assert_select "select[name=library_id]", count: 0
+
+    Library.create!(name: "Memes", path: "/memes", kind: "local")
+    [@video, @image].each { |item| item.update!(library: films) }
+    other = create(Video, "other.mp4")
+
+    get media_path(library_id: films.id)
+    assert_equal [@image, @video], shown
+
+    get videos_path(library_id: films.id)
+    assert_select "#videos_grid ##{dom_id(@video)}"
+    assert_select "#videos_grid ##{dom_id(other)}", count: 0
+
+    [media_path(library_id: films.id), videos_path(library_id: films.id), images_path(library_id: films.id)].each do |path|
+      get path
+      assert_equal ["All Libraries", "Films", "Memes"], css_select("select[name=library_id] option").map(&:text), path
+      assert_select "select[name=library_id] option[selected]", "Films"
+    end
+  end
+
+  test "the jobs chip opens the Jobs tab" do
+    get media_path
+    assert_select "a[href=?][data-queue-status-target=count][hidden]", jobs_path
+
+    job = SolidQueue::Job.create!(queue_name: "default", class_name: "ScanJob", arguments: {})
+    get media_path
+    assert_select "a[href=?][data-queue-status-target=count]:not([hidden])", jobs_path, text: "1 job"
+  ensure
+    job&.destroy
   end
 
   test "the number of queries doesn't grow with the number of items" do

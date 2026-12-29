@@ -2,51 +2,64 @@
 
 <%= turbo_stream_from @library %>
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
-  <div class="flex gap-6">
+  <%= render "settings/tabs" %>
 
-    <%# Sidebar %>
-    <aside class="w-56 xl:w-64 shrink-0">
-      <div class="sticky top-20 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-4">
-        <%= render @library %>
-      </div>
-    </aside>
-
-    <%# Main content %>
-    <div class="flex-1 min-w-0">
-      <% unless @videos.empty? %>
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-sm text-gray-500 dark:text-gray-400"><%= raw @pagy.info_tag %></p>
-          <%= form_with url: library_path(@library), method: :get, class: "flex gap-2 items-center" do |f| %>
-            <%= f.select :sort,
-                  video_sort_options,
-                  { selected: params[:sort] || "created_at" },
-                  class: "border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-1.5 text-sm focus:ring-indigo-500 dark:focus:ring-indigo-400 focus:border-indigo-500 dark:focus:border-indigo-400",
-                  onchange: "this.form.requestSubmit()" %>
-            <%= f.select :direction,
-                  [["Asc ↑", "asc"], ["Desc ↓", "desc"]],
-                  { selected: params[:direction] || "desc" },
-                  class: "border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-1.5 text-sm focus:ring-indigo-500 dark:focus:ring-indigo-400 focus:border-indigo-500 dark:focus:border-indigo-400",
-                  onchange: "this.form.requestSubmit()" %>
-          <% end %>
+  <div id="<%= dom_id(@library) %>" class="max-w-3xl space-y-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 break-words"><%= @library.name %></h2>
+          <%= render "status", status: @library.backend.status, label: @library.backend.status_label %>
         </div>
-      <% end %>
+        <p class="mt-1 text-sm font-mono text-gray-500 dark:text-gray-400 break-all"><%= @library.path %></p>
+      </div>
 
-      <div id="library_<%= @library.id %>_videos" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 xl:grid-cols-4 gap-4">
-        <% @videos.each do |video| %>
-          <%= render "shared/video_card", video: video %>
+      <div class="flex items-center gap-2">
+        <%= link_to "Edit", edit_library_path(@library),
+              class: "rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800" %>
+        <% if @library.backend_supported? %>
+          <%= button_to "Scan", scan_library_path(@library), method: :post,
+                class: "rounded-lg border border-transparent bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium cursor-pointer" %>
         <% end %>
       </div>
+    </div>
 
-      <% if @videos.empty? %>
-        <p class="text-gray-400 dark:text-gray-500 py-12 text-center">No videos in this library.</p>
-      <% end %>
+    <% unless @library.backend_supported? %>
+      <p class="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300">
+        The "<%= @library.kind %>" backend is not yet supported. This library can't be scanned or streamed.
+      </p>
+    <% end %>
 
-      <% if @pagy.pages > 1 %>
-        <div class="mt-6 flex justify-center">
-          <%= raw @pagy.series_nav %>
-        </div>
+    <%# What's in it. Browsing happens on the Videos and Images pages, filtered to this library. %>
+    <div class="grid grid-cols-2 gap-4">
+      <% {
+           "video" => [@library.videos.count, videos_path(library_id: @library.id)],
+           "image" => [@library.images.count, images_path(library_id: @library.id)]
+         }.each do |noun, (count, path)| %>
+        <%= link_to_if count.positive?, tag.span(number_with_delimiter(count), class: "block text-2xl font-bold text-gray-900 dark:text-gray-100") +
+              tag.span(count.positive? ? "Browse #{noun.pluralize(count)} →" : noun.pluralize.capitalize, class: ["text-sm", count.positive? ? "text-indigo-600 dark:text-indigo-400" : "text-gray-500 dark:text-gray-400"]),
+              path, class: "block rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors" do |content| %>
+          <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4"><%= content %></div>
+        <% end %>
       <% end %>
     </div>
 
+    <dl class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+      <% {
+           "Kind" => @library.kind,
+           "Endpoint" => @library.endpoint,
+           "Region" => @library.region,
+           "Username" => @library.username,
+           "Read only" => @library.read_only? ? "Yes" : "No",
+           "Scans images and GIFs" => @library.scan_images? ? "Yes" : "No",
+           "Default video kind" => (@library.default_video_kind || "video").humanize
+         }.each do |label, value| %>
+        <% next if value.blank? %>
+        <div class="px-4 py-3 sm:grid sm:grid-cols-3 sm:gap-4">
+          <dt class="text-gray-500 dark:text-gray-400"><%= label %></dt>
+          <dd class="sm:col-span-2 text-gray-900 dark:text-gray-100 break-all"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
   </div>
 </div>

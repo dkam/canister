@@ -22,7 +22,27 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
   test "GET show" do
     get library_path(@library)
     assert_response :success
-    assert_select "h1", text: @library.name
+    assert_select "h2", text: @library.name
+    assert_select "nav[aria-label=Settings] a[aria-current=true]", text: "Libraries"
+    assert_select "form[action=?]", scan_library_path(@library)
+    assert_select "input[name=_method][value=delete]", count: 0
+  end
+
+  test "GET show links its counts to the filtered pages, once there is something to see" do
+    get library_path(@library)
+    assert_select "a[href=?]", videos_path(library_id: @library.id), count: 0
+
+    videos(:video).update_columns(library_id: @library.id)
+    get library_path(@library)
+    assert_select "a[href=?]", videos_path(library_id: @library.id), text: /1\s*Browse video/
+    assert_select "a[href=?]", images_path(library_id: @library.id), count: 0
+  end
+
+  test "GET show doesn't offer to scan a kind that can't be" do
+    @library.update!(kind: "plex")
+    get library_path(@library)
+    assert_response :success
+    assert_select "form[action=?]", scan_library_path(@library), count: 0
   end
 
   test "GET new" do
@@ -51,6 +71,7 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     get edit_library_path(@library)
     assert_response :success
     assert_select "form"
+    assert_select "form[action=?] input[name=_method][value=delete]", library_path(@library)
   end
 
   test "PATCH update with valid params" do

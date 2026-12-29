@@ -74,6 +74,7 @@ rails metadata:cleanup           # remove orphaned generated files
 
 - `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
 - `/settings` has a tab for each area: General, Libraries, Jobs and Sign-in. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
+- A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
 - `loop_markers` ("Loop markers by default") starts off.
 
 ## People and Faces

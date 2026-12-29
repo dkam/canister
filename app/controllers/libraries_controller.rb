@@ -1,6 +1,4 @@
 class LibrariesController < ApplicationController
-  include MediaSorting
-
   before_action :set_library, only: [:show, :edit, :update, :destroy, :scan]
 
   def index
@@ -9,9 +7,6 @@ class LibrariesController < ApplicationController
   end
 
   def show
-    videos = @library.videos.includes(:people, :studio)
-    videos = apply_sort(videos)
-    @pagy, @videos = pagy(videos, limit: 24)
   end
 
   def new
