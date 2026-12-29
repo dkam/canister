@@ -32,10 +32,7 @@ module Faces
       return if person.image.attached?
 
       best = faces.select { |face| face.crop.attached? }.max_by { |face| face.score.to_f * face.width * face.height }
-      return unless best
-
-      # A copy, so the person keeps their image if the face is removed
-      person.image.attach(io: StringIO.new(best.crop.download), filename: "person_#{person.id}.jpg", content_type: "image/jpeg")
+      person.picture_from(best) if best
     end
     private_class_method :add_image
 

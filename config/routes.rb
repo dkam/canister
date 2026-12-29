@@ -63,6 +63,7 @@ Rails.application.routes.draw do
 
   resources :faces, only: [:update, :destroy] do
     post :ask_visage, on: :member
+    post :make_primary, on: :member
   end
   resources :face_groups, only: [:update, :destroy] do
     post :ask_visage, on: :member

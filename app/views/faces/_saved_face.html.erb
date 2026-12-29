@@ -1,11 +1,20 @@
-<%# Locals: face %>
-<div id="<%= dom_id(face) %>" class="relative">
+<%# Locals: face, person, replaces_other (their picture isn't one of these faces) %>
+<% primary = person.primary_face?(face) %>
+<div id="<%= dom_id(face) %>" class="relative w-20 text-center">
   <%= link_to video_path(face.video) do %>
     <% if face.crop.attached? %>
-      <%= image_tag picture_path(face.crop), alt: "From #{face.video.title.presence || File.basename(face.video.path, ".*")}", loading: "lazy", class: "w-20 h-20 object-cover rounded" %>
+      <%= image_tag picture_path(face.crop), alt: "From #{face.video.title.presence || File.basename(face.video.path, ".*")}", loading: "lazy",
+            class: class_names("w-20 h-20 object-cover rounded", "ring-2 ring-indigo-500": primary) %>
     <% end %>
   <% end %>
   <%= button_to "×", face_path(face), method: :delete, "aria-label": "Remove this face", title: "Remove this face",
         form_class: "absolute -top-2 -right-2",
         class: "w-6 h-6 rounded-full bg-gray-800 text-white text-sm leading-none hover:bg-red-600" %>
+  <% if primary %>
+    <p class="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">Primary</p>
+  <% elsif face.crop.attached? %>
+    <%= button_to "Make primary", make_primary_face_path(face), title: "Use as #{person.name}’s picture",
+          form: {data: {turbo_confirm: ("Replace #{person.name}’s picture? It isn’t one of these faces, so you can’t switch back to it here." if replaces_other)}.compact},
+          class: "mt-1 text-xs text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 whitespace-nowrap" %>
+  <% end %>
 </div>

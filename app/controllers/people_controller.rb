@@ -12,7 +12,7 @@ class PeopleController < ApplicationController
   # GET /people/:id
   def show
     @pagy, @videos = pagy(@person.videos.includes(:studio))
-    @faces = @person.faces.includes(:video).with_attached_crop.order(created_at: :desc)
+    @faces = @person.saved_faces
   end
 
   # GET /people/search.json?q=term
