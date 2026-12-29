@@ -33,9 +33,8 @@ export default class extends Controller {
     this.element.hidden = false
 
     if (this.hasCountTarget) {
-      this.countTarget.textContent = running > 0
-        ? `${active} jobs · ${running} running`
-        : `${active} jobs`
+      const jobs = `${active} ${active === 1 ? "job" : "jobs"}`
+      this.countTarget.textContent = running > 0 ? `${jobs} · ${running} running` : jobs
       this.countTarget.hidden = active === 0
     }
     if (this.hasFailedTarget) {

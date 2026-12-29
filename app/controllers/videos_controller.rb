@@ -14,6 +14,7 @@ class VideosController < ApplicationController
     @pagy, @videos = pagy(@videos)
 
     @filters_active = video_filter_params.any? || params[:q].present? || params[:sort].present?
+    @libraries = Library.visible.order(:name)
     @studios = Studio.order(:name)
     @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
@@ -113,7 +114,7 @@ class VideosController < ApplicationController
   end
 
   def video_filter_params
-    params.permit(:rating, :resolution, :studio_id, :has_markers, :q, :sort, :direction,
+    params.permit(:rating, :resolution, :studio_id, :library_id, :has_markers, :q, :sort, :direction,
       tags: [], filter_people: [])
       .to_h
       .reject { |k, v| %w[q sort direction].include?(k) || v.blank? }

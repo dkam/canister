@@ -10,6 +10,7 @@ class ImagesController < ApplicationController
     @pagy, @images = pagy(apply_sort(@images), limit: 48)
 
     @filters_active = filter_params.any? || params[:q].present? || params[:sort].present?
+    @libraries = Library.visible.order(:name)
     @tags = Tag.order(:name)
   end
 

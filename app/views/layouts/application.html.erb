@@ -41,12 +41,13 @@
                  data-queue-status-url-value="<%= status_jobs_path %>"
                  class="flex items-center gap-2 text-xs"
                  <%= "hidden".html_safe if active.zero? && counts[:failed].zero? %>>
-              <span data-queue-status-target="count"
-                    class="px-2 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-medium"
-                    title="Pending + running jobs"
-                    <%= "hidden".html_safe if active.zero? %>>
-                <%= counts[:running].positive? ? "#{active} jobs · #{counts[:running]} running" : "#{active} jobs" %>
-              </span>
+              <%= link_to jobs_path,
+                    data: { queue_status_target: "count" },
+                    class: "px-2 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-medium hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors",
+                    title: "Pending + running jobs",
+                    hidden: active.zero? do %>
+                <%= [pluralize(active, "job"), ("#{counts[:running]} running" if counts[:running].positive?)].compact.join(" · ") %>
+              <% end %>
               <%= link_to jobs_path,
                     data: { queue_status_target: "failed" },
                     class: "px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-medium hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors",
@@ -83,8 +84,10 @@
 
     <%# Flash messages %>
     <% flash.each do |type, message| %>
-      <div class="bg-blue-50 dark:bg-blue-900/30 border-l-4 border-blue-400 dark:border-blue-600 text-blue-800 dark:text-blue-200 px-4 py-3 mx-4 mt-4 rounded">
-        <%= message %>
+      <div class="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 mt-4">
+        <div class="bg-blue-50 dark:bg-blue-900/30 border-l-4 border-blue-400 dark:border-blue-600 text-blue-800 dark:text-blue-200 px-4 py-3 rounded">
+          <%= message %>
+        </div>
       </div>
     <% end %>
 

@@ -10,7 +10,9 @@ class MediaController < ApplicationController
     preload_card_details(@items)
 
     @filters_active = filter_params.any? || params[:q].present? || params[:sort].present?
+    @libraries = Library.visible.order(:name)
     @studios = Studio.order(:name)
+    @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
   end
 
@@ -24,6 +26,6 @@ class MediaController < ApplicationController
   end
 
   def filter_params
-    params.permit(:media_type, :untagged, :rating, :studio_id, :library_id, tags: []).to_h.compact_blank
+    params.permit(:media_type, :untagged, :rating, :studio_id, :library_id, tags: [], filter_people: []).to_h.compact_blank
   end
 end

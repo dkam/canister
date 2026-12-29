@@ -24,7 +24,6 @@ class Video < MediaItem
   scoped_search relation: :video_markers, on: :title
 
   scope :filter_studios, ->(studio_ids) { where studio_id: studio_ids }
-  scope :filter_people, ->(person_ids) { joins(:people).where(people: {id: person_ids}).distinct }
 
   scope :resolution, ->(resolution) {
     resolution = resolution.first if resolution.is_a?(Array)

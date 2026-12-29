@@ -33,6 +33,8 @@ class MediaItem < ApplicationRecord
   scope :rating, ->(rating) { where("rating >= ?", Array(rating).first.to_i) }
   scope :library_id, ->(library_id) { where library_id: library_id }
   scope :studio_id, ->(studio_id) { where studio_id: studio_id }
+  # Only videos have people, so this leaves out every image
+  scope :filter_people, ->(person_ids) { where(id: Video.joins(:people).where(people: {id: person_ids}).select(:id)) }
   scope :tag_id, ->(tag_id) { joins(:tags).where(tags: {id: tag_id}).distinct }
   scope :tags, ->(tag_ids) {
     tag_ids = tag_ids.uniq
