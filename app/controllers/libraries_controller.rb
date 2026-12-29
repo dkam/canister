@@ -63,7 +63,7 @@ class LibrariesController < ApplicationController
   end
 
   def library_params
-    permitted = params.require(:library).permit(:name, :path, :bucket, :folder, :kind, :read_only, :scan_images, :clips_library_id, :default_video_kind, :username, :password, :endpoint, :region)
+    permitted = params.require(:library).permit(:name, :path, :bucket, :folder, :kind, :read_only, :scan_images, :clips_library_id, :default_video_kind, :username, :password, :endpoint, :region, :direct_links)
     permitted.delete(:password) if permitted[:password].blank?
 
     bucket, folder = permitted.delete(:bucket), permitted.delete(:folder)

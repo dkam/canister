@@ -87,10 +87,11 @@ class Library::S3Backend < Library::Backend
     presigned_url(relative_path)
   end
 
-  # A URL that a browser can load from the bucket, without going through Canister.
-  # In a browser on another machine, a loopback address would mean that machine.
+  # A signed URL that a browser can load from the bucket, without going through
+  # Canister. Only when asked for: the browser has to be able to reach the endpoint,
+  # and until it expires the URL works for anyone, signed in or not.
   def direct_url(relative_path)
-    return if loopback_endpoint?
+    return unless library.direct_links?
 
     presigned_url(relative_path, response_content_type: CONTENT_TYPES[File.extname(relative_path).downcase])
   end
@@ -132,15 +133,6 @@ class Library::S3Backend < Library::Backend
   end
 
   private
-
-  def loopback_endpoint?
-    return false if library.endpoint.blank?
-
-    host = URI(library.endpoint).hostname
-    host.casecmp?("localhost") || IPAddr.new(host).loopback?
-  rescue IPAddr::Error # a name, not an address
-    false
-  end
 
   delegate :bucket, to: :library
 

@@ -100,6 +100,23 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["http://minio.test:9000", "garage"], @library.reload.values_at(:endpoint, :region)
   end
 
+  test "direct links to a bucket are off until the box is ticked" do
+    @library.update!(path: "s3://media", kind: "s3")
+    get edit_library_path(@library)
+    assert_select "input[type=checkbox][name='library[direct_links]']:not([checked])"
+    get library_path(@library)
+    assert_select "dt:contains('Browsers load files from') + dd", "Canister"
+
+    patch library_path(@library), params: {library: {direct_links: "1"}}
+    assert_redirected_to library_path(@library)
+    assert @library.reload.direct_links?
+    follow_redirect!
+    assert_select "dt:contains('Browsers load files from') + dd", "The bucket"
+
+    get edit_library_path(@library)
+    assert_select "input[type=checkbox][name='library[direct_links]'][checked]"
+  end
+
   test "PATCH update stores the bucket and folder as the path" do
     patch library_path(@library), params: {library: {kind: "s3", bucket: "media", folder: "Films"}}
     assert_redirected_to library_path(@library)
