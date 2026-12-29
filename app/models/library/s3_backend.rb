@@ -103,6 +103,12 @@ class Library::S3Backend < Library::Backend
     nil
   end
 
+  def file_version(relative_path)
+    head(relative_path).etag
+  rescue
+    nil
+  end
+
   def read_range(relative_path, range)
     bytes = case range
     when Range then "bytes=#{range.begin}-#{range.end}"

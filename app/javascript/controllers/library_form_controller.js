@@ -5,7 +5,8 @@ const SERVER_ADDRESS = /^https?:|:\d+$|^\d+(\.\d+){3}$/i
 
 export default class extends Controller {
   static targets = [
-    "path", "kind", "pathFields", "s3Fields", "endpoint", "bucket", "folder", "serverOffer", "serverAddress"
+    "path", "kind", "pathFields", "s3Fields", "endpoint", "bucket", "folder", "serverOffer", "serverAddress",
+    "seekPreviews"
   ]
 
   connect() {
@@ -24,6 +25,7 @@ export default class extends Controller {
   kindChanged() {
     this.manuallySet = true
     this.showFieldsForKind()
+    this.setSeekPreviewsForKind()
   }
 
   pathChanged() {
@@ -84,6 +86,18 @@ export default class extends Controller {
   setKind(value) {
     this.kindTarget.value = value
     this.showFieldsForKind()
+    this.setSeekPreviewsForKind()
+  }
+
+  seekPreviewsChanged() {
+    this.seekPreviewsChosen = true
+  }
+
+  // The same default as Library#seek_previews. The form can't add a Jellyfin library.
+  setSeekPreviewsForKind() {
+    if (!this.hasSeekPreviewsTarget || this.seekPreviewsChosen) return
+
+    this.seekPreviewsTarget.checked = this.kindTarget.value !== "s3"
   }
 
   showFieldsForKind() {

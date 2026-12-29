@@ -8,7 +8,9 @@ class BatchEnqueueJob < ApplicationJob
     when "previews"
       missing_attachment(Video, :preview_clip).find_each { |v| GeneratePreviewJob.perform_later(v.id) }
     when "sprites"
-      missing_attachment(Video, :sprite_image).find_each { |v| GenerateSpriteJob.perform_later(v.id) }
+      missing_attachment(Video, :sprite_image).includes(:library).find_each do |v|
+        GenerateSpriteJob.perform_later(v.id) if v.seek_previews?
+      end
     when "probes"
       Video.where(duration: nil).find_each { |v| ProbeVideoJob.perform_later(v.id) }
     when "thumbnails"

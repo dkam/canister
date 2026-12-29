@@ -1,10 +1,14 @@
 <%# Locals: video, and marker to play only that part of it %>
+<%# Video.js takes its video element with it when the page is left, so a copy that Turbo
+    kept for the back button would have no player %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <% marker = local_assigns[:marker] %>
 <% streams = stream_endpoints(video) %>
+<% resume_at = Current.user.watches.find_by(video: video)&.resume_at unless marker %>
 <% start = marker ? marker.seconds.to_f : params[:t].presence&.to_f %>
 <div id="video-player"
      data-controller="player <%= "frame-faces" unless marker %> scroll-notch"
-     data-action="canister:loop-marker@document->player#toggleMarkerLoop canister:go-to-marker@document->player#goToMarker"
+     data-action="canister:loop-marker@document->player#toggleMarkerLoop canister:go-to-marker@document->player#goToMarker scrubber:connected@document->player#showSeekPreviews"
      data-player-loop-markers-value="<%= Setting.current.loop_markers? %>"
      data-frame-faces-url-value="<%= video_frame_faces_path(video) %>"
      data-player-streams-value="<%= streams.to_json %>"
@@ -13,6 +17,10 @@
      data-player-video-id-value="<%= video.id %>"
      data-player-title-value="<%= j(video.title.presence || File.basename(video.path, '.*')) %>"
      <%= "data-player-start-value=\"#{start}\"".html_safe if start %>
+     <% unless marker %>
+     data-player-watch-url-value="<%= video_watch_path(video) %>"
+     data-player-resume-value="<%= resume_at.to_f %>"
+     <% end %>
      <% if marker %>
      data-player-until-value="<%= marker.play_until.to_f %>"
      data-player-markers-value="<%= markers_json([marker]) %>"

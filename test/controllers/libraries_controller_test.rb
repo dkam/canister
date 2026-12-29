@@ -32,7 +32,7 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     get library_path(@library)
     assert_select "a[href=?]", videos_path(library_id: @library.id), count: 0
 
-    videos(:video).update_columns(library_id: @library.id)
+    videos(:video).update!(library: @library)
     get library_path(@library)
     assert_select "a[href=?]", videos_path(library_id: @library.id), text: /1\s*Browse video/
     assert_select "a[href=?]", images_path(library_id: @library.id), count: 0

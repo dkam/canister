@@ -43,10 +43,41 @@ class Library::Backend
     raise NotImplementedError
   end
 
+  # Something that changes when the file does, such as an ETag. Nil if it isn't known.
+  def file_version(relative_path)
+    nil
+  end
+
+  # Whether files here may be copied to another library. Override it for a server that
+  # can refuse downloads. Pages ask while they render, so it mustn't make a request.
+  def copyable?
+    true
+  end
+
   # A URL the browser can fetch the file from by itself, such as a signed bucket
   # URL. nil means Canister has to relay the bytes.
   def direct_url(relative_path)
     nil
+  end
+
+  # The server's own id for a file, for kinds of library that have one
+  def external_id(relative_path)
+    nil
+  end
+
+  # What's already known about a file from the last listing, as a new item's attributes
+  def details(relative_path)
+    {}
+  end
+
+  # A JPEG to stand for the video, if the server has one. Otherwise a frame is used.
+  def picture(relative_path)
+    nil
+  end
+
+  # Whether to make preview clips. Seek-bar previews are Library#seek_previews.
+  def generates_previews?
+    true
   end
 
   def absolute_path(relative_path)
@@ -62,7 +93,7 @@ class Library::Backend
   end
 
   # Whether this kind has a working backend implementation. Unsupported
-  # kinds (jellyfin, plex, dlna, unknown) override this to false.
+  # kinds (plex, dlna, unknown) override this to false.
   def supported?
     true
   end

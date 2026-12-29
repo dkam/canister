@@ -9,6 +9,9 @@ class MediaController < ApplicationController
     @pagy, @items = pagy(apply_sort(items), limit: 48)
     preload_card_details(@items)
 
+    # Only at the top of the page as it first opens, not among search results
+    @continue = Current.user.watches.to_continue.includes(:video).limit(12) if request.query_parameters.empty?
+
     @filters_active = filter_params.any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)
     @studios = Studio.order(:name)

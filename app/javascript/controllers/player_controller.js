@@ -12,6 +12,8 @@ export default class extends Controller {
     spriteVtt: String,
     videoId: String,
     start: Number,
+    watchUrl: String, // where to save the position. Not set on a marker's own page.
+    resume: Number, // where they stopped last time, or 0
     until: Number, // set on a marker's own page, where only start to until plays
     title: String,
     markers: { type: Array, default: [] },
@@ -40,8 +42,13 @@ export default class extends Controller {
     this._boundBeforeCache = () => this._teardown()
     document.addEventListener("turbo:before-cache", this._boundBeforeCache)
 
+    // The last chance to save when the tab is closed, or a phone switches app
+    this._boundPageHide = () => this._savePosition()
+    window.addEventListener("pagehide", this._boundPageHide)
+    document.addEventListener("visibilitychange", this._boundPageHide)
+
     this._hideMiniPlayer()
-    this._saveInterval = setInterval(() => this._savePosition(), 5000)
+    this._saveInterval = setInterval(() => this._savePosition(), 10000)
 
     this._connected = true
     this._render()
@@ -111,10 +118,10 @@ export default class extends Controller {
     }
 
     // Go where the link said to, or carry on from last time
-    const startAt = this.hasStartValue ? this.startValue : sessionStorage.getItem(`canister-video-${this.videoIdValue}`)
+    const startAt = this.hasStartValue ? this.startValue : this.resumeValue
     if (startAt) {
       this.player.one("loadedmetadata", () => {
-        this.player.currentTime(parseFloat(startAt))
+        this.player.currentTime(startAt)
       })
     }
 
@@ -128,6 +135,10 @@ export default class extends Controller {
 
     // Media Session API
     this.player.on("play", () => this._updateMediaSession())
+
+    // Opening a page isn't watching, so nothing is saved until it plays
+    this.player.on("playing", () => { this._watched = true })
+    this.player.on(["pause", "ended"], () => this._savePosition())
 
     // Auto-navigate on ended
     this.player.on("ended", () => this._onEnded())
@@ -151,6 +162,14 @@ export default class extends Controller {
 
     // Let companion controllers (scrubber, etc.) hook into this player instance
     this._announcePlayer()
+  }
+
+  // The previews can be built while the video is open
+  showSeekPreviews({ detail: { src } }) {
+    if (this.spriteVttValue || this.hasUntilValue) return
+
+    this.spriteVttValue = src
+    if (this.player) this._vttThumbnails = vttThumbnails(this.player, { src })
   }
 
   _showUnavailable() {
@@ -407,6 +426,8 @@ export default class extends Controller {
     document.removeEventListener("keydown", this._boundKeydown)
     document.removeEventListener("turbo:before-visit", this._boundBeforeVisit)
     document.removeEventListener("turbo:before-cache", this._boundBeforeCache)
+    window.removeEventListener("pagehide", this._boundPageHide)
+    document.removeEventListener("visibilitychange", this._boundPageHide)
     clearInterval(this._saveInterval) // set in connect() even when no player was built
     this._teardown()
   }
@@ -462,12 +483,8 @@ export default class extends Controller {
     this.player.load()
     this._attachSeekHandler(first)
 
-    const savedTime = sessionStorage.getItem(`canister-video-${this.videoIdValue}`)
-    if (savedTime) {
-      this.player.one("loadedmetadata", () => {
-        this.player.currentTime(parseFloat(savedTime))
-      })
-    }
+    const resumeAt = this.resumeValue
+    if (resumeAt) this.player.one("loadedmetadata", () => this.player.currentTime(resumeAt))
 
     this._updateMediaSession()
 
@@ -504,7 +521,6 @@ export default class extends Controller {
       this.player.play()
       return
     }
-    sessionStorage.removeItem(`canister-video-${this.videoIdValue}`)
     this.player.currentTime(0)
     this.player.play()
   }
@@ -664,6 +680,7 @@ export default class extends Controller {
 
   _stopAndNavigate(url) {
     if (this.player) {
+      this._savePosition()
       this.player.pause()
       this.player.dispose()
       this.player = null
@@ -879,10 +896,26 @@ export default class extends Controller {
   }
 
   _savePosition() {
-    // Watching a marker shouldn't lose your place in the film
-    if (this.player && !this.player.paused() && !this.hasUntilValue) {
-      sessionStorage.setItem(`canister-video-${this.videoIdValue}`, this.player.currentTime())
-    }
+    // Watching or looping a marker shouldn't lose your place in the film
+    if (!this.player || !this._watched || !this.hasWatchUrlValue || this._loopId) return
+    // A source that is only just loading, or being replaced, says 0
+    const time = this._time()
+    if (!time || this.player.seeking() || time === this._savedTime) return
+
+    this._savedTime = time
+    this.resumeValue = time // for when the source is reloaded
+    fetch(this.watchUrlValue, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content,
+      },
+      body: JSON.stringify({ position: time }),
+      keepalive: true, // finishes even if the page is closing
+    }).catch((error) => {
+      this._savedTime = null // so the next one tries again
+      console.warn("Couldn't save the position", error)
+    })
   }
 
   _hideMiniPlayer() {

@@ -84,12 +84,19 @@ class Library::HttpBackend < Library::Backend
     nil
   end
 
+  def file_version(relative_path)
+    response = head(relative_path)
+    response["ETag"] || response["Last-Modified"] if response.is_a?(Net::HTTPSuccess)
+  rescue
+    nil
+  end
+
   def read_range(relative_path, range)
     uri = build_uri(relative_path)
     http = http_client(uri)
 
     request = Net::HTTP::Get.new(uri.request_uri)
-    request.basic_auth(library.username, library.password) if library.username.present?
+    authorize(request)
 
     if range.is_a?(Range)
       request["Range"] = "bytes=#{range.begin}-#{range.end}"
@@ -108,7 +115,7 @@ class Library::HttpBackend < Library::Backend
     uri = build_uri(relative_path)
 
     request = Net::HTTP::Get.new(uri.request_uri)
-    request.basic_auth(library.username, library.password) if library.username.present?
+    authorize(request)
     request["Range"] = "bytes=#{range.begin}-#{range.end}"
     # Net::HTTP otherwise asks for gzip, which would break the byte offsets
     request["Accept-Encoding"] = "identity"
@@ -140,7 +147,7 @@ class Library::HttpBackend < Library::Backend
   def probe
     uri = URI.parse(library.path)
     request = Net::HTTP::Head.new(uri.path.presence || "/")
-    request.basic_auth(library.username, library.password) if library.username.present?
+    authorize(request)
     http_client(uri).request(request)
     true
   rescue => e
@@ -149,6 +156,10 @@ class Library::HttpBackend < Library::Backend
   end
 
   private
+
+  def authorize(request)
+    request.basic_auth(library.username, library.password) if library.username.present?
+  end
 
   def http_client(uri)
     http = Net::HTTP.new(uri.host, uri.port)
@@ -163,7 +174,7 @@ class Library::HttpBackend < Library::Backend
     http = http_client(uri)
 
     request = Net::HTTP::Head.new(uri.request_uri)
-    request.basic_auth(library.username, library.password) if library.username.present?
+    authorize(request)
 
     http.request(request)
   end
@@ -218,7 +229,7 @@ class Library::HttpBackend < Library::Backend
 
   def fetch_index(uri)
     request = Net::HTTP::Get.new(uri.request_uri)
-    request.basic_auth(library.username, library.password) if library.username.present?
+    authorize(request)
     response = http_client(uri).request(request)
     response.is_a?(Net::HTTPSuccess) ? response.body : nil
   rescue => e

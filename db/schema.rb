@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -46,9 +46,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.binary "hashable_id", null: false
     t.string "hashable_type", null: false
     t.datetime "updated_at", null: false
+    t.uuid "media_file_id"
     t.index ["hash_value"], name: "index_checksums_on_hash_value"
-    t.index ["hashable_type", "hashable_id", "checksum_type"], name: "index_checksums_unique", unique: true
+    t.index ["hashable_type", "hashable_id", "checksum_type"], name: "index_checksums_unique", unique: true, where: "media_file_id IS NULL"
     t.index ["hashable_type", "hashable_id"], name: "index_checksums_on_hashable_type_and_hashable_id"
+    t.index ["media_file_id", "checksum_type"], name: "index_checksums_unique_per_file", unique: true, where: "media_file_id IS NOT NULL"
+    t.index ["media_file_id"], name: "index_checksums_on_media_file_id"
+  end
+
+  create_table "devices", id: :uuid, force: :cascade do |t|
+    t.uuid "user_id"
+    t.string "token_digest"
+    t.string "name"
+    t.string "app"
+    t.string "code"
+    t.string "secret_digest"
+    t.datetime "last_seen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_devices_on_code", unique: true
+    t.index ["secret_digest"], name: "index_devices_on_secret_digest", unique: true
+    t.index ["token_digest"], name: "index_devices_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_devices_on_user_id"
   end
 
   create_table "face_groups", id: :uuid, force: :cascade do |t|
@@ -77,6 +96,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.index ["video_id"], name: "index_faces_on_video_id"
   end
 
+  create_table "file_copies", id: :uuid, force: :cascade do |t|
+    t.uuid "media_item_id", null: false
+    t.uuid "library_id", null: false
+    t.string "path", null: false
+    t.uuid "source_file_id"
+    t.bigint "size"
+    t.string "source_version"
+    t.string "status", default: "waiting", null: false
+    t.string "problem"
+    t.bigint "bytes_copied", default: 0, null: false
+    t.integer "failures", default: 0, null: false
+    t.string "run"
+    t.datetime "active_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id", "path"], name: "index_file_copies_on_library_id_and_path", unique: true
+    t.index ["media_item_id", "library_id"], name: "index_file_copies_on_media_item_id_and_library_id", unique: true
+    t.index ["source_file_id"], name: "index_file_copies_on_source_file_id"
+  end
+
   create_table "galleries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "ownable_id"
@@ -102,6 +141,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.index ["member_id"], name: "index_group_memberships_on_member_id"
   end
 
+  create_table "jellyfin_servers", id: :uuid, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "url", null: false
+    t.string "jellyfin_id", null: false
+    t.string "device_id", null: false
+    t.string "username"
+    t.string "user_id"
+    t.string "access_token"
+    t.boolean "allows_downloads", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["jellyfin_id"], name: "index_jellyfin_servers_on_jellyfin_id", unique: true
+  end
+
   create_table "libraries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "default_video_kind", default: "video", null: false
@@ -119,10 +172,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.string "region"
     t.boolean "scan_images", default: true, null: false
     t.uuid "clips_library_id"
+    t.uuid "jellyfin_server_id"
+    t.boolean "seek_previews"
     t.boolean "direct_links", default: false, null: false
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
+    t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true
     t.index ["status"], name: "index_libraries_on_status"
+  end
+
+  create_table "media_files", id: :uuid, force: :cascade do |t|
+    t.uuid "media_item_id", null: false
+    t.uuid "library_id", null: false
+    t.string "path", null: false
+    t.string "external_id"
+    t.bigint "size"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id", "external_id"], name: "index_media_files_on_library_id_and_external_id", unique: true
+    t.index ["library_id", "path"], name: "index_media_files_on_library_id_and_path", unique: true
+    t.index ["media_item_id"], name: "index_media_files_on_media_item_id"
   end
 
   create_table "media_items", id: :uuid, force: :cascade do |t|
@@ -152,6 +221,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.datetime "cast_check_active_at"
     t.integer "cast_check_frames", default: 0, null: false
     t.boolean "made_from_marker", default: false, null: false
+    t.string "seek_previews_build"
+    t.datetime "seek_previews_asked_at"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
     t.index ["studio_id"], name: "index_media_items_on_studio_id"
@@ -297,12 +368,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end
 
+  create_table "watches", id: :uuid, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "video_id", null: false
+    t.float "position", default: 0.0, null: false
+    t.integer "play_count", default: 0, null: false
+    t.datetime "last_watched_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "last_watched_at"], name: "index_watches_on_user_id_and_last_watched_at"
+    t.index ["user_id", "video_id"], name: "index_watches_on_user_id_and_video_id", unique: true
+    t.index ["video_id"], name: "index_watches_on_video_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "devices", "users"
   add_foreign_key "face_groups", "media_items", column: "video_id"
   add_foreign_key "faces", "face_groups"
   add_foreign_key "faces", "media_items", column: "video_id"
   add_foreign_key "faces", "people"
+  add_foreign_key "file_copies", "libraries"
+  add_foreign_key "file_copies", "media_files", column: "source_file_id", on_delete: :nullify
+  add_foreign_key "file_copies", "media_items"
+  add_foreign_key "libraries", "jellyfin_servers"
   add_foreign_key "media_items", "libraries"
   add_foreign_key "media_items", "studios"
   add_foreign_key "people_video_markers", "people"
@@ -313,6 +402,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   add_foreign_key "taggings", "tags"
   add_foreign_key "video_markers", "media_items", column: "promoted_video_id"
   add_foreign_key "video_markers", "media_items", column: "video_id"
+  add_foreign_key "watches", "media_items", column: "video_id"
+  add_foreign_key "watches", "users"
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.

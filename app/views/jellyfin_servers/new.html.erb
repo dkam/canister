@@ -1,0 +1,20 @@
+<% content_for :title, "Add a Jellyfin server" %>
+<% input = "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "settings/tabs" %>
+
+  <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">Add a Jellyfin server</h2>
+
+  <%= form_with url: jellyfin_servers_path, class: "space-y-6 max-w-lg" do |f| %>
+    <div>
+      <%= f.label :address, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :address, value: params[:address], required: true, autofocus: true, autocapitalize: "none", spellcheck: false,
+            placeholder: "https://jellyfin.example.com", class: "#{input} font-mono" %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        The address you open in a browser. It’s taken to be <code class="font-mono">https://</code> unless you say otherwise. A server on your own network is usually something like <code class="font-mono">http://192.168.1.20:8096</code>.
+      </p>
+    </div>
+    <%= f.submit "Continue", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-6 py-2 text-sm font-medium cursor-pointer" %>
+  <% end %>
+</div>

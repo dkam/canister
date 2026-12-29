@@ -1,13 +1,16 @@
 class Library < ApplicationRecord
   broadcasts_refreshes
 
-  has_many :media_items, dependent: :destroy
-  has_many :videos
-  has_many :images
+  before_destroy :forget_files
+  has_many :media_files
+  has_many :file_copies, dependent: :destroy
 
   # Where videos made from this library's markers go. Nil is the Clips library.
   belongs_to :clips_library, class_name: "Library", optional: true
   has_many :libraries_sending_clips, class_name: "Library", foreign_key: :clips_library_id, inverse_of: :clips_library, dependent: :nullify
+
+  # Only for a Jellyfin library
+  belongs_to :jellyfin_server, optional: true
 
   enum :kind, {local: "local", http: "http", webdav: "webdav", s3: "s3",
                 jellyfin: "jellyfin", plex: "plex", dlna: "dlna"}, prefix: true
@@ -24,6 +27,9 @@ class Library < ApplicationRecord
   scope :visible, -> { status_active }
   scope :takes_clips, -> { status_active.kind_local.where(read_only: false) }
 
+  # The Clips library is only for what Canister makes
+  scope :takes_copies, -> { takes_clips.where.not(path: CLIPS_PATH) }
+
   # The library Canister keeps for clips, and the folder they go in inside any other
   CLIPS_PATH = "storage/clips"
   CLIPS_FOLDER = "clips"
@@ -35,6 +41,7 @@ class Library < ApplicationRecord
 
   validates :name, presence: true
   validates :path, presence: true, uniqueness: {message: "%{value} is already used by another library"}
+  validates :jellyfin_server, presence: true, if: :kind_jellyfin?
   validates :bucket, presence: true, if: :kind_s3?
   validates :bucket, format: {without: SERVER_ADDRESS, message: "is a server's address, which goes in Endpoint"},
     if: :kind_s3?
@@ -58,12 +65,28 @@ class Library < ApplicationRecord
     find_or_create_by!(path: CLIPS_PATH) { |library| library.assign_attributes(name: "Clips", kind: "local") }
   end
 
+  # Everything with a copy here, which may have other copies elsewhere
+  def media_items = MediaItem.library_id(id)
+
+  def videos = Video.library_id(id)
+
+  def images = Image.library_id(id)
+
+  # Items with a copy in another library stay
+  def forget_files
+    media_files.includes(:media_item).find_each(batch_size: 100) { |file| file.media_item.remove_file(file) }
+  end
+
   def clips?
     path == CLIPS_PATH
   end
 
   def takes_clips?
     status_active? && kind_local? && !read_only?
+  end
+
+  def takes_copies?
+    takes_clips? && !clips?
   end
 
   # The chosen library may have been made read-only since
@@ -79,6 +102,11 @@ class Library < ApplicationRecord
     s3_location.first
   end
 
+  # Where it is, for people to read. A Jellyfin library's path only has ids.
+  def location
+    kind_jellyfin? ? jellyfin_server.url : path
+  end
+
   def folder
     s3_location.second
   end
@@ -89,6 +117,7 @@ class Library < ApplicationRecord
     when "webdav" then Library::WebdavBackend.new(self)
     when "http" then Library::HttpBackend.new(self)
     when "s3" then Library::S3Backend.new(self)
+    when "jellyfin" then Library::JellyfinBackend.new(self)
     else
       Library::UnsupportedBackend.new(self)
     end
@@ -96,6 +125,12 @@ class Library < ApplicationRecord
 
   def backend_supported?
     backend.supported?
+  end
+
+  # Whether to build the pictures shown while moving through a video. Until somebody
+  # chooses, only for kinds where reading every video in full costs nothing much.
+  def seek_previews
+    super.nil? ? !(kind_s3? || kind_jellyfin?) : super
   end
 
   def scan_extensions
@@ -130,6 +165,7 @@ class Library < ApplicationRecord
   # it's safe to call per row on the index. Returns [status, label].
   def reachability_summary
     return [:unsupported, "Unsupported"] unless backend_supported?
+    return [:unreachable, "Signed out"] if kind_jellyfin? && !jellyfin_server.signed_in?
     return [:available, "Available"] if local? || reachability_reachable?
     return [:unreachable, "Unreachable"] if reachability_unreachable?
 

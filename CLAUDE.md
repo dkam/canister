@@ -73,9 +73,20 @@ rails metadata:cleanup           # remove orphaned generated files
 ## Settings
 
 - `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
-- `/settings` has a tab for each area: General, Libraries, Jobs and Sign-in. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
+- `/settings` has a tab for each area: General, Libraries, Jobs, Sign-in and Devices. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
 - A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
+- `Library#seek_previews` says whether scans build seek-bar previews (the sprite and its VTT), which reads the whole video. Nil goes by the kind: off for S3 and Jellyfin. `Video#seek_previews?` asks the library of the copy that would be read. "Build seek-bar previews" on a video's page (`Video#build_seek_previews`) works whatever the library says.
 - `loop_markers` ("Loop markers by default") starts off.
+
+## Jellyfin Servers
+
+Canister can show libraries from other people's Jellyfin servers, signed in as an ordinary user. It only reads from them.
+
+- `JellyfinServer` holds the address and the sign-in (`/libraries/jellyfin`), by password or Quick Connect. Only the token is kept, and it's nil once the server stops accepting it. Each library picked from it is a `Library` with `kind: "jellyfin"`.
+- `Jellyfin::Client` is the API and `Library::JellyfinBackend` reads the files. A file is fetched by `MediaFile#external_id`. Jellyfin makes that from the file's path, so it changes when the file moves.
+- Files come from `/Videos/:id/stream?static=true`, which needs no permission to download. `copyable?` says whether the account has that permission.
+- These may be on a home connection. A scan takes details and pictures from the server and reads only what the hashes need. `generates_previews?` is false, so there are no hover previews, and `seek_previews` starts off.
+- Ids come from someone else's server and end up in FFmpeg command lines, so check them against `Jellyfin::Client::ID`.
 
 ## Error Reporting
 
@@ -95,6 +106,28 @@ People are named by hand; nothing creates a `Person` automatically.
 
 Detection and embedding run in-process from the models in `vendor/models` (`bin/fetch-face-models`).
 
+## Watch Progress
+
+A `Watch` is one user's place in one video: `position`, `play_count` and `last_watched_at`. It belongs to the video, not to a copy of its file.
+
+- The player saves every 10 seconds while playing, and on pause, on leaving and at the end (`Videos::WatchesController`). A `?t=` link wins over the saved place. A marker's own page and a looping marker save nothing.
+- 90% through counts as finished, which adds a play and starts from the beginning next time. The first 10 seconds don't count as started (`Watch`).
+- Continue watching tops the home page when nothing is filtered, for videos of five minutes or more.
+- `User#link` merges the watches of the two users. Exports don't include them.
+
+## Jellyfin Apps
+
+Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV, and has the routes Rivulet asks for. Rivulet's source shows what it needs, but its licence isn't MIT, so read it and copy nothing.
+
+- `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
+- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed.
+- **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
+- **Mapping** (`JellyfinApi::Presenter`): libraries are movie libraries, videos are movies, tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet.
+- **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).
+- **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file.
+- Progress goes to the same `Watch` as the website.
+- Parameter names are matched in any case. `rivulet_test.rb` makes the requests that Rivulet makes.
+
 ## Markers
 
 A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it has `end_seconds`. Only the time is required. It can have a title, tags and people, and is named after those when it has no title (`#label`).
@@ -109,6 +142,16 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - Those files go to the film's `Library#clips_destination`: the built-in Clips library (`Library.clips`, in `storage/clips`), or a writable local library's `clips/` folder. "Move to…" on a clip's page moves one (`ClipMover`). Canister only ever moves or deletes files it made.
 - `/videos/:id?t=12.5` opens a video at that time.
 
+## Copying Between Libraries
+
+"Copy to…" on a video's page copies its file to a writable local library, where it becomes another `MediaFile` of the same video. A `FileCopy` is a copy that isn't finished: `CopyFileJob` runs `FileCopier`, and the row goes once the file is recorded. The Jobs page lists them all.
+
+- The bytes go to a hidden `.canister-<id>.part` beside the final file, which gets its real name only after `FileSampler` has compared it with the source. An existing file is never replaced.
+- `bytes_copied` is saved after each flush to the disk, so a copy resumes from the lower of it and the partial file's size. A source with a new size or `Library::Backend#file_version` starts again.
+- After a failure it tries again by itself (`FileCopy::RETRY_DELAYS`), then pauses until someone resumes it. Whichever job claimed the copy last is the one working on it, so starting another is harmless.
+- `Library::Backend#copyable?` says whether a library's files may be copied. Pages ask while rendering, so it mustn't make a request.
+- Copies have their own queue in `config/queue.yml`, so they never hold up thumbnails.
+
 ## Related Projects (in `tmp/`)
 
 - `tmp/StashFrontend` — the original React frontend (being replaced)
@@ -121,6 +164,10 @@ Videos and images share the `media_items` table through single-table inheritance
 - Shared fields and behaviour (title, rating, tags, checksums, library, search) belong in `MediaItem`. Playback, people, markers and faces are in `Video`.
 - Polymorphic columns store `"MediaItem"`, not the subclass. In raw SQL the table is `media_items`, but foreign keys to a video are still named `video_id`.
 - Polymorphic id columns must be `:uuid`. Ids stored as strings never match in a SQL join. `active_storage_attachments.record_id` is still a string, so look those ids up in Ruby.
+- Identical files are one item. `MediaFile` is a copy of an item's file: a library and a path. The item's own `library_id` and `path` are its main copy, and changing them updates that copy's record. `MediaItem.library_id(id)` finds everything with a copy in a library.
+- Read or play a file through `source`, which picks a copy that can be reached, local first. Anything that moves or deletes a file uses the item's own `library` and `path`.
+- When a copy is gone, call `item.remove_file(file)`, not `destroy`. The item only goes with its last copy.
+- A copy can have any number of `Checksum`s, one per type, or none. A scan looks for the OpenSubtitles hash, then compares samples from the whole file (`FileSampler`) before it calls two files the same. If neither says, it leaves the file for a later scan.
 - GIFs and animated WebPs are images with `animated: true`. Browsers show the original file, and only a WebP thumbnail is generated.
 - `/media` (`MediaController`, also the home page) is the mixed grid. A new media type needs an entry in `MediaItem::MEDIA_TYPES`, a radio button in the filter sidebar and a `shared/_<type>_card` partial.
 - Tag several items with `MediaItem.where(...).tag_all(tag)` and `untag_all`, not a loop: they skip per-record callbacks and broadcasts.
@@ -188,7 +235,7 @@ No STI for `kind` — subclassing is overkill for a single enum field. (Videos a
 
 ### Jellyfin API Compatibility
 
-Implement enough of the Jellyfin REST API that existing Jellyfin clients (Infuse, mobile apps, Android TV, Roku) can connect to Canister as if it were a Jellyfin server. Core endpoints: auth, library browsing, item details, images, playback info, search, watch status. This is the primary strategy for device support — replaces DLNA.
+Implement enough of the Jellyfin REST API that existing Jellyfin clients (Infuse, mobile apps, Android TV, Roku) can connect to Canister as if it were a Jellyfin server. Core endpoints: auth, library browsing, item details, images, playback info, search, watch status. This is the primary strategy for device support — replaces DLNA. Started, for Rivulet: see "Jellyfin Apps" above.
 
 ### MCP Endpoint
 

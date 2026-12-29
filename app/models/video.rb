@@ -14,10 +14,15 @@ class Video < MediaItem
   has_many :faces, dependent: :destroy
   has_many :face_groups, dependent: :destroy
 
+  has_many :watches, dependent: :delete_all
+
   before_destroy :cleanup_hls_cache
 
   # Where the look for who else is in this video has got to. Nil if never asked.
   enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
+
+  # A build of the seek-bar previews that was asked for, or that didn't work
+  enum :seek_previews_build, {waiting: "waiting", failed: "failed"}, prefix: true
 
   scoped_search on: [:title, :details, :path]
   scoped_search relation: :checksums, on: :hash_value
@@ -69,7 +74,7 @@ class Video < MediaItem
   def needs_remux?
     !File.exist?(transcode_path) &&
       Canister::VALID_HTML5_CODECS.include?(video_codec) &&
-      !Canister::STREAMABLE_EXTENSIONS.include?(File.extname(path).downcase)
+      !Canister::STREAMABLE_EXTENSIONS.include?(File.extname(source_path).downcase)
   end
 
   def needs_transcode?
@@ -92,36 +97,73 @@ class Video < MediaItem
 
   # See Library::Backend#direct_url. A local transcode always wins.
   def direct_url
-    backend.direct_url(path) if library && !transcoded?
+    backend.direct_url(source_path) if library && !transcoded?
   end
 
   def stream_file_size
-    return backend.file_size(path) if library && !transcoded?
-
-    File.size?(stream_file_path)
+    transcoded? ? File.size?(transcode_path) : original_file_size
   end
 
   # Enumerator over the bytes of an inclusive Range of the file served directly
   def each_stream_chunk(range, &block)
     return enum_for(:each_stream_chunk, range) unless block
+    return each_original_chunk(range, &block) unless transcoded?
 
-    if library && !transcoded?
-      backend.stream_range(path, range, &block)
+    Library::LocalBackend.stream_file(transcode_path, range, &block)
+  end
+
+  # The file as it is in the library, for apps that play more than a browser can
+  def original_file_size
+    library ? backend.file_size(source_path) : File.size?(path)
+  end
+
+  def each_original_chunk(range, &block)
+    return enum_for(:each_original_chunk, range) unless block
+
+    if library
+      backend.stream_range(source_path, range, &block)
     else
-      Library::LocalBackend.stream_file(stream_file_path, range, &block)
+      Library::LocalBackend.stream_file(path, range, &block)
     end
+  end
+
+  # See Library::Backend#generates_previews?
+  def generates_previews?
+    library.nil? || backend.generates_previews?
+  end
+
+  # Whether scans and batches should build them. They can always be asked for.
+  def seek_previews?
+    source.library.nil? || source.library.seek_previews
+  end
+
+  def build_seek_previews
+    return if sprite_vtt.attached? || building_seek_previews?
+
+    update_columns(seek_previews_build: "waiting", seek_previews_asked_at: Time.current)
+    GenerateSpriteJob.perform_later(id)
+  end
+
+  # A build whose worker was killed never reports back, so it can be asked for again
+  def building_seek_previews?
+    seek_previews_build_waiting? && seek_previews_asked_at.after?(6.hours.ago)
+  end
+
+  def finish_seek_previews
+    update_columns(seek_previews_build: sprite_vtt.attached? ? nil : "failed")
+    broadcast_replace_to self, target: "seek-previews", partial: "videos/seek_previews/panel", locals: {video: self}
   end
 
   def ffmpeg_input
     return path unless library
-    backend.ffmpeg_input(path)
+    backend.ffmpeg_input(source_path)
   end
 
   # Remote inputs carry a password or a signature in the URL. Swap in the plain
   # path before logging. The caller passes the input it used, because a signed URL
   # differs each time it's generated.
   def redact_ffmpeg_input(text, input:)
-    text.gsub(input, path)
+    text.gsub(input, source_path)
   end
 
   def transcode_path
@@ -180,7 +222,7 @@ class Video < MediaItem
 
     metadata = ProbeVideoJob.ffprobe(ffmpeg_input)
     update!(
-      size: metadata[:size] || (backend ? backend.file_size(path) : File.size(ffmpeg_input)),
+      size: metadata[:size] || (backend ? backend.file_size(source_path) : File.size(ffmpeg_input)),
       duration: metadata[:duration],
       video_codec: metadata[:video_codec],
       audio_codec: metadata[:audio_codec],

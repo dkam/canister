@@ -14,6 +14,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Multiple library backends (local filesystem, WebDAV — more planned)
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
+- Watch on an Apple TV with [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), through a Jellyfin-compatible API
 - Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
 
 ## Requirements
@@ -89,7 +90,7 @@ x-app: &app
     - STASH_PATH=/app/storage/metadata
     - SECRET_KEY_BASE              # passed through if set in the shell or .env
     - RAILS_MASTER_KEY
-    - SENTRY_DSN                   # where to report errors, if anywhere
+    # - SENTRY_DSN=https://public_key@splat.example.com/canister   # report errors to Splat
 
 services:
   web:
@@ -131,6 +132,18 @@ You can change the provider later under Settings. If nobody can sign in any more
 
 Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, or the redirect URI will be wrong.
 
+## Watching on a TV
+
+Canister answers apps made for Jellyfin. It has been built for [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), a free app for Apple TV, iPhone and iPad:
+
+1. In Rivulet's settings, add a Jellyfin server with the address shown in Canister under **Settings > Devices**, such as `https://your-canister/jellyfin`.
+2. Choose Quick Connect. Rivulet shows a code.
+3. Enter the code under **Settings > Devices**.
+
+Your place in a video is shared with the website. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
+
+Canister isn't affiliated with Jellyfin.
+
 ## Configuration
 
 ### Environment Variables
@@ -151,7 +164,7 @@ Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, 
 
 ### Error Reporting
 
-Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set `SENTRY_DSN` for both the web server and the worker. Without it, nothing is sent.
+Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set it as `SENTRY_DSN` for both the web server and the worker. In `compose.yml`, uncomment the line for it. Without it, nothing is sent.
 
 Reports cover failed requests and jobs, files that a scan couldn't read, and videos that wouldn't play. They can contain file names and library addresses, but not cookies, form contents, passwords in addresses or S3 signatures.
 
@@ -220,7 +233,7 @@ Replace `/path/to/your/videos/` and `/path/to/your/transcodes/` with your actual
 bin/rails metadata:scan               # scan library, checksum files, generate thumbnails
 bin/rails metadata:import             # drop DB and reimport from metadata JSON
 bin/rails metadata:export             # export DB to metadata JSON
-bin/rails metadata:generate_sprites   # VTT sprite sheets for timeline scrubbing
+bin/rails metadata:generate_sprites   # seek-bar previews, for libraries that build them
 bin/rails metadata:generate_previews  # MP4 preview clips
 bin/rails metadata:generate_transcodes  # transcode non-HTML5 formats
 bin/rails metadata:generate_all       # run all generate tasks
@@ -246,7 +259,7 @@ The Settings page shows the version and the commit the image was built from. `bi
 | Local filesystem | Working |
 | WebDAV | Working |
 | S3-compatible | Working |
-| Jellyfin (as source) | Planned |
+| Jellyfin (as source) | Working |
 | Plex (as source) | Planned |
 
 See [docs/roadmap.md](docs/roadmap.md) for future plans.
