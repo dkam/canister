@@ -53,6 +53,8 @@ rails metadata:cleanup           # remove orphaned generated files
 
 `Canister::VERSION` in `config/version.rb` is the only place the version lives. Changing it on `main` publishes the Docker image, git tag and GitHub Release (`.github/workflows/build.yml`), so bump it in its own commit ("Version X.Y.Z") and never push a `v*` tag by hand. Every pull request that adds a gem must keep `x86_64-linux` and `aarch64-linux` in `Gemfile.lock`.
 
+Settings > General > About shows which build is running: `Canister::VERSION`, `Rails.application.config.x.revision` (the commit, or `"unknown"`) and `config.x.built_at` (nil outside an image). `config/initializers/revision.rb` reads the last two from files the Dockerfile writes.
+
 ## App Structure
 
 - `app/controllers/` — controllers (HTML views + media streaming/serving)
