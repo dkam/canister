@@ -16,6 +16,8 @@ class MediaItem < ApplicationRecord
   # Every copy of this item's file, wherever it is. An imported item has none until a
   # scan finds its file.
   has_many :media_files, dependent: :destroy
+  # Copies being made of it
+  has_many :file_copies, dependent: :destroy
   has_many :checksums, as: :hashable, dependent: :destroy
   belongs_to :library, optional: true, touch: true
   belongs_to :studio, optional: true, touch: true

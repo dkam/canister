@@ -27,6 +27,21 @@
     </div>
   </section>
 
+  <% if @copies.any? %>
+    <%= turbo_stream_from "file_copies" %>
+    <section>
+      <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Copies</h2>
+      <div class="space-y-2">
+        <% @copies.each do |copy| %>
+          <div id="<%= dom_id(copy) %>_row" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-3">
+            <%= link_to copy.media_item.display_title, copy.media_item, class: "text-sm font-semibold text-gray-900 dark:text-gray-100 hover:underline" %>
+            <%= render "file_copies/copy", copy: copy %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
   <% if @running.any? || @pending_by_class.any? %>
     <section>
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">In flight</h2>

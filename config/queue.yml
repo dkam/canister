@@ -12,6 +12,12 @@ default: &default
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
       polling_interval: 0.1
 
+    # Copying files between libraries. Kept apart, because one can take hours.
+    - queues: "copies"
+      threads: 2
+      processes: 1
+      polling_interval: 1
+
 development:
   <<: *default
 

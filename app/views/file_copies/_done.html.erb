@@ -1,0 +1,4 @@
+<%# Locals: copy, which has just finished %>
+<p id="<%= dom_id(copy) %>" role="status" class="text-sm text-gray-700 dark:text-gray-300">
+  Copied to <%= link_to copy.library.name, library_path(copy.library), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>.
+</p>

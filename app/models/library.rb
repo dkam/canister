@@ -3,6 +3,7 @@ class Library < ApplicationRecord
 
   before_destroy :forget_files
   has_many :media_files
+  has_many :file_copies, dependent: :destroy
 
   # Where videos made from this library's markers go. Nil is the Clips library.
   belongs_to :clips_library, class_name: "Library", optional: true
@@ -22,6 +23,9 @@ class Library < ApplicationRecord
 
   scope :visible, -> { status_active }
   scope :takes_clips, -> { status_active.kind_local.where(read_only: false) }
+
+  # The Clips library is only for what Canister makes
+  scope :takes_copies, -> { takes_clips.where.not(path: CLIPS_PATH) }
 
   # The library Canister keeps for clips, and the folder they go in inside any other
   CLIPS_PATH = "storage/clips"
@@ -75,6 +79,10 @@ class Library < ApplicationRecord
 
   def takes_clips?
     status_active? && kind_local? && !read_only?
+  end
+
+  def takes_copies?
+    takes_clips? && !clips?
   end
 
   # The chosen library may have been made read-only since
