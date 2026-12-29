@@ -58,7 +58,7 @@ class Library::JellyfinBackendTest < ActiveSupport::TestCase
     assert_equal [FILE_ID, 200_000], video.media_files.first.values_at(:external_id, :size)
     assert_enqueued_with(job: GenerateScreenshotJob, args: [video.id])
     assert_no_enqueued_jobs(only: [GeneratePreviewJob, GenerateSpriteJob])
-    assert_nil GenerateSpriteService.new(video: video).start
+    assert_nil GeneratePreviewService.new(video: video).start
   end
 
   test "an episode is named after its series" do

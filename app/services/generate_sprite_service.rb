@@ -16,7 +16,7 @@ class GenerateSpriteService
   end
 
   def start
-    return if @video.sprite_image.attached? || !@video.generates_previews?
+    return if @video.sprite_image.attached? && @video.sprite_vtt.attached?
 
     @video.probe! unless @video.probed?
     return unless @video.duration&.positive?

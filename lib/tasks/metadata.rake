@@ -21,9 +21,9 @@ namespace :metadata do
     videos.each { |video| GeneratePreviewJob.perform_later(video.id) }
   end
 
-  desc "Enqueue sprite thumbnail generation for all videos"
+  desc "Enqueue seek-bar preview generation for videos in libraries that build them"
   task generate_sprites: :environment do
-    videos = Video.all
+    videos = Video.includes(:library).select(&:seek_previews?)
     puts "Enqueuing sprite generation for #{videos.count} videos..."
     videos.each { |video| GenerateSpriteJob.perform_later(video.id) }
   end

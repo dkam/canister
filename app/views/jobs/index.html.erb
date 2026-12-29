@@ -14,8 +14,8 @@
             blurb: "Enqueue ScanJob for every visible library." %>
       <%= render "task_card", name: "previews", title: "Generate missing previews",
             blurb: "Find videos without a preview clip, enqueue GeneratePreviewJob." %>
-      <%= render "task_card", name: "sprites",  title: "Generate missing sprites",
-            blurb: "Find videos without a sprite image, enqueue GenerateSpriteJob." %>
+      <%= render "task_card", name: "sprites",  title: "Generate missing seek-bar previews",
+            blurb: "Find videos without a sprite image, in libraries that build them, enqueue GenerateSpriteJob." %>
       <%= render "task_card", name: "probes",   title: "Probe missing metadata",
             blurb: "Find videos without duration, enqueue ProbeVideoJob." %>
       <%= render "task_card", name: "thumbnails", title: "Generate missing thumbnails",

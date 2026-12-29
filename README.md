@@ -220,7 +220,7 @@ Replace `/path/to/your/videos/` and `/path/to/your/transcodes/` with your actual
 bin/rails metadata:scan               # scan library, checksum files, generate thumbnails
 bin/rails metadata:import             # drop DB and reimport from metadata JSON
 bin/rails metadata:export             # export DB to metadata JSON
-bin/rails metadata:generate_sprites   # VTT sprite sheets for timeline scrubbing
+bin/rails metadata:generate_sprites   # seek-bar previews, for libraries that build them
 bin/rails metadata:generate_previews  # MP4 preview clips
 bin/rails metadata:generate_transcodes  # transcode non-HTML5 formats
 bin/rails metadata:generate_all       # run all generate tasks
