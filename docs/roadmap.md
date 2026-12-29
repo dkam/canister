@@ -33,11 +33,11 @@ Implement enough of the Jellyfin REST API that existing Jellyfin clients can con
 - **Search:** `/Items?searchTerm=...`
 - **Watch status:** `/Users/{id}/PlayedItems/{id}`
 
-Starting with the minimum set for Infuse to work, then expanding based on what other clients need.
+Started: the calls that [Rivulet](https://github.com/l984-451/Rivulet) (Apple TV, iPhone, iPad) makes, under `/jellyfin`. Next is what other clients need, beginning with Infuse.
 
 ## Client Support
 
-With the Jellyfin API compatibility layer, existing Jellyfin clients work with Canister out of the box:
+Rivulet comes first. These are the others to aim for:
 
 - **Infuse** (iOS, tvOS, macOS)
 - **Jellyfin mobile apps** (iOS, Android)

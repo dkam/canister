@@ -73,7 +73,7 @@ rails metadata:cleanup           # remove orphaned generated files
 ## Settings
 
 - `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
-- `/settings` has a tab for each area: General, Libraries, Jobs and Sign-in. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
+- `/settings` has a tab for each area: General, Libraries, Jobs, Sign-in and Devices. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
 - A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
 - `loop_markers` ("Loop markers by default") starts off.
 
@@ -103,6 +103,19 @@ A `Watch` is one user's place in one video: `position`, `play_count` and `last_w
 - 90% through counts as finished, which adds a play and starts from the beginning next time. The first 10 seconds don't count as started (`Watch`).
 - Continue watching tops the home page when nothing is filtered, for videos of five minutes or more.
 - `User#link` merges the watches of the two users. Exports don't include them.
+
+## Jellyfin Apps
+
+Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV, and has the routes Rivulet asks for. Rivulet's source shows what it needs, but its licence isn't MIT, so read it and copy nothing.
+
+- `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
+- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed.
+- **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
+- **Mapping** (`JellyfinApi::Presenter`): libraries are movie libraries, videos are movies, tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet.
+- **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).
+- **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file.
+- Progress goes to the same `Watch` as the website.
+- Parameter names are matched in any case. `rivulet_test.rb` makes the requests that Rivulet makes.
 
 ## Markers
 
@@ -201,7 +214,7 @@ No STI for `kind` — subclassing is overkill for a single enum field. (Videos a
 
 ### Jellyfin API Compatibility
 
-Implement enough of the Jellyfin REST API that existing Jellyfin clients (Infuse, mobile apps, Android TV, Roku) can connect to Canister as if it were a Jellyfin server. Core endpoints: auth, library browsing, item details, images, playback info, search, watch status. This is the primary strategy for device support — replaces DLNA.
+Implement enough of the Jellyfin REST API that existing Jellyfin clients (Infuse, mobile apps, Android TV, Roku) can connect to Canister as if it were a Jellyfin server. Core endpoints: auth, library browsing, item details, images, playback info, search, watch status. This is the primary strategy for device support — replaces DLNA. Started, for Rivulet: see "Jellyfin Apps" above.
 
 ### MCP Endpoint
 
