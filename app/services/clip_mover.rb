@@ -14,12 +14,13 @@ class ClipMover
     return if library == @video.library
 
     path = library.clip_path(File.basename(@video.path))
-    from, to = @video.absolute_path, library.backend.absolute_path(path)
+    from, to = @video.library.backend.absolute_path(@video.path), library.backend.absolute_path(path)
     raise Error, "The file is missing" unless File.exist?(from)
     raise Error, "#{library.name} already has a file with that name" if File.exist?(to)
 
     # Copied first and deleted last, so the video always has a file. A scan skips the
-    # unfinished copy because of its extension, and the finished one as a duplicate.
+    # unfinished copy because of its extension, and records the finished one as
+    # another copy of the video.
     unfinished = "#{to}.part"
     FileUtils.mkdir_p(File.dirname(to))
     FileUtils.cp(from, unfinished)

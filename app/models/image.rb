@@ -6,16 +6,16 @@ class Image < MediaItem
   scope :animated, ->(value) { where(animated: Array(value).first.to_s == "true") }
 
   def content_type
-    Canister::IMAGE_CONTENT_TYPES.fetch(File.extname(path).downcase, "application/octet-stream")
+    Canister::IMAGE_CONTENT_TYPES.fetch(File.extname(source_path).downcase, "application/octet-stream")
   end
 
   # See Library::Backend#direct_url
   def direct_url
-    backend&.direct_url(path)
+    backend&.direct_url(source_path)
   end
 
   def file_size
-    library ? backend.file_size(path) : File.size?(path)
+    library ? backend.file_size(source_path) : File.size?(path)
   end
 
   # Enumerator over the bytes of the original file
@@ -23,12 +23,12 @@ class Image < MediaItem
     return enum_for(:each_chunk, size) unless block
 
     range = 0..(size - 1)
-    library ? backend.stream_range(path, range, &block) : Library::LocalBackend.stream_file(path, range, &block)
+    library ? backend.stream_range(source_path, range, &block) : Library::LocalBackend.stream_file(path, range, &block)
   end
 
   # The whole original file, or nil if it can't be read
   def read_file
-    return backend.read_range(path, nil)&.b if library
+    return backend.read_range(source_path, nil)&.b if library
 
     File.binread(path) if File.exist?(path)
   end

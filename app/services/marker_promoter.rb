@@ -31,7 +31,7 @@ class MarkerPromoter
     video = @marker.promoted_video
     return unless video
 
-    file = video.absolute_path if video.made_from_marker? && video.library&.takes_clips?
+    file = video.library.backend.absolute_path(video.path) if video.made_from_marker? && video.library&.takes_clips?
     video.destroy!
     FileUtils.rm_f(file) if file
   end
@@ -52,6 +52,8 @@ class MarkerPromoter
     Video.transaction do
       # A scan may have found the file first
       video = Video.find_or_initialize_by(path: path, library: library)
+      # and taken it for a copy of something else, which mustn't become the clip
+      library.media_files.find_by(path: path)&.destroy! if video.new_record?
       video.assign_attributes(title: @marker.label, tags: @marker.tags, people: @marker.people, made_from_marker: true)
       video.checksums.find_or_initialize_by(checksum_type: :opensubtitles, hash_value: OpenSubtitlesHash.compute_hash(file).downcase)
       video.probe!

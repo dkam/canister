@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -46,9 +46,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.binary "hashable_id", null: false
     t.string "hashable_type", null: false
     t.datetime "updated_at", null: false
+    t.uuid "media_file_id"
     t.index ["hash_value"], name: "index_checksums_on_hash_value"
-    t.index ["hashable_type", "hashable_id", "checksum_type"], name: "index_checksums_unique", unique: true
+    t.index ["hashable_type", "hashable_id", "checksum_type"], name: "index_checksums_unique", unique: true, where: "media_file_id IS NULL"
     t.index ["hashable_type", "hashable_id"], name: "index_checksums_on_hashable_type_and_hashable_id"
+    t.index ["media_file_id", "checksum_type"], name: "index_checksums_unique_per_file", unique: true, where: "media_file_id IS NOT NULL"
+    t.index ["media_file_id"], name: "index_checksums_on_media_file_id"
   end
 
   create_table "face_groups", id: :uuid, force: :cascade do |t|
@@ -122,6 +125,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true
     t.index ["status"], name: "index_libraries_on_status"
+  end
+
+  create_table "media_files", id: :uuid, force: :cascade do |t|
+    t.uuid "media_item_id", null: false
+    t.uuid "library_id", null: false
+    t.string "path", null: false
+    t.string "external_id"
+    t.bigint "size"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id", "external_id"], name: "index_media_files_on_library_id_and_external_id", unique: true
+    t.index ["library_id", "path"], name: "index_media_files_on_library_id_and_path", unique: true
+    t.index ["media_item_id"], name: "index_media_files_on_media_item_id"
   end
 
   create_table "media_items", id: :uuid, force: :cascade do |t|

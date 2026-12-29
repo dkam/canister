@@ -100,7 +100,7 @@ module Streamable
   end
 
   def direct_container
-    DIRECT_CONTAINERS[File.extname(transcoded? ? transcode_path : path).downcase]
+    DIRECT_CONTAINERS[File.extname(transcoded? ? transcode_path : source_path).downcase]
   end
 
   # The stored codecs describe the source. TranscodeService always writes H.264/AAC.

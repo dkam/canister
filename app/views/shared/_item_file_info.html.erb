@@ -3,14 +3,23 @@
 <details class="mt-4">
   <summary class="text-xs text-gray-400 dark:text-gray-500 cursor-pointer hover:text-gray-600 dark:hover:text-gray-400">File info</summary>
   <div class="mt-2 text-xs text-gray-500 dark:text-gray-400 font-mono break-all bg-gray-50 dark:bg-gray-800 rounded p-3">
-    <p><strong>Path:</strong> <%= item.path %></p>
-    <% if item.library %>
-      <p class="mt-1"><strong>Library:</strong>
-        <%= link_to item.library.name, library_path(item.library), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
-        <% unless item.backend_available? %>
-          <span class="text-amber-600 dark:text-amber-400">(unreachable)</span>
-        <% end %>
-      </p>
+    <% copies = item.media_files.includes(:library).sort_by { |file| item.main_file?(file) ? 0 : 1 } %>
+    <% if copies.many? %>
+      <p class="font-semibold"><%= copies.size %> copies:</p>
+    <% end %>
+    <% copies.each do |file| %>
+      <div class="mb-2">
+        <p><strong>Path:</strong> <%= file.path %></p>
+        <p class="mt-1"><strong>Library:</strong>
+          <%= link_to file.library.name, library_path(file.library), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+          <% unless file.backend.available? %>
+            <span class="text-amber-600 dark:text-amber-400">(unreachable)</span>
+          <% end %>
+        </p>
+      </div>
+    <% end %>
+    <% if copies.empty? %>
+      <p><strong>Path:</strong> <%= item.path %></p>
     <% end %>
     <% if item.url.present? %>
       <p class="mt-1"><strong>URL:</strong>
@@ -22,7 +31,7 @@
        <% item.checksums.group_by(&:checksum_type).each do |type, checksums| %>
          <p class="mt-1 flex items-center gap-2">
            <strong><%= type&.humanize || 'Unknown' %>:</strong>
-           <% checksums.each do |checksum| %>
+           <% checksums.uniq(&:hash_value).each do |checksum| %>
              <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded text-xs"><%= checksum.hash_value %></code>
              <% if checksum.checksum_type.to_s == 'opensubtitles' %>
                <span class="text-indigo-600 dark:text-indigo-400 text-[10px]">(default)</span>
