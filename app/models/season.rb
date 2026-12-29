@@ -19,10 +19,22 @@ class Season < ApplicationRecord
 
   # Each episode as its versions, the best first. Different files of one episode are
   # separate videos. Episodes without a number can't be compared, so stand alone.
-  def episode_versions
-    episodes.includes(:library).group_by { |video| video.episode_number || video.id }.values
-      .map { |versions| versions.sort_by { |video| [-video.height.to_i, video.id] } }
+  def episode_versions(among = Video.all)
+    among.where(season_id: id).includes(:library).group_by { |video| video.episode_number || video.id }.values
+      .map { |versions| Video.best_first(versions) }
       .sort_by { |(video, *)| [video.episode_number || Float::INFINITY, video.date || Date::Infinity.new, video.id] }
+  end
+
+  # In order, so that Continue watching goes on from the last of them
+  def mark_watched(user)
+    seen = user.watches.finished.where(video_id: episodes.select(:id)).pluck(:video_id).to_set
+    transaction do
+      episode_versions.each { |(video, *)| user.watch_of(video).mark_finished unless seen.include?(video.id) }
+    end
+  end
+
+  def mark_unwatched(user)
+    user.watches.where(video_id: episodes.select(:id)).delete_all
   end
 
   # Goes with its last episode, and the show with its last season

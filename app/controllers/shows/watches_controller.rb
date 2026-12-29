@@ -4,14 +4,13 @@ class Shows::WatchesController < ApplicationController
 
   # POST /shows/:show_id/seasons/:season_number/watch
   def create
-    # In order, so that Continue watching goes on from the last of them
-    @season.episode_versions.each { |(video, *)| Current.user.watch_of(video).mark_finished unless seen?(video) }
+    @season.mark_watched(Current.user)
     back
   end
 
   # DELETE /shows/:show_id/seasons/:season_number/watch
   def destroy
-    Current.user.watches.where(video_id: @season.episodes.select(:id)).delete_all
+    @season.mark_unwatched(Current.user)
     back
   end
 
@@ -21,8 +20,6 @@ class Shows::WatchesController < ApplicationController
     @show = Show.find(params[:show_id])
     @season = @show.seasons.find_by!(number: (params[:season_number] unless params[:season_number] == "other"))
   end
-
-  def seen?(video) = Current.user.watches.finished.exists?(video: video)
 
   def back
     redirect_to show_path(@show, season: @season.param), status: :see_other

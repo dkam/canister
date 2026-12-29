@@ -24,17 +24,28 @@ class JellyfinApi::Presenter
     @user_data = user_data
   end
 
-  def library(library)
-    {
-      Name: library.name,
-      Id: guid(library),
-      ServerId: server,
-      Type: "CollectionFolder",
-      CollectionType: "movies",
-      IsFolder: true,
-      ImageTags: {},
-      BackdropImageTags: []
-    }
+  # Whether a library opens as films or as shows depends on what's in it. One with both
+  # has no type, and apps list everything in it.
+  def libraries(libraries)
+    held = MediaFile.joins(:media_item).where(library_id: libraries.map(&:id), media_items: {type: "Video"}).group(:library_id)
+      .pluck(:library_id, Arel.sql("COUNT(media_items.season_id)"), Arel.sql("COUNT(*)")).to_h { |id, *counts| [id, counts] }
+
+    libraries.map do |library|
+      episodes, videos = held.fetch(library.id, [0, 0])
+      type = if episodes.zero? then "movies"
+      elsif episodes == videos then "tvshows"
+      end
+      {
+        Name: library.name,
+        Id: guid(library),
+        ServerId: server,
+        Type: "CollectionFolder",
+        CollectionType: type,
+        IsFolder: true,
+        ImageTags: {},
+        BackdropImageTags: []
+      }.compact
+    end
   end
 
   def tag(tag)
@@ -53,45 +64,46 @@ class JellyfinApi::Presenter
     }.compact
   end
 
-  # Loads what the list needs in one go. An app can ask for a whole library at once.
-  def videos(videos)
-    associations = [{season: :show}]
-    associations << {screenshots: {image_attachment: :blob}} if @images
-    associations << :tags if @fields.include?("genres")
-    videos = videos.to_a
-    ActiveRecord::Associations::Preloader.new(records: videos, associations: associations).call
-    watches = @user_data ? @user.watches.where(video_id: videos.map(&:id)).index_by(&:video_id) : {}
-    videos.map { |video| video(video, watches[video.id]) }
+  # A list of videos, shows and seasons. Loads what it needs in one go, because an app
+  # can ask for a whole library at once.
+  def items(records)
+    records = records.to_a
+    load(records)
+    records.map { |record| item(record) }
   end
 
   # Everything there is to say about one thing
   def detail(record)
     case record
-    when Library then library(record)
+    when Library then libraries([record]).first
     when Person then person(record)
     when Tag then tag(record)
+    when Season then items([record]).first
+    when Show
+      items([record]).first.merge(
+        Genres: genres(record),
+        People: people(Person.where(id: Person.joins(:videos).where(media_items: {id: record.episodes.select(:id)}).select(:id)).order(:name))
+      )
     when Video
-      video(record, @user.watches.find_by(video: record), genres: true).merge(
+      items([record]).first.merge(
+        Genres: genres(record),
         Studios: [record.studio].compact.map { |studio| {Name: studio.name, Id: guid(studio)} },
-        People: record.people.with_attached_image.map { |person| credit(person) },
+        People: people(record.people),
         Chapters: chapters(record),
-        MediaSources: [media_source(record)]
+        MediaSources: record.versions.map { |video| media_source(video) }
       )
     end
   end
 
-  def user_data(video, watch)
-    watch&.association(:video)&.target = video
-    {
-      PlaybackPositionTicks: ticks(watch&.resume_at) || 0,
-      PlayCount: watch&.play_count || 0,
-      Played: watch.present? && watch.play_count.positive?,
-      IsFavorite: false,
-      LastPlayedDate: time(watch&.last_watched_at),
-      Rating: rating(video),
-      Key: guid(video),
-      ItemId: guid(video)
-    }.compact
+  # How far someone has got in a video, a show or a season
+  def user_data(record)
+    load([record])
+    progress(record)
+  end
+
+  # The files that can be played now, starting with this one
+  def media_sources(video)
+    [video, *(video.versions - [video])].select(&:backend_available?).map { |version| media_source(version) }
   end
 
   def media_source(video)
@@ -114,17 +126,179 @@ class JellyfinApi::Presenter
 
   private
 
-  def video(video, watch, genres: @fields.include?("genres"))
-    picture = JellyfinApi::Picture.tag(video) if @images
+  def load(records)
+    videos, shows, seasons = [Video, Show, Season].map { |kind| records.grep(kind) }
+    preload(videos, [{season: :show}, (:tags if genres?), ({screenshots: {image_attachment: :blob}} if @images)].compact)
+    preload(seasons, :show)
+    preload(shows, :tags) if genres?
+    seasons_of_videos = videos.filter_map(&:season)
+    load_pictures((shows + (seasons + seasons_of_videos).map(&:show)).uniq(&:object_id)) if @images
+
+    @versions = Hash.new { |_, video| [video.id] }.compare_by_identity
+    load_versions(videos, seasons_of_videos)
+    @watches = @user_data ? watches_of(videos) : {}
+    @progress = progress_of(shows.map(&:id) + seasons.map(&:show_id))
+  end
+
+  def preload(records, associations)
+    ActiveRecord::Associations::Preloader.new(records: records, associations: associations).call if records.any?
+  end
+
+  # A show without a picture borrows one from its newest episode
+  def load_pictures(shows)
+    preload(shows, [{poster_attachment: :blob}, {backdrop_attachment: :blob}])
+    bare = shows.reject { |show| show.poster_attachment && show.backdrop_attachment }
+    return if bare.empty?
+
+    # SQLite takes the id from the row that has the MAX
+    newest = Video.joins(:season).where(seasons: {show_id: bare.map(&:id)}).group("seasons.show_id")
+      .pluck("seasons.show_id", "media_items.id", Arel.sql("MAX(media_items.created_at)"))
+    videos = Video.where(id: newest.map(&:second)).includes(screenshots: {image_attachment: :blob}).index_by(&:id)
+    stand_ins = newest.to_h { |show_id, id, _| [show_id, videos[id]] }
+    bare.each { |show| show.stand_in = stand_ins[show.id] }
+  end
+
+  # The ids of every file of the same episode
+  def load_versions(videos, seasons)
+    return if seasons.empty?
+
+    files = Video.where(season_id: seasons.map(&:id).uniq).where.not(episode_number: nil).pluck(:id, :season_id, :episode_number)
+      .group_by { |_, *episode| episode }.transform_values { |found| found.map(&:first) }
+    videos.each { |video| @versions[video] = files[[video.season_id, video.episode_number]] || [video.id] if video.season_id }
+  end
+
+  def watches_of(videos)
+    @user.watches.where(video_id: videos.flat_map { |video| @versions[video] }.uniq).includes(:video).index_by(&:video_id)
+  end
+
+  # What's in shows and their seasons, by the id of either. Two versions of an episode
+  # are one.
+  Progress = Struct.new(:episodes, :played, :newest, :seasons)
+
+  def progress_of(show_ids)
+    return {} if show_ids.empty?
+
+    episode = "COALESCE(media_items.episode_number, hex(media_items.id))"
+    finished = "media_items.id IN (#{@user.watches.finished.select(:video_id).to_sql})"
+    rows = JellyfinApi::ItemQuery.visible_videos.joins(:season).where(seasons: {show_id: show_ids.uniq}).group("seasons.id").pluck(
+      "seasons.id", "seasons.show_id", Arel.sql("COUNT(DISTINCT #{episode})"),
+      Arel.sql("COUNT(DISTINCT CASE WHEN #{finished} THEN #{episode} END)"), Arel.sql("MAX(media_items.created_at)")
+    )
+    rows.each_with_object({}) do |(season_id, show_id, episodes, played, newest), found|
+      found[season_id] = Progress.new(episodes, played, newest)
+      show = found[show_id] ||= Progress.new(0, 0, newest, 0)
+      show.episodes += episodes
+      show.played += played
+      show.newest = [show.newest, newest].max
+      show.seasons += 1
+    end
+  end
+
+  def item(record)
+    case record
+    when Show then show(record)
+    when Season then season(record)
+    when Video then record.season ? episode(record) : movie(record)
+    end
+  end
+
+  def movie(video)
+    video(video).merge(
+      Type: "Movie",
+      SortName: video.display_title.downcase,
+      ParentId: video.library_id && JellyfinApi::Guid.from_id(video.library_id),
+      BackdropImageTags: [picture(video, "Primary")].compact
+    ).compact
+  end
+
+  def episode(video)
+    season = video.season
+    video(video).merge(
+      Type: "Episode",
+      SortName: format("%04d - %04d - %s", season.number || 9999, video.episode_number || 9999, video.display_title.downcase),
+      ParentId: guid(season),
+      SeasonId: guid(season),
+      SeasonName: season.label,
+      IndexNumber: video.episode_number,
+      IndexNumberEnd: video.last_episode_number,
+      ParentIndexNumber: season.number,
+      BackdropImageTags: [],
+      **within(season.show)
+    ).compact
+  end
+
+  def season(season)
+    show = season.show
+    found = @progress[season.id]
     item = {
-      Name: video.full_title,
-      SortName: video.full_title.downcase,
+      Name: season.label,
+      SortName: format("%04d", season.number || 9999),
+      Id: guid(season),
+      ServerId: server,
+      Type: "Season",
+      IsFolder: true,
+      ParentId: guid(show),
+      IndexNumber: season.number,
+      ChildCount: found&.episodes,
+      RecursiveItemCount: found&.episodes,
+      DateCreated: time(season.created_at),
+      ImageTags: {},
+      BackdropImageTags: [],
+      **within(show)
+    }
+    if (poster = item[:SeriesPrimaryImageTag])
+      item.merge!(ParentPrimaryImageItemId: guid(show), ParentPrimaryImageTag: poster)
+    end
+    item[:UserData] = progress(season) if @user_data
+    item.compact
+  end
+
+  def show(show)
+    found = @progress[show.id]
+    item = {
+      Name: show.title,
+      SortName: show.title.downcase,
+      Id: guid(show),
+      ServerId: server,
+      Type: "Series",
+      IsFolder: true,
+      Overview: show.details.presence,
+      ProductionYear: show.date&.year,
+      PremiereDate: date(show.date),
+      DateCreated: time(show.created_at),
+      DateLastContentAdded: found && time(Time.find_zone("UTC").parse(found.newest)),
+      CommunityRating: rating(show),
+      ChildCount: found&.seasons,
+      RecursiveItemCount: found&.episodes,
+      ProviderIds: {Tvdb: show.tvdb_id, Tmdb: show.tmdb_id, Imdb: show.imdb_id}.compact,
+      ImageTags: {Primary: picture(show, "Primary")}.compact,
+      BackdropImageTags: [picture(show, "Backdrop")].compact
+    }
+    item[:Genres] = genres(show) if genres?
+    item[:UserData] = progress(show) if @user_data
+    item.compact
+  end
+
+  # What an episode or a season says about its show
+  def within(show)
+    backdrop = picture(show, "Backdrop")
+    {
+      SeriesId: guid(show),
+      SeriesName: show.title,
+      SeriesPrimaryImageTag: picture(show, "Primary"),
+      ParentBackdropItemId: (guid(show) if backdrop),
+      ParentBackdropImageTags: ([backdrop] if backdrop)
+    }
+  end
+
+  # What films and episodes have in common
+  def video(video)
+    item = {
+      Name: video.display_title,
       Id: guid(video),
       ServerId: server,
-      Type: JellyfinApi::VideoQuery::TYPE,
       MediaType: "Video",
       IsFolder: false,
-      ParentId: video.library_id && JellyfinApi::Guid.from_id(video.library_id),
       Overview: video.details.presence,
       ProductionYear: video.date&.year,
       PremiereDate: date(video.date),
@@ -134,18 +308,49 @@ class JellyfinApi::Presenter
       Container: container(video),
       Width: video.width,
       Height: video.height,
-      MediaSourceCount: 1,
+      MediaSourceCount: @versions[video].size,
       ProviderIds: {},
-      ImageTags: {Primary: picture}.compact,
-      BackdropImageTags: [picture].compact
+      ImageTags: {Primary: picture(video, "Primary")}.compact
     }
-    item[:Genres] = video.tags.filter_map { |tag| tag.name.presence } if genres
-    item[:UserData] = user_data(video, watch) if @user_data
-    item.compact
+    item[:Genres] = genres(video) if genres?
+    item[:UserData] = progress(video) if @user_data
+    item
   end
 
-  def credit(person)
-    {Name: person.name.to_s, Id: guid(person), Type: "Actor", Role: "", PrimaryImageTag: JellyfinApi::Picture.tag(person)}.compact
+  def progress(record)
+    data = {IsFavorite: false, Rating: (rating(record) unless record.is_a?(Season)), Key: guid(record), ItemId: guid(record)}
+    data.merge(record.is_a?(Video) ? video_progress(record) : folder_progress(record)).compact
+  end
+
+  # An episode has been seen if any of its versions has, and carries on from the last
+  # one that was watched
+  def video_progress(video)
+    watches = @watches.values_at(*@versions[video]).compact
+    latest = watches.max_by(&:last_watched_at)
+    plays = watches.map(&:play_count).max || 0
+    {
+      PlaybackPositionTicks: ticks(latest&.resume_at) || 0,
+      PlayCount: plays,
+      Played: plays.positive?,
+      LastPlayedDate: time(latest&.last_watched_at)
+    }
+  end
+
+  def folder_progress(record)
+    episodes, played = @progress[record.id].to_a.first(2).presence || [0, 0]
+    {PlaybackPositionTicks: 0, PlayCount: 0, UnplayedItemCount: episodes - played, Played: episodes.positive? && played == episodes}
+  end
+
+  def picture(record, type) = (JellyfinApi::Picture.tag(record, type) if @images)
+
+  def genres? = @fields.include?("genres")
+
+  def genres(record) = record.tags.filter_map { |tag| tag.name.presence }
+
+  def people(people)
+    people.with_attached_image.map do |person|
+      {Name: person.name.to_s, Id: guid(person), Type: "Actor", Role: "", PrimaryImageTag: JellyfinApi::Picture.tag(person)}.compact
+    end
   end
 
   # Markers. A chapter runs until the next one, so where a marker ends is lost.
@@ -170,7 +375,7 @@ class JellyfinApi::Presenter
   def container(video) = File.extname(video.path).delete_prefix(".").downcase.presence
 
   # Canister rates out of 100
-  def rating(video) = video.rating && video.rating / 10.0
+  def rating(record) = record.rating && record.rating / 10.0
 
   def ticks(seconds) = seconds && (seconds * TICKS).round
 

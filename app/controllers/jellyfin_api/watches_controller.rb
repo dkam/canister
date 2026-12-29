@@ -10,34 +10,38 @@ class JellyfinApi::WatchesController < JellyfinApi::BaseController
   # POST /jellyfin/Sessions/Playing/Progress, and .../Stopped at the end
   def update
     video = Video.find(JellyfinApi::Guid.to_id(body["itemid"]) || raise(ActiveRecord::RecordNotFound))
-    save_position(video)
+    save_position(version_of(video, body["mediasourceid"]))
     head :no_content
   end
 
   # POST /jellyfin/UserPlayedItems/:id
+  # A show or a season is all of its episodes
   def finish
-    watch = user.watch_of(video)
-    watch.mark_finished
-    render json: presenter.user_data(video, watch)
+    folder? ? item.mark_watched(user) : user.watch_of(item).mark_finished
+    render json: presenter.user_data(item)
   end
 
   # DELETE /jellyfin/UserPlayedItems/:id
   def destroy
-    user.watches.where(video: video).delete_all
-    render json: presenter.user_data(video, nil)
+    folder? ? item.mark_unwatched(user) : user.watches.where(video: item.versions).delete_all
+    render json: presenter.user_data(item)
   end
 
   # POST /jellyfin/UserItems/:id/UserData
   # Out of 10 here, and 100 in Canister
   def user_data
-    save_position(video, from: "playbackpositionticks")
-    video.update!(rating: (body["rating"].to_f * 10).round.clamp(0, 100)) if body["rating"]
-    render json: presenter.user_data(video, user.watches.find_by(video: video))
+    save_position(item, from: "playbackpositionticks") unless folder?
+    item.update!(rating: (body["rating"].to_f * 10).round.clamp(0, 100)) if body["rating"] && !item.is_a?(Season)
+    render json: presenter.user_data(item)
   end
 
   private
 
-  def video = @video ||= Video.find(record_id)
+  def item
+    @item ||= Video.find_by(id: record_id) || Show.find_by(id: record_id) || Season.find(record_id)
+  end
+
+  def folder? = !item.is_a?(Video)
 
   def save_position(video, from: "positionticks")
     ticks = Integer(body[from], exception: false)

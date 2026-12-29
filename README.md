@@ -141,7 +141,7 @@ Canister answers apps made for Jellyfin. It has been built for [Rivulet](https:/
 2. Choose Quick Connect. Rivulet shows a code.
 3. Enter the code under **Settings > Devices**.
 
-Your place in a video is shared with the website. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
+Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
 
 Canister isn't affiliated with Jellyfin.
 

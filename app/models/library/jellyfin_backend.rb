@@ -7,8 +7,8 @@ class Library::JellyfinBackend < Library::HttpBackend
   # What a scan learns about a file from the server's listing
   Entry = Struct.new(:id, :size, :details, :episode)
 
-  # An episode's show is described by what a new Show would start with, and whether
-  # there's a poster to fetch
+  # An episode's show is described by what a new Show would start with, and which
+  # pictures there are to fetch
   Episode = Data.define(:show_id, :show, :season_number, :number, :last_number, :title, :former_title)
 
   TICKS_PER_SECOND = 10_000_000.0
@@ -201,7 +201,8 @@ class Library::JellyfinBackend < Library::HttpBackend
     ids = show["ProviderIds"] || {}
     {
       title: item["SeriesName"], details: show["Overview"].presence, date: date_of(show),
-      tvdb_id: ids["Tvdb"], tmdb_id: ids["Tmdb"], imdb_id: ids["Imdb"], poster: show.dig("ImageTags", "Primary").present?
+      tvdb_id: ids["Tvdb"], tmdb_id: ids["Tmdb"], imdb_id: ids["Imdb"],
+      pictures: {poster: show.dig("ImageTags", "Primary"), backdrop: show["BackdropImageTags"]}.compact_blank.keys
     }
   end
 
