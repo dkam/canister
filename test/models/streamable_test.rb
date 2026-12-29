@@ -247,13 +247,20 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     refute mp4_stream[:audio_transcode]
   end
 
-  test "available_streams excludes MP4 progressive stream for unsupported video codec" do
-    @video.update(video_codec: "unreal", audio_codec: "aac")
+  test "available_streams converts codecs that no browser plays" do
+    %w[mpeg4 msmpeg4v3 mpeg2video wmv3].each do |codec|
+      @video.assign_attributes(path: "/test/video.avi", video_codec: codec, audio_codec: "mp3")
 
-    streams = @video.available_streams
+      streams = @video.available_streams
+      assert_equal [:hls, :progressive], streams.map { |s| s[:kind] }, codec
+      assert streams.none? { |s| s[:video_copy] }, codec
+    end
+  end
 
-    mp4_stream = streams.find { |s| s[:kind] == :progressive }
-    assert_nil mp4_stream
+  test "available_streams is empty until the video has been probed" do
+    @video.assign_attributes(path: "/test/video.avi", video_codec: nil, audio_codec: nil)
+
+    assert_empty @video.available_streams
   end
 
   test "available_streams includes MP4 progressive stream for AV1" do
@@ -333,14 +340,6 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     disallow_file_to_exist
 
     refute @video.send(:direct_streamable?)
-  end
-
-  test "build_mp4_stream returns nil for unsupported video codec" do
-    @video.update(video_codec: "unreal", audio_codec: "aac")
-
-    result = @video.send(:build_mp4_stream)
-
-    assert_nil result
   end
 
   test "build_mp4_stream sets video_copy true for H264" do
@@ -461,5 +460,13 @@ class StreamableTest < ActiveSupport::TestCaseWithoutFixtures
     @video.update(video_codec: "vp9", audio_codec: "opus", hls_copy_safe: true)
 
     refute @video.send(:build_hls_stream)[:video_copy]
+  end
+
+  test "build_hls_stream copies the audio only along with the video" do
+    @video.assign_attributes(video_codec: "h264", audio_codec: "aac", hls_copy_safe: true)
+    refute @video.send(:build_hls_stream)[:audio_transcode]
+
+    @video.hls_copy_safe = false
+    assert @video.send(:build_hls_stream)[:audio_transcode]
   end
 end

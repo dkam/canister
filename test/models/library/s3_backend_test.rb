@@ -4,6 +4,8 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
   ENDPOINT = "http://s3.test:9000"
 
   setup do
+    # Regions learned in other tests would change this one's addresses
+    Aws::S3.bucket_region_cache.clear
     @library = Library.new(name: "Bucket", path: "s3://media/tv", kind: "s3", endpoint: ENDPOINT,
       username: "key", password: "secret", direct_links: true)
     @backend = @library.backend
