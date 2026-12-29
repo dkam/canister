@@ -13,8 +13,10 @@ class SentryInitializerTest < ActionDispatch::IntegrationTest
 
   teardown do
     Video.singleton_class.remove_method(:find_by) if Video.singleton_methods(false).include?(:find_by)
-    teardown_sentry_test if Sentry.initialized?
-    Sentry.close
+    if Sentry.initialized?
+      teardown_sentry_test
+      Sentry.close
+    end
     ENV["SENTRY_DSN"] = ""
   end
 
