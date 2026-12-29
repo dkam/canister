@@ -1,0 +1,6 @@
+<%# Locals: card (a Video, or a MediaGrid::Card for a show) %>
+<% if card.is_a?(MediaGrid::Card) %>
+  <%= render "shared/show_card", card: card %>
+<% else %>
+  <%= render "shared/video_card", video: card %>
+<% end %>

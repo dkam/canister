@@ -27,6 +27,8 @@ The scan loop does the minimum work needed to create a database record:
 - **Rename detection** — If a checksum matches an existing record with a different path, update the path instead of creating a duplicate.
 - **Insert** — Creates a Video record with just `path`, `library_id`, and the checksum. No metadata (duration, codecs, resolution) at this point.
 
+- **Episodes** — If the library says a video is an episode (only Jellyfin does so far), it's put in its show and season, whether it's new or already known. A show's poster is fetched by `FetchPosterJob`.
+
 ## Background Jobs (SolidQueue, `:media` queue)
 
 All heavy work runs asynchronously. Jobs are idempotent and can run in any order.

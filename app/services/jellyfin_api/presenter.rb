@@ -55,7 +55,7 @@ class JellyfinApi::Presenter
 
   # Loads what the list needs in one go. An app can ask for a whole library at once.
   def videos(videos)
-    associations = []
+    associations = [{season: :show}]
     associations << {screenshots: {image_attachment: :blob}} if @images
     associations << :tags if @fields.include?("genres")
     videos = videos.to_a
@@ -117,8 +117,8 @@ class JellyfinApi::Presenter
   def video(video, watch, genres: @fields.include?("genres"))
     picture = JellyfinApi::Picture.tag(video) if @images
     item = {
-      Name: video.display_title,
-      SortName: video.display_title.downcase,
+      Name: video.full_title,
+      SortName: video.full_title.downcase,
       Id: guid(video),
       ServerId: server,
       Type: JellyfinApi::VideoQuery::TYPE,

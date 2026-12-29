@@ -70,6 +70,11 @@ class Library::Backend
     {}
   end
 
+  # The show, season and number of an episode, from the last listing. Nil for anything else.
+  def episode(relative_path)
+    nil
+  end
+
   # A JPEG to stand for the video, if the server has one. Otherwise a frame is used.
   def picture(relative_path)
     nil

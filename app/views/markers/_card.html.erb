@@ -18,7 +18,7 @@
       <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: <%= marker_color(marker) %>"></span>
       <span class="truncate"><%= marker.label %></span>
     </h3>
-    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate"><%= marker.video.display_title %></p>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate"><%= marker.video.full_title %></p>
     <% names = marker.title.present? ? (marker.people + marker.tags).filter_map(&:name) : [] %>
     <% if names.any? %>
       <p class="mt-1 text-xs text-indigo-500 dark:text-indigo-300 truncate"><%= names.join(", ") %></p>

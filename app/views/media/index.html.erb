@@ -11,17 +11,17 @@
 
     <div class="flex-1 min-w-0 group/selection" data-controller="selection" data-action="keydown.esc@window->selection#clear">
       <turbo-frame id="media" data-turbo-action="advance" data-controller="queue">
-        <%= render "continue_watching", watches: @continue if @continue.present? %>
+        <%= render "continue_watching", entries: @continue if @continue.present? %>
 
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= raw @pagy.info_tag %></p>
 
         <%# Videos and images have cards of different shapes. Here they share one,
             set from outside so it survives a card being swapped by a broadcast. %>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 [&_[data-card-picture]]:aspect-square">
-          <%= render partial: "media/tile", collection: @items, as: :item %>
+          <%= render partial: "media/tile", collection: @cards, as: :card %>
         </div>
 
-        <% if @items.empty? %>
+        <% if @cards.empty? %>
           <div class="text-center py-16 text-gray-400 dark:text-gray-500">
             <p class="text-lg">Nothing found.</p>
             <% if @filters_active %>

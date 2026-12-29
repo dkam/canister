@@ -1,4 +1,4 @@
-<% content_for :title, @video.title.presence || "Video" %>
+<% content_for :title, @video.season ? @video.full_title : @video.title.presence || "Video" %>
 <%= turbo_stream_from @video %>
 
 <%= render "player", video: @video %>
@@ -11,6 +11,7 @@
     <%# Left: metadata %>
     <div class="lg:w-72 xl:w-80 shrink-0 mb-6 lg:mb-0">
 
+      <%= render "videos/episode", video: @video if @video.season %>
       <%= render "shared/item_heading", item: @video %>
       <%= render "clip_source", video: @video %>
       <%= render "videos/copies/panel", video: @video %>

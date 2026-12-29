@@ -12,9 +12,12 @@ class Videos::WatchesController < ApplicationController
   end
 
   # DELETE /videos/:id/watch
-  # Forgets the place, but not that it has been watched before
+  # Forgets the place, but not that it has been watched before. For an episode, that
+  # takes its show out of Continue watching.
   def destroy
-    Current.user.watches.where(video: @video).update_all(position: 0)
+    watches = Current.user.watches
+    watches.where(video: @video).update_all(position: 0)
+    watches.where(video_id: @video.show.episodes.select(:id)).update_all(continuing: false) if @video.show
     redirect_back fallback_location: root_path, status: :see_other
   end
 

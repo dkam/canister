@@ -1,26 +1,31 @@
-<%# Locals: watches, the latest first %>
+<%# Locals: entries (ContinueWatching::Entry), the latest first %>
 <section class="mb-6" aria-labelledby="continue-watching">
   <h2 id="continue-watching" class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3">Continue watching</h2>
 
   <div class="flex gap-3 overflow-x-auto pb-2">
-    <% watches.each do |watch| %>
-      <% video = watch.video %>
+    <% entries.each do |entry| %>
+      <% video, show, resume_at = entry.video, entry.show, entry.watch&.resume_at %>
       <div class="relative group w-52 shrink-0">
         <%= link_to video_path(video), data: {turbo_frame: "_top"},
               class: "block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow overflow-hidden" do %>
           <div class="relative aspect-video bg-gray-100 dark:bg-gray-700">
             <img src="<%= screenshot_video_path(video) %>" alt="" loading="lazy" class="w-full h-full object-cover">
-            <div class="absolute inset-x-0 bottom-0 h-1 bg-black/50">
-              <div class="h-full bg-indigo-500" style="width: <%= watch.percent %>%"></div>
-            </div>
+            <% if resume_at %>
+              <div class="absolute inset-x-0 bottom-0 h-1 bg-black/50">
+                <div class="h-full bg-indigo-500" style="width: <%= entry.watch.percent %>%"></div>
+              </div>
+            <% end %>
           </div>
           <div class="p-3">
-            <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate"><%= video.display_title %></h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><%= format_duration(video.duration - watch.position) %> left</p>
+            <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate"><%= (show || video).display_title %></h3>
+            <% if show %>
+              <p class="text-xs text-gray-700 dark:text-gray-300 mt-1 truncate"><%= [video.episode_label, video.display_title].compact.join(" · ") %></p>
+            <% end %>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><%= resume_at ? "#{format_duration(video.duration - resume_at)} left" : "Next episode" %></p>
           </div>
         <% end %>
         <%= button_to video_watch_path(video), method: :delete,
-              title: "Remove from Continue watching", "aria-label": "Remove #{video.display_title} from Continue watching",
+              title: "Remove from Continue watching", "aria-label": "Remove #{(show || video).display_title} from Continue watching",
               form_class: "absolute top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
               class: "flex size-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer" do %>
           <span aria-hidden="true">&times;</span>

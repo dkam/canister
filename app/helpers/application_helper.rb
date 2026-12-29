@@ -26,6 +26,11 @@ module ApplicationHelper
     [["Date Added", "created_at"], ["Title", "title"], ["Published Date", "date"], ["Rating", "rating"], ["File Size", "size"], ["Random", "random"], ["Path", "path"]]
   end
 
+  # Leaves out what isn't known or isn't there
+  def show_summary(show, seasons: 0, episodes: 0)
+    [show.date&.year, (pluralize(seasons, "season") if seasons.positive?), (pluralize(episodes, "episode") if episodes.positive?)].compact.join(" · ")
+  end
+
   # Where to load a stored picture from. The address never changes, so browsers can
   # keep it. Rails' usual one redirects to a new address each time, and Safari then
   # shows a broken picture whenever it checks a copy it already has.
@@ -35,7 +40,7 @@ module ApplicationHelper
 
   # What to save a video as. Browsers replace characters that aren't allowed.
   def download_name(video)
-    "#{video.display_title}#{File.extname(video.path)}"
+    "#{video.full_title}#{File.extname(video.path)}"
   end
 
   def rating_stars(rating)

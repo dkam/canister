@@ -1,0 +1,58 @@
+<% content_for :title, @show.title %>
+
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <div class="lg:flex lg:gap-8">
+
+    <div class="lg:w-72 xl:w-80 shrink-0 mb-6 lg:mb-0">
+      <% if @show.poster.attached? %>
+        <img src="<%= picture_path(@show.poster) %>" alt="" class="mb-4 w-40 lg:w-full rounded-lg">
+      <% end %>
+      <%= render "shared/item_heading", item: @show %>
+      <p class="-mt-3 mb-4 text-sm text-gray-500 dark:text-gray-400"><%= show_summary(@show, seasons: @season_count, episodes: @episode_count) %></p>
+      <%= render "shared/item_details", item: @show %>
+      <%= render "shared/item_tags", item: @show %>
+
+      <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Libraries</h3>
+      <ul class="text-sm">
+        <% @show.libraries.each do |library| %>
+          <li><%= link_to library.name, library_path(library), class: "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline" %></li>
+        <% end %>
+      </ul>
+    </div>
+
+    <div class="flex-1 min-w-0">
+      <% button = "inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium cursor-pointer" %>
+      <% outline = "border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800" %>
+      <% first = @episodes.first&.first %>
+      <div class="flex flex-wrap gap-3 mb-6">
+        <% if @continue %>
+          <%= link_to "#{@continue.watch&.resume_at ? "Resume" : "Play"} #{@continue.video.episode_label}", video_path(@continue.video),
+                class: "#{button} bg-indigo-600 text-white hover:bg-indigo-700" %>
+        <% elsif first %>
+          <%= link_to ["Play", first.episode_label].compact.join(" "), video_path(first), class: "#{button} bg-indigo-600 text-white hover:bg-indigo-700" %>
+        <% end %>
+        <% if @season %>
+          <% seen = @episodes.all? { |versions| versions.any? { |video| @watches[video.id]&.play_count.to_i.positive? } } %>
+          <%= button_to seen ? "Mark #{@season.label.downcase} unwatched" : "Mark #{@season.label.downcase} watched",
+                show_season_watch_path(@show, @season.param), method: seen ? :delete : :post, class: "#{button} #{outline}" %>
+        <% end %>
+      </div>
+
+      <% if @seasons.many? %>
+        <nav aria-label="Seasons" class="flex flex-wrap gap-2 mb-3">
+          <% @seasons.each do |season| %>
+            <%= link_to season.label, show_path(@show, season: season.param), aria: {current: ("true" if season == @season)},
+                  class: "#{button} #{season == @season ? "border border-indigo-600 bg-indigo-600 text-white" : outline}" %>
+          <% end %>
+        </nav>
+      <% elsif @season %>
+        <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3"><%= @season.label %></h2>
+      <% end %>
+
+      <ol class="space-y-1">
+        <%= render partial: "shows/episode", collection: @episodes, as: :versions, locals: {watches: @watches, continue: @continue&.video} %>
+      </ol>
+    </div>
+
+  </div>
+</div>

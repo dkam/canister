@@ -1,9 +1,15 @@
-<%# Locals: item. The checkbox is outside the card, because the card is a link and
-    is replaced when its thumbnail arrives. %>
+<%# Locals: card (a Video, an Image, or a MediaGrid::Card for a show). The checkbox is
+    outside the card, because the card is a link and is replaced when its thumbnail arrives. %>
+<% show = card.show if card.is_a?(MediaGrid::Card) %>
+<% item = show || card %>
 <div class="relative group/tile rounded-lg has-checked:ring-3 ring-indigo-500 [&>a]:h-full"
      data-action="click->selection#toggle">
-  <%= render "shared/#{item.model_name.singular}_card", item.model_name.singular.to_sym => item %>
-  <input type="checkbox" name="ids[]" value="<%= item.id %>" form="tagging" autocomplete="off"
+  <% if show %>
+    <%= render "shared/show_card", card: card %>
+  <% else %>
+    <%= render "shared/#{item.model_name.singular}_card", item.model_name.singular.to_sym => item %>
+  <% end %>
+  <input type="checkbox" name="<%= show ? "show_ids[]" : "ids[]" %>" value="<%= item.id %>" form="tagging" autocomplete="off"
          aria-label="Select <%= item.display_title %>"
          data-selection-target="checkbox"
          class="absolute top-2 left-2 z-10 size-6 cursor-pointer accent-indigo-600 opacity-0 transition-opacity

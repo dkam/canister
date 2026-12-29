@@ -9,7 +9,7 @@
     <div class="min-w-0">
       <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100"><%= @marker.label %></h1>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        <%= video.display_title %>
+        <%= video.full_title %>
         <span class="ml-2 font-mono"><%= format_duration(@marker.seconds) %><%= " → #{format_duration(@marker.end_seconds)}" if @marker.end_seconds %></span>
       </p>
     </div>

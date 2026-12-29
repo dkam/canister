@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -223,8 +223,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.boolean "made_from_marker", default: false, null: false
     t.string "seek_previews_build"
     t.datetime "seek_previews_asked_at"
+    t.uuid "season_id"
+    t.integer "episode_number"
+    t.integer "last_episode_number"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
+    t.index ["season_id", "episode_number"], name: "index_media_items_on_season_id_and_episode_number"
     t.index ["studio_id"], name: "index_media_items_on_studio_id"
     t.index ["type", "created_at"], name: "index_media_items_on_type_and_created_at"
   end
@@ -294,6 +298,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.index ["video_id"], name: "index_screenshots_on_video_id"
   end
 
+  create_table "seasons", id: :uuid, force: :cascade do |t|
+    t.uuid "show_id", null: false
+    t.integer "number"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["show_id", "number"], name: "index_seasons_on_show_id_and_number", unique: true
+  end
+
   create_table "sessions", id: :uuid, force: :cascade do |t|
     t.uuid "user_id", null: false
     t.string "token", null: false
@@ -315,6 +327,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.string "oidc_client_id"
     t.string "oidc_client_secret"
     t.boolean "loop_markers", default: false, null: false
+  end
+
+  create_table "show_sources", id: :uuid, force: :cascade do |t|
+    t.uuid "show_id", null: false
+    t.uuid "jellyfin_server_id", null: false
+    t.string "external_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["jellyfin_server_id", "external_id"], name: "index_show_sources_on_jellyfin_server_id_and_external_id", unique: true
+    t.index ["show_id"], name: "index_show_sources_on_show_id"
+  end
+
+  create_table "shows", id: :uuid, force: :cascade do |t|
+    t.string "title", null: false
+    t.string "details"
+    t.date "date"
+    t.integer "rating"
+    t.string "tvdb_id"
+    t.string "tmdb_id"
+    t.string "imdb_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["imdb_id"], name: "index_shows_on_imdb_id"
+    t.index ["tmdb_id"], name: "index_shows_on_tmdb_id"
+    t.index ["tvdb_id"], name: "index_shows_on_tvdb_id"
   end
 
   create_table "studios", id: :uuid, force: :cascade do |t|
@@ -376,6 +413,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.datetime "last_watched_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "continuing", default: true, null: false
     t.index ["user_id", "last_watched_at"], name: "index_watches_on_user_id_and_last_watched_at"
     t.index ["user_id", "video_id"], name: "index_watches_on_user_id_and_video_id", unique: true
     t.index ["video_id"], name: "index_watches_on_video_id"
@@ -398,7 +436,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
   add_foreign_key "people_video_markers", "video_markers"
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "media_items", column: "video_id"
+  add_foreign_key "seasons", "shows"
   add_foreign_key "sessions", "users"
+  add_foreign_key "show_sources", "jellyfin_servers"
+  add_foreign_key "show_sources", "shows"
   add_foreign_key "taggings", "tags"
   add_foreign_key "video_markers", "media_items", column: "promoted_video_id"
   add_foreign_key "video_markers", "media_items", column: "video_id"

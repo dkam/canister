@@ -5,6 +5,7 @@
 <% marker = local_assigns[:marker] %>
 <% streams = stream_endpoints(video) %>
 <% resume_at = Current.user.watches.find_by(video: video)&.resume_at unless marker %>
+<% next_episode, previous_episode = video.next_episode, video.previous_episode unless marker %>
 <% start = marker ? marker.seconds.to_f : params[:t].presence&.to_f %>
 <div id="video-player"
      data-controller="player <%= "frame-faces" unless marker %> scroll-notch"
@@ -15,11 +16,12 @@
      data-player-poster-value="<%= screenshot_video_path(video) %>"
      data-player-vtt-value="<%= chapter_vtt_video_path(video) %>"
      data-player-video-id-value="<%= video.id %>"
-     data-player-title-value="<%= j(video.title.presence || File.basename(video.path, '.*')) %>"
+     data-player-title-value="<%= j(video.full_title) %>"
      <%= "data-player-start-value=\"#{start}\"".html_safe if start %>
      <% unless marker %>
      data-player-watch-url-value="<%= video_watch_path(video) %>"
      data-player-resume-value="<%= resume_at.to_f %>"
+     <%= tag.attributes(data: {player_next_url_value: next_episode && video_path(next_episode), player_previous_url_value: previous_episode && video_path(previous_episode)}.compact) %>
      <% end %>
      <% if marker %>
      data-player-until-value="<%= marker.play_until.to_f %>"
@@ -60,6 +62,24 @@
               class="px-2 py-1 text-xs font-medium rounded bg-black/60 text-white hover:bg-black/80 group-has-[.vjs-paused]/player:px-4 group-has-[.vjs-paused]/player:py-2 group-has-[.vjs-paused]/player:text-sm group-has-[.vjs-paused]/player:bg-indigo-600 group-has-[.vjs-paused]/player:hover:bg-indigo-700">
         Who’s this?
       </button>
+    </div>
+  <% end %>
+  <% if next_episode %>
+    <%# Shown at the end. The controller moves it into the player, so it's there in full screen. %>
+    <div data-player-target="upNext" hidden
+         class="up-next">
+      <div class="up-next-episode">
+        <img src="<%= screenshot_video_path(next_episode) %>" alt="" loading="lazy">
+        <div>
+          <p data-player-target="countdown">Next episode</p>
+          <p class="up-next-title"><%= next_episode.display_title %></p>
+          <p><%= next_episode.episode_label %></p>
+        </div>
+      </div>
+      <div class="up-next-buttons">
+        <button type="button" data-action="player#playNext" data-player-target="playNext" class="up-next-play">Play now</button>
+        <button type="button" data-action="player#cancelNext">Cancel</button>
+      </div>
     </div>
   <% end %>
   <%# Shown when the video has no playable stream. The reason is rendered

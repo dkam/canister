@@ -4,10 +4,15 @@ class JellyfinApi::VideoQuery
   # Every video is a movie to the apps, which don't show plain videos in their grids
   TYPE = "Movie"
 
-  # What a video is called, as MediaItem#display_title has it, so that the letters down
+  # What a video is called, as Video#full_title has it, so that the letters down
   # the side of an app's grid match the order of the titles
   FILENAME = "REPLACE(media_items.path, RTRIM(media_items.path, REPLACE(media_items.path, '/', '')), '')"
-  NAME = "COALESCE(NULLIF(media_items.title, ''), #{FILENAME}) COLLATE NOCASE"
+  SHOW = <<~SQL.squish
+    (SELECT shows.title || ' - ' || CASE WHEN seasons.number IS NULL OR media_items.episode_number IS NULL THEN ''
+      ELSE PRINTF('S%02dE%02d - ', seasons.number, media_items.episode_number) END
+      FROM seasons JOIN shows ON shows.id = seasons.show_id WHERE seasons.id = media_items.season_id)
+  SQL
+  NAME = "(COALESCE(#{SHOW}, '') || COALESCE(NULLIF(media_items.title, ''), #{FILENAME})) COLLATE NOCASE"
 
   SORTS = {
     "sortname" => NAME,

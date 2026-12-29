@@ -145,6 +145,15 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
     assert_equal %w[Alien Brazil], titles(sortBy: "DatePlayed", sortOrder: "Descending")
   end
 
+  test "an episode is a film that's named after its show" do
+    season = Show.create!(title: "Lost").seasons.create!(number: 1)
+    film("Pilot", season: season, episode_number: 2)
+    assert_equal ["Alien", "Lost - S01E02 - Pilot"], titles(sortBy: "SortName")
+    assert_equal ["Lost - S01E02 - Pilot"], titles(nameStartsWith: "L")
+    film("Unaired", season: season)
+    assert_equal ["Lost - S01E02 - Pilot", "Lost - Unaired"], titles(nameStartsWith: "L")
+  end
+
   test "finds videos and people" do
     film("Brazil")
     person = people(:person)

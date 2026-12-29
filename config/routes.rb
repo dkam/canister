@@ -56,6 +56,13 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :shows, only: [:show, :update] do
+    # By number, or "other" for episodes that aren't in one
+    resources :seasons, only: [], param: :number do
+      resource :watch, only: [:create, :destroy], controller: "shows/watches"
+    end
+  end
+
   resources :markers, only: [:index, :show]
 
   resources :images, only: [:index, :show, :update] do

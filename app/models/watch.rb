@@ -28,13 +28,13 @@ class Watch < ApplicationRecord
       was_finished = finished?
       self.position = video.duration ? seconds.clamp(0, video.duration.to_f) : seconds
       self.play_count += 1 if finished? && !was_finished
-      update!(last_watched_at: Time.current)
+      update!(last_watched_at: Time.current, continuing: true)
     end
   end
 
   # Someone said they've seen it, without playing it here
   def mark_finished
-    update!(position: 0, play_count: [play_count, 1].max, last_watched_at: Time.current)
+    update!(position: 0, play_count: [play_count, 1].max, last_watched_at: Time.current, continuing: true)
   end
 
   # Where to carry on from. Nil means the start.

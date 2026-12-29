@@ -1,0 +1,25 @@
+<%# Locals: card (a MediaGrid::Card). The line along the top makes it look like a stack. %>
+<% show = card.show %>
+<%= link_to show_path(show),
+      id: dom_id(show),
+      data: {turbo_frame: "_top"},
+      class: "relative block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow before:absolute before:inset-x-1.5 before:-top-1.5 before:h-1.5 before:rounded-t-lg before:border before:border-b-0 before:border-gray-300 dark:before:border-gray-600 before:bg-gray-100 dark:before:bg-gray-800" do %>
+  <div data-card-picture class="relative aspect-video bg-gray-100 dark:bg-gray-700 overflow-hidden rounded-t-lg">
+    <% if show.poster.attached? %>
+      <% poster = picture_path(show.poster) %>
+      <img src="<%= poster %>" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover scale-110 blur-lg opacity-60">
+      <img src="<%= poster %>" alt="<%= show.title %>" loading="lazy" class="relative w-full h-full object-contain">
+    <% else %>
+      <img src="<%= screenshot_video_path(card.episode) %>" alt="<%= show.title %>" loading="lazy" class="w-full h-full object-cover">
+    <% end %>
+    <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded"><%= pluralize(card.episodes, "episode") %></span>
+  </div>
+
+  <div class="p-3">
+    <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate leading-snug"><%= show.title %></h3>
+    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><%= show_summary(show, seasons: card.seasons) %></p>
+    <% if show.rating.to_i.positive? %>
+      <div class="mt-1 text-xs"><%= rating_stars(show.rating) %></div>
+    <% end %>
+  </div>
+<% end %>
