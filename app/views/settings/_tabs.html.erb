@@ -1,6 +1,6 @@
-<%# The heading shared by every page in the settings area. Each tab is a page with its own URL. %>
-<h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Settings</h1>
-<nav aria-label="Settings" class="mt-4 mb-6 flex gap-6 overflow-x-auto border-b border-gray-200 dark:border-gray-700">
+<%# The tabs shared by every page in the settings area. The top navigation shows which area this is, so the heading is only for screen readers. Each tab is a page with its own URL. %>
+<h1 class="sr-only">Settings</h1>
+<nav aria-label="Settings" class="mb-6 flex gap-6 overflow-x-auto border-b border-gray-200 dark:border-gray-700">
   <% {
        "General" => settings_path,
        "Libraries" => libraries_path,
@@ -9,7 +9,6 @@
      }.each do |name, path| %>
     <% current = request.path == path %>
     <%= link_to name, path, aria: {current: ("page" if current)},
-          class: ["-mb-px border-b-2 pb-3 text-sm font-medium transition-colors",
-                  current ? "border-indigo-600 dark:border-indigo-400 text-indigo-600 dark:text-indigo-400" : "border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"] %>
+          class: ["-mb-px border-b-2 pb-3 text-sm font-medium transition-colors", current_link_class(current)] %>
   <% end %>
 </nav>

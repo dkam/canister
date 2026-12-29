@@ -1,10 +1,8 @@
 <% content_for :title, "Tags" %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Tags</h1>
-    <p class="text-sm text-gray-500 dark:text-gray-400"><%= @tags.length %> tags</p>
-  </div>
+  <h1 class="sr-only">Tags</h1>
+  <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= pluralize(@tags.length, "tag") %></p>
 
   <%# Group alphabetically %>
   <% grouped = @tags.group_by { |t| t.name[0].upcase rescue "#" } %>

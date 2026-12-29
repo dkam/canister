@@ -32,6 +32,16 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the top navigation marks the section being shown" do
+    {root_path => ["All", "page"], tags_path => ["Tags", "page"], settings_path => ["Settings", "page"], jobs_path => ["Settings", "true"]}.each do |path, (name, current)|
+      get path
+      assert_response :success
+      assert_select "nav[data-controller~=hiding-header] a[aria-current]", count: 1, text: name do |links|
+        assert_equal current, links.first["aria-current"]
+      end
+    end
+  end
+
   test "saving keeps one row" do
     patch settings_path, params: {setting: {visage_enabled: "1", visage_url: ""}}
     patch settings_path, params: {setting: {visage_enabled: "1", visage_url: " http://192.168.1.50:7860/ "}}
