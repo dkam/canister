@@ -52,6 +52,17 @@ class JellyfinApi::BaseController < ActionController::API
       images: query["enableimages"] != "false", user_data: query["enableuserdata"] != "false")
   end
 
+  # The file that an app picked, out of the versions of an episode
+  def version_of(video, source_id)
+    video.versions.find { |version| version.id == JellyfinApi::Guid.to_id(source_id) } || video
+  end
+
+  # In the library that was asked about, if there was one
+  def continue_watching
+    limit = query["limit"].presence&.to_i&.clamp(1..100) || 24
+    ContinueWatching.new(user, videos: JellyfinApi::ItemQuery.new(query.slice("parentid"), user: user).videos, limit: limit)
+  end
+
   def list(items, total: items.size, start: 0)
     render json: {Items: items, TotalRecordCount: total, StartIndex: start}
   end

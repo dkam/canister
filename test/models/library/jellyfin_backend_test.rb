@@ -70,12 +70,13 @@ class Library::JellyfinBackendTest < ActiveSupport::TestCase
     show = Show.sole
     assert_equal ["Lost", "A plane crashes.", Date.new(2004, 9, 22), "73739"], show.values_at(:title, :details, :date, :tvdb_id)
     assert_equal [["Pilot", 1, nil], ["Tabula Rasa", 2, 3]], show.seasons.sole.episodes.order(:episode_number).pluck(:title, :episode_number, :last_episode_number)
-    assert_enqueued_jobs 1, only: FetchPosterJob
+    assert_enqueued_jobs 1, only: FetchShowPicturesJob
     assert_requested asked, times: 1
 
     stub_jellyfin(:get, "/Items/#{SHOW_ID}/Images/Primary", "jpeg", query: {maxWidth: 640, format: "Jpg"})
-    FetchPosterJob.perform_now(show.id)
-    assert_equal "jpeg", show.reload.poster.download
+    stub_jellyfin(:get, "/Items/#{SHOW_ID}/Images/Backdrop", "wide", query: {maxWidth: 1920, format: "Jpg"})
+    FetchShowPicturesJob.perform_now(show.id)
+    assert_equal %w[jpeg wide], [show.reload.poster.download, show.backdrop.download]
   end
 
   test "episodes scanned before there were shows are filed by the next scan" do

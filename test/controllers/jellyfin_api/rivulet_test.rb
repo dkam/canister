@@ -1,7 +1,10 @@
 require "test_helper"
+require "support/show_test_helper"
 
 # Each request here is one that Rivulet 1.4 makes, with the parameters it sends.
 class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
+  include ShowTestHelper
+
   HEADER = 'MediaBrowser Client="Rivulet", Device="Living Room", DeviceId="abc", Version="1.4.0"'
   FIELDS = "Overview,RecursiveItemCount,SortName,ParentId,MediaSourceCount,Genres,ProviderIds"
 
@@ -145,13 +148,197 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
     assert_equal %w[Alien Brazil], titles(sortBy: "DatePlayed", sortOrder: "Descending")
   end
 
-  test "an episode is a film that's named after its show" do
-    season = Show.create!(title: "Lost").seasons.create!(number: 1)
-    film("Pilot", season: season, episode_number: 2)
-    assert_equal ["Alien", "Lost - S01E02 - Pilot"], titles(sortBy: "SortName")
-    assert_equal ["Lost - S01E02 - Pilot"], titles(nameStartsWith: "L")
-    film("Unaired", season: season)
-    assert_equal ["Lost - S01E02 - Pilot", "Lost - Unaired"], titles(nameStartsWith: "L")
+  # What Rivulet asks a library for, by the type it was given
+  def grid(type, **params) = titles(parentId: guid(@library), recursive: true, includeItemTypes: type, sortBy: "SortName", sortOrder: "Ascending", fields: FIELDS, **params)
+
+  def show_with(seasons, title: "Lost", **attributes)
+    create_show(title, {}, **attributes).tap do |show|
+      seasons.each { |number, count| (1..count).each { |episode| create_episode(show, number, episode, library: @library) } }
+    end
+  end
+
+  def episodes(show, **params) = api(:get, "Shows/#{guid(show)}/Episodes", params: {fields: FIELDS, **params})["Items"]
+
+  test "a library opens as films, shows, or both" do
+    type = -> { api(:get, "UserViews")["Items"].sole["CollectionType"] }
+    show_with({1 => 1})
+    assert_nil type.call
+    assert_equal ["Alien"], grid("Movie")
+    assert_equal ["Lost"], grid("Series")
+    assert_equal ["Alien", "Lost"], grid("Movie,Series,Video,MusicVideo")
+    # It browses those as folders
+    assert_equal ["Lost", "Alien"], titles(parentId: guid(@library), sortBy: "IsFolder,SortName", sortOrder: "Descending,Ascending", startIndex: 0, limit: 50)
+    @film.destroy!
+    assert_equal "tvshows", type.call
+  end
+
+  test "a show has seasons, and those have episodes" do
+    show = show_with({0 => 1, 1 => 2, 2 => 1}, date: "2004-09-22", rating: 90, details: "A plane crashes.", tvdb_id: "73739")
+    show.add_tag("Drama")
+    item = api(:get, "Items", params: {includeItemTypes: "Series", recursive: true, fields: FIELDS})["Items"].sole
+    assert_equal ["Series", "Lost", true, 2004, 9.0, 4, 3, ["Drama"], {"Tvdb" => "73739"}],
+      item.values_at("Type", "Name", "IsFolder", "ProductionYear", "CommunityRating", "RecursiveItemCount", "ChildCount", "Genres", "ProviderIds")
+    assert_equal [4, false], item["UserData"].values_at("UnplayedItemCount", "Played")
+    assert_equal "Series", api(:get, "Items/#{guid(show)}")["Type"]
+
+    seasons = api(:get, "Shows/#{guid(show)}/Seasons", params: {fields: FIELDS})["Items"]
+    assert_equal [["Season 1", 1, 2], ["Season 2", 2, 1], ["Specials", 0, 1]], seasons.map { |season| season.values_at("Name", "IndexNumber", "RecursiveItemCount") }
+    assert_equal [guid(show)], seasons.map { |season| season["SeriesId"] }.uniq
+    assert_equal guid(show), api(:get, "Items/#{seasons.first["Id"]}")["SeriesId"]
+
+    first = episodes(show, seasonId: seasons.first["Id"])
+    assert_equal [["Episode", "Lost 1x1", "Lost", 1, 1], ["Episode", "Lost 1x2", "Lost", 1, 2]],
+      first.map { |episode| episode.values_at("Type", "Name", "SeriesName", "ParentIndexNumber", "IndexNumber") }
+    assert_equal [seasons.first["Id"], guid(show)], first.first.values_at("SeasonId", "SeriesId")
+    assert_equal ["Lost 1x1", "Lost 1x2", "Lost 2x1", "Lost 0x1"], episodes(show).map { |episode| episode["Name"] }
+
+    # The same, a folder at a time
+    assert_equal ["Season 1", "Season 2"], titles(parentId: guid(show), sortBy: "IsFolder,SortName").last(2)
+    assert_equal ["Lost 1x1", "Lost 1x2"], titles(parentId: seasons.first["Id"])
+    api(:get, "Shows/#{"0" * 32}/Seasons")
+    assert_response :not_found
+  end
+
+  test "filters shows by what they say or what's in them" do
+    lost = show_with({1 => 2}, date: "2004-09-22", rating: 50)
+    dark = show_with({1 => 1}, title: "Dark", date: "2017-12-01", rating: 90)
+    lost.add_tag("Drama")
+    lost.episodes.first.people << people(:person)
+    @user.watch_of(dark.episodes.first).mark_finished
+
+    assert_equal %w[Dark Lost], grid("Series")
+    assert_equal %w[Dark Lost], grid("Series", sortBy: "CommunityRating,SortName", sortOrder: "Descending")
+    assert_equal %w[Dark Lost], grid("Series", sortBy: "DateLastContentAdded,SortName", sortOrder: "Descending")
+    assert_equal ["Lost"], grid("Series", nameStartsWith: "L")
+    assert_equal ["Lost"], grid("Series", years: "2004,2005")
+    assert_equal ["Lost"], grid("Series", filters: "IsUnplayed")
+    assert_equal ["Dark"], grid("Series", filters: "IsPlayed")
+    genre = api(:get, "Genres", params: {parentId: guid(@library), includeItemTypes: "Series"})["Items"].sole
+    assert_equal ["Lost"], grid("Series", genreIds: genre["Id"])
+    assert_equal [2004, 2017], api(:get, "Items/Filters", params: {parentId: guid(@library), includeItemTypes: "Series"})["Years"]
+    assert_equal ["Lost"], titles(personIds: guid(people(:person)), includeItemTypes: "Movie,Series", recursive: true)
+    assert_equal ["Dark 1x1"], titles(includeItemTypes: "Episode", recursive: true, filters: "IsPlayed", sortBy: "DatePlayed", sortOrder: "Descending")
+    assert_equal ["Lost"], titles(ids: guid(lost), fields: "ProviderIds")
+
+    page = api(:get, "Items", params: {parentId: guid(@library), recursive: true, includeItemTypes: "Movie,Series", sortBy: "SortName", startIndex: 1, limit: 1})
+    assert_equal [["Dark"], 3], [page["Items"].map { |item| item["Name"] }, page["TotalRecordCount"]]
+  end
+
+  test "searching for a show finds it without each of its episodes" do
+    show_with({1 => 1}).episodes.sole.update!(title: "Tabula Rasa", path: "Lost/Tabula Rasa.mkv")
+    search = ->(words) { titles(searchTerm: words, recursive: true, includeItemTypes: "Movie,Series,Episode,MusicVideo", limit: 50) }
+    assert_equal ["Lost"], search.call("lost")
+    assert_equal ["Tabula Rasa"], search.call("tabula")
+  end
+
+  test "similar shows, and similar films, share tags" do
+    lost, dark = show_with({1 => 1}), show_with({1 => 1}, title: "Dark")
+    [lost, dark, @film, film("Aliens")].each { |record| record.add_tag("Eerie") }
+    similar = ->(record) { api(:get, "Items/#{guid(record)}/Similar")["Items"].map { |item| item["Name"] } }
+    assert_equal ["Dark"], similar.call(lost)
+    assert_equal ["Dark"], similar.call(lost.episodes.first)
+    assert_equal ["Aliens"], similar.call(@film)
+  end
+
+  test "carries on with a show from Resume, then Next Up" do
+    show = show_with({0 => 1, 1 => 2, 2 => 1})
+    first, second = show.seasons.find_by(number: 1).episodes.order(:episode_number).to_a
+    resume = -> { api(:get, "UserItems/Resume", params: {limit: 24, mediaTypes: "Video", parentId: guid(@library)})["Items"].map { |item| item["Name"] } }
+    next_up = ->(**params) { api(:get, "Shows/NextUp", params: params)["Items"].map { |item| item["Name"] } }
+    home = {limit: 24, enableResumable: false, fields: FIELDS}
+
+    assert_empty next_up.call(**home)
+    assert_equal ["Lost 1x1"], next_up.call(seriesId: guid(show), limit: 1), "a show that hasn't been started begins at the beginning"
+
+    @user.watch_of(first).reached(500)
+    assert_equal [["Lost 1x1"], []], [resume.call, next_up.call(**home)]
+    assert_equal ["Lost 1x1"], next_up.call(seriesId: guid(show), limit: 1)
+
+    @user.watch_of(first).reached(990)
+    assert_equal [[], ["Lost 1x2"]], [resume.call, next_up.call(**home, parentId: guid(@library))]
+    assert_empty next_up.call(**home, parentId: guid(Library.create!(name: "Other", path: "/other")))
+
+    @user.watch_of(second).mark_finished
+    assert_equal ["Lost 2x1"], next_up.call(**home)
+    api(:post, "UserPlayedItems/#{guid(show)}")
+    assert_empty next_up.call(**home)
+  end
+
+  test "newly added episodes appear as their show" do
+    show_with({1 => 3})
+    film("Brazil").update_columns(created_at: 1.day.ago)
+    latest = ->(**params) { api(:get, "Items/Latest", params: {parentId: guid(@library), limit: 24, **params}).map { |item| item["Name"] } }
+    assert_equal ["Lost", "Alien", "Brazil"], latest.call
+    assert_equal ["Lost", "Alien", "Brazil"], latest.call(includeItemTypes: "Movie,Episode,Video,MusicVideo")
+  end
+
+  test "marks and rates a show and a season" do
+    show = show_with({1 => 2, 2 => 1})
+    season = show.seasons.find_by(number: 1)
+    data = api(:post, "UserPlayedItems/#{guid(season)}")
+    assert_equal [true, 0], data.values_at("Played", "UnplayedItemCount")
+    assert_equal [false, 1], api(:get, "Items/#{guid(show)}")["UserData"].values_at("Played", "UnplayedItemCount")
+    assert_equal true, api(:post, "UserPlayedItems/#{guid(show)}")["Played"]
+    assert_equal 3, api(:delete, "UserPlayedItems/#{guid(show)}")["UnplayedItemCount"]
+    assert_empty Watch.all
+    api(:post, "UserItems/#{guid(show)}/UserData", params: {Rating: 8}, as: :json)
+    assert_equal 80, show.reload.rating
+  end
+
+  test "versions of an episode are one, with a choice of file" do
+    show = show_with({1 => 1})
+    small = show.episodes.sole
+    small.update!(height: 720)
+    large = film("Lost 1x1", path: "large.mkv", season: small.season, episode_number: 1, height: 2160, duration: 1000)
+    File.binwrite(File.join(@dir, small.path), "small")
+
+    item = episodes(show).sole
+    assert_equal [guid(large), 2], item.values_at("Id", "MediaSourceCount")
+    assert_equal 1, api(:get, "Items/#{guid(show)}")["RecursiveItemCount"]
+    assert_equal [guid(large), guid(small)], api(:get, "Items/#{guid(large)}")["MediaSources"].map { |source| source["Id"] }
+    assert_equal 2, api(:post, "Items/#{guid(large)}/PlaybackInfo", params: {}, as: :json)["MediaSources"].size
+
+    get "/jellyfin/Videos/#{guid(large)}/stream", params: {mediaSourceId: guid(small), ApiKey: @token}
+    assert_equal "small", response.body
+    get "/jellyfin/Videos/#{guid(large)}/stream", params: {mediaSourceId: guid(@film), ApiKey: @token}
+    assert_equal "0123456789", response.body, "only its own versions"
+
+    api(:post, "Sessions/Playing/Stopped", params: {ItemId: guid(large), MediaSourceId: guid(small), PositionTicks: 500 * 10_000_000}, as: :json)
+    assert_equal small, @user.watches.sole.video
+    assert_equal [guid(small), 5_000_000_000], episodes(show).sole.then { |episode| [episode["Id"], episode["UserData"]["PlaybackPositionTicks"]] }
+  end
+
+  test "a show's pictures are its own, or else its newest episode's" do
+    show = show_with({1 => 1})
+    show.episodes.sole.screenshots.create!(timecode: 1).image.attach(io: StringIO.new("still"), filename: "a.jpg", content_type: "image/jpeg")
+    load = lambda do
+      item = api(:get, "Items", params: {includeItemTypes: "Series", recursive: true})["Items"].sole
+      {"Primary" => item["ImageTags"]["Primary"], "Backdrop/0" => item["BackdropImageTags"].sole}.map do |type, tag|
+        get "/jellyfin/Items/#{item["Id"]}/Images/#{type}", params: {tag: tag}
+        response.body
+      end
+    end
+    assert_equal %w[still still], load.call
+
+    show.poster.attach(io: StringIO.new("poster"), filename: "p.jpg", content_type: "image/jpeg")
+    show.backdrop.attach(io: StringIO.new("backdrop"), filename: "b.jpg", content_type: "image/jpeg")
+    assert_equal %w[poster backdrop], load.call
+
+    episode = episodes(show).sole
+    get "/jellyfin/Items/#{episode["ParentBackdropItemId"]}/Images/Backdrop", params: {tag: episode["ParentBackdropImageTags"].sole}
+    assert_equal "backdrop", response.body
+    get "/jellyfin/Items/#{episode["SeriesId"]}/Images/Primary", params: {tag: episode["SeriesPrimaryImageTag"]}
+    assert_equal "poster", response.body
+  end
+
+  test "a hundred episodes take the same few queries as one" do
+    show = show_with({1 => 1})
+    asks = [-> { episodes(show) }, -> { grid("Series") }, -> { grid("Episode") }]
+    asks.each(&:call)
+    few = asks.map { |ask| capture_queries(&ask) }
+    (2..12).each { |number| create_episode(show, 1, number, library: @library) }
+    show_with({1 => 3}, title: "Dark")
+    asks.zip(few) { |ask, before| assert_operator capture_queries(&ask), :<=, before + 2 }
   end
 
   test "finds videos and people" do

@@ -32,13 +32,14 @@ class EpisodeFiler
     return known if known && Show.exists?(known.id)
 
     @shows[episode.show_id] = find_or_create_show(episode).tap do |show|
-      FetchPosterJob.perform_later(show.id) if episode.show[:poster] && !show.poster.attached?
+      missing = episode.show[:pictures].reject { |name| show.public_send(name).attached? }
+      FetchShowPicturesJob.perform_later(show.id) if missing.any?
     end
   end
 
   # In a transaction, so that scans of two libraries can't both create it
   def find_or_create_show(episode)
-    details = episode.show.except(:poster)
+    details = episode.show.except(:pictures)
     Show.transaction do
       source = ShowSource.find_or_initialize_by(jellyfin_server: @library.jellyfin_server, external_id: episode.show_id)
       show = source.show || Show.matching(**details.except(:details)) || Show.new

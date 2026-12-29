@@ -18,6 +18,11 @@ class Watch < ApplicationRecord
       .order(last_watched_at: :desc, id: :desc)
   }
 
+  # Part-way through, of any length
+  scope :in_progress, -> {
+    joins(:video).where("watches.position >= ? AND (media_items.duration IS NULL OR watches.position < media_items.duration * ?)", STARTED_AFTER, FINISHED_AT)
+  }
+
   # Watched to the end at least once, even if it has been started again since
   scope :finished, -> { where("watches.play_count > 0") }
 

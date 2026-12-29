@@ -93,6 +93,15 @@ class Video < MediaItem
     [show.title, number, display_title].compact.join(" - ")
   end
 
+  # This and any other files of the same episode, the best first
+  def versions
+    return [self] unless season_id && episode_number
+
+    Video.best_first(Video.where(season_id: season_id, episode_number: episode_number).to_a)
+  end
+
+  def self.best_first(videos) = videos.sort_by { |video| [-video.height.to_i, video.id] }
+
   # The episode after or before this one, nil if there isn't one. Specials only lead to
   # other specials. Where an episode has several versions, it's the one in the same
   # library, or else the best.

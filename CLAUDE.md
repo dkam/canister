@@ -122,9 +122,11 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 - `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
 - **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed.
 - **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
-- **Mapping** (`JellyfinApi::Presenter`): libraries are movie libraries, videos are movies, tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet.
+- **Mapping** (`JellyfinApi::Presenter`): shows, seasons and episodes are Jellyfin's Series, Season and Episode, and any other video is a Movie. A library is `movies` or `tvshows` if it holds only one of those, and has no type if it holds both. Tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet.
 - **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).
 - **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file.
+- `JellyfinApi::ItemQuery` answers `/Items`. It filters films, shows, seasons and episodes each in their own table, then sorts and pages them in one query.
+- Resume has what's part-way through and Next Up the episode after the last finished, both from `ContinueWatching`. Versions of an episode are one item with several `MediaSources`.
 - Progress goes to the same `Watch` as the website.
 - Parameter names are matched in any case. `rivulet_test.rb` makes the requests that Rivulet makes.
 
@@ -139,7 +141,7 @@ An episode is a `Video` with a `season`, an `episode_number` and, for a file tha
 - Different files of one episode are separate videos, and `Season#episode_versions` puts them together.
 - `ContinueWatching` has one entry for each show: the episode in progress, or the first unseen one after the last that was finished. Specials (season 0) never follow an ordinary episode. Removing a show clears `continuing` on its watches.
 - A season goes with its last episode, and a show with its last season. Exports don't include shows.
-- Jellyfin apps still see episodes as movies.
+- `FetchShowPicturesJob` gets a show's poster and backdrop. A show without one uses a picture from its newest episode (`Show#stand_in`).
 
 ## Markers
 

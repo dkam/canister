@@ -7,14 +7,19 @@ class ContinueWatching
   # watch is nil for an episode that hasn't been started
   Entry = Struct.new(:video, :watch, :at) do
     def show = video.show
+
+    def started? = watch&.resume_at.present?
   end
 
-  def initialize(user)
+  # videos can be a scope of the ones to look at
+  def initialize(user, videos: nil, limit: LIMIT)
     @user = user
+    @watches = videos ? user.watches.where(video_id: videos.select(:id)) : user.watches
+    @limit = limit
   end
 
   def entries
-    (films + shows).sort_by(&:at).reverse.first(LIMIT)
+    (films + shows).sort_by(&:at).reverse.first(@limit)
   end
 
   # The one for a show, nil if there's nothing to carry on with
@@ -23,22 +28,22 @@ class ContinueWatching
     entry(watch) if watch
   end
 
-  private
-
   def films
-    @user.watches.to_continue.merge(Video.where(season_id: nil)).includes(:video).limit(LIMIT)
+    @watches.to_continue.merge(Video.where(season_id: nil)).includes(:video).limit(@limit)
       .map { |watch| Entry.new(watch.video, watch, watch.last_watched_at) }
   end
 
   # Finishing a show leaves nothing to show for it, so look past the first few
   def shows
-    latest_watches.limit(LIMIT * 4).lazy.filter_map { |watch| entry(watch) }.first(LIMIT)
+    latest_watches.limit(@limit * 4).lazy.filter_map { |watch| entry(watch) }.first(@limit)
   end
+
+  private
 
   # The last thing they watched of each show. SQLite takes the rest of the row from the
   # one that has the MAX.
   def latest_watches
-    ids = @user.watches.joins(video: :season).where(continuing: true)
+    ids = @watches.joins(video: :season).where(continuing: true)
       .where("watches.position >= ? OR watches.play_count > 0", Watch::STARTED_AFTER)
       .group("seasons.show_id").select("watches.id, MAX(watches.last_watched_at)")
     @user.watches.where("watches.id IN (SELECT id FROM (#{ids.to_sql}))").joins(video: :season)

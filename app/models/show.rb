@@ -8,6 +8,7 @@ class Show < ApplicationRecord
   IDS = [:tvdb_id, :tmdb_id, :imdb_id].freeze
 
   has_one_attached :poster
+  has_one_attached :backdrop
   has_many :seasons, dependent: :destroy
   has_many :episodes, through: :seasons
   has_many :sources, class_name: "ShowSource", dependent: :destroy
@@ -61,6 +62,24 @@ class Show < ApplicationRecord
   end
 
   def display_title = title
+
+  # The episode that lends the show a picture when it has none. Lists set it, so that
+  # it isn't looked up for each show.
+  attr_writer :stand_in
+
+  def stand_in
+    @stand_in = episodes.order(created_at: :desc, id: :desc).first unless defined?(@stand_in)
+    @stand_in
+  end
+
+  # The specials first, so that Continue watching goes on from the last proper episode
+  def mark_watched(user)
+    transaction { seasons.sort_by { |season| season.number.to_i }.each { |season| season.mark_watched(user) } }
+  end
+
+  def mark_unwatched(user)
+    user.watches.where(video_id: episodes.select(:id)).delete_all
+  end
 
   def libraries
     Library.visible.where(id: MediaFile.where(media_item_id: episodes.select(:id)).select(:library_id)).order(:name)

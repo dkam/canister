@@ -2,22 +2,25 @@
 # that Canister gave it out. Jellyfin puts a tag in the address, which changes when
 # the picture does. Here the tag is signed as well.
 module JellyfinApi::Picture
-  # Nil if there's no picture
-  def self.tag(record)
-    blob = attachment(record)&.blob
+  # Nil if there's no picture. Only a show has a backdrop of its own.
+  def self.tag(record, type = "Primary")
+    blob = attachment(record, type)&.blob
     sign(record.id, blob.id) if blob
   end
 
   # The picture behind a tag, if the tag was made for this record and is still current
-  def self.find(record, tag)
-    blob = attachment(record)&.blob
+  def self.find(record, tag, type = "Primary")
+    blob = attachment(record, type)&.blob
     blob if blob && ActiveSupport::SecurityUtils.secure_compare(sign(record.id, blob.id), tag.to_s)
   end
 
-  def self.attachment(record)
+  def self.attachment(record, type)
     case record
     when Video then record.screenshots.min_by(&:id)&.image_attachment
     when Person then record.image_attachment
+    when Show
+      own = type.casecmp?("Backdrop") ? record.backdrop_attachment : record.poster_attachment
+      own || (attachment(record.stand_in, type) if record.stand_in)
     end
   end
 
