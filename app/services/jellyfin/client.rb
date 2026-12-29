@@ -103,6 +103,20 @@ module Jellyfin
       end
     end
 
+    # The shows in a library, by id. Episodes only have their show's name and id.
+    def series(view_id, user_id:)
+      shows = {}
+      loop do
+        page = get("/Items", {
+          userId: user_id, parentId: view_id, recursive: true, includeItemTypes: "Series",
+          fields: "ProviderIds,Overview", sortBy: "SortName", startIndex: shows.size, limit: PAGE_SIZE
+        }, timeout: LIST_TIMEOUT).fetch("Items", [])
+        known = shows.size
+        page.each { |show| shows[show["Id"]] = show }
+        return shows if page.size < PAGE_SIZE || shows.size == known
+      end
+    end
+
     def videos(view_id, user_id:, start: 0, limit: 1, timeout: READ_TIMEOUT)
       get("/Items", {
         userId: user_id, parentId: view_id, recursive: true, includeItemTypes: VIDEO_TYPES,

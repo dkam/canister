@@ -1,4 +1,4 @@
-<%# Locals: item (a Video or an Image) %>
+<%# Locals: item (a Video, an Image or a Show) %>
 <%# Title + studio + rating %>
 <div class="flex items-start justify-between gap-3 mb-4">
   <div class="flex-1 min-w-0">
@@ -21,7 +21,7 @@
              class="w-full text-xl font-bold bg-transparent border border-indigo-400 rounded px-1 py-0.5 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
              hidden>
     </div>
-    <% if item.studio.present? %>
+    <% if item.try(:studio).present? %>
       <%= link_to item.studio.name, studio_path(item.studio),
             class: "text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium" %>
     <% end %>

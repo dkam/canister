@@ -251,4 +251,35 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     other.destroy!
     assert_equal Library.clips, @library.reload.clips_destination
   end
+
+  # Made by hand before a Jellyfin library needed a server
+  test "a Jellyfin library with no server can be seen, scanned and deleted" do
+    library = Library.new(name: "By hand", kind: "jellyfin", path: "http://jellyfin.example:8096")
+    library.save!(validate: false)
+    video = Video.create!(title: "Orphan", path: "orphan.mp4", library: library)
+
+    get libraries_path
+    assert_response :success
+    assert_select "td", text: "No server"
+    assert_select "td", text: library.path
+
+    get library_path(library)
+    assert_response :success
+    assert_select "a[href=?]", new_jellyfin_server_path, text: "Add the server"
+    assert_select "form[action=?]", scan_library_path(library), count: 0
+
+    get edit_library_path(library)
+    assert_response :success
+    get video_path(video)
+    assert_response :success
+    get stream_video_path(video)
+    assert_response :not_found
+
+    assert_nothing_raised { ScanService.run }
+    assert_equal :unknown, library.backend.file_status(video.path)
+
+    perform_enqueued_jobs(only: DestroyLibraryJob) { delete library_path(library) }
+    assert_redirected_to libraries_path
+    assert_not Library.exists?(library.id)
+  end
 end

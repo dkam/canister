@@ -29,7 +29,7 @@
     <div>
       <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2">Show</p>
       <div class="space-y-1">
-        <% [["Everything", ""], ["Videos", "video"], ["GIFs", "gif"], ["Images", "image"]].each do |label, value| %>
+        <% [["Everything", ""], ["TV shows", "show"], ["Videos", "video"], ["GIFs", "gif"], ["Images", "image"]].each do |label, value| %>
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="radio" name="media_type" value="<%= value %>"
                    <%= "checked" if params[:media_type].to_s == value %>

@@ -8,6 +8,7 @@ class JellyfinServer < ApplicationRecord
   VIDEO_LIBRARIES = ["movies", "tvshows", "musicvideos", "homevideos", nil].freeze
 
   has_many :libraries, dependent: :restrict_with_error
+  has_many :show_sources, dependent: :delete_all
 
   validates :name, :url, :jellyfin_id, presence: true
 

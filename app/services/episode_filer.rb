@@ -1,0 +1,61 @@
+# Puts a library's videos in their shows and seasons as a scan finds them, from what
+# the library's backend says about each (Library::Backend#episode). Keep one for the
+# whole scan, because it remembers the shows it has looked up.
+class EpisodeFiler
+  def initialize(library)
+    @library = library
+    @shows = {}
+    @seasons = {}
+  end
+
+  # When copies of a video disagree about where it belongs, its main copy decides
+  def file(video, path)
+    episode = @library&.backend&.episode(path) or return
+    return if video.season_id && !(video.library_id == @library.id && video.path == path)
+
+    show = show_for(episode)
+    season = season_for(show, episode)
+    video.assign_attributes(season: season, episode_number: episode.number, last_episode_number: episode.last_number)
+    # Before there were shows, a title had to say which one it was from
+    video.title = episode.title if video.title == episode.former_title
+    return unless video.changed?
+
+    left = video.season_id_was && Season.find_by(id: video.season_id_was)
+    video.save!
+    left&.remove_if_empty unless left == season
+  end
+
+  private
+
+  def show_for(episode)
+    known = @shows[episode.show_id]
+    return known if known && Show.exists?(known.id)
+
+    @shows[episode.show_id] = find_or_create_show(episode).tap do |show|
+      FetchPosterJob.perform_later(show.id) if episode.show[:poster] && !show.poster.attached?
+    end
+  end
+
+  # In a transaction, so that scans of two libraries can't both create it
+  def find_or_create_show(episode)
+    details = episode.show.except(:poster)
+    Show.transaction do
+      source = ShowSource.find_or_initialize_by(jellyfin_server: @library.jellyfin_server, external_id: episode.show_id)
+      show = source.show || Show.matching(**details.except(:details)) || Show.new
+      # Only what's missing, so nothing typed here is lost
+      details.each { |name, value| show[name] = value if show[name].blank? }
+      show.save! if show.changed?
+      source.update!(show: show)
+      show
+    end
+  end
+
+  def season_for(show, episode)
+    known = @seasons[[show.id, episode.season_number]]
+    return known if known && Season.exists?(known.id)
+
+    @seasons[[show.id, episode.season_number]] = Season.transaction do
+      show.seasons.find_or_create_by!(number: episode.season_number)
+    end
+  end
+end

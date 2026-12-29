@@ -112,7 +112,7 @@ A `Watch` is one user's place in one video: `position`, `play_count` and `last_w
 
 - The player saves every 10 seconds while playing, and on pause, on leaving and at the end (`Videos::WatchesController`). A `?t=` link wins over the saved place. A marker's own page and a looping marker save nothing.
 - 90% through counts as finished, which adds a play and starts from the beginning next time. The first 10 seconds don't count as started (`Watch`).
-- Continue watching tops the home page when nothing is filtered, for videos of five minutes or more.
+- Continue watching tops the home page when nothing is filtered (`ContinueWatching`), for films of five minutes or more and episodes of any length.
 - `User#link` merges the watches of the two users. Exports don't include them.
 
 ## Jellyfin Apps
@@ -127,6 +127,19 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 - **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file.
 - Progress goes to the same `Watch` as the website.
 - Parameter names are matched in any case. `rivulet_test.rb` makes the requests that Rivulet makes.
+
+## TV Shows
+
+An episode is a `Video` with a `season`, an `episode_number` and, for a file that holds several, a `last_episode_number`. A `Season` belongs to a `Show`. They have tables of their own rather than being `Collection`s, because an episode is in exactly one season, and that's what says which comes next.
+
+- A scan files episodes with `EpisodeFiler`, from `Library::Backend#episode`. Only `JellyfinBackend` answers it so far. Files that are already known are filed as well, without reading them. A video's main copy decides where it belongs.
+- `ShowSource` is what each Jellyfin server calls a show. `Show.matching` joins shows from two servers by TVDB, TMDB or IMDb id, or else by name and year. A scan only fills in what's missing, so names typed here stay.
+- `MediaGrid` is behind All and Videos: one card for each show. Shows and episodes both have tags and ratings, and an episode that matches a filter by itself is shown by itself.
+- An episode's title doesn't have the show in it. Use `Video#full_title` where nothing else says which show it is.
+- Different files of one episode are separate videos, and `Season#episode_versions` puts them together.
+- `ContinueWatching` has one entry for each show: the episode in progress, or the first unseen one after the last that was finished. Specials (season 0) never follow an ordinary episode. Removing a show clears `continuing` on its watches.
+- A season goes with its last episode, and a show with its last season. Exports don't include shows.
+- Jellyfin apps still see episodes as movies.
 
 ## Markers
 

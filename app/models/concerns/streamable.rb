@@ -116,8 +116,12 @@ module Streamable
     media_exists?
   end
 
+  # FFmpeg converts these two, so they do for any codec, such as the MPEG-4 of an old
+  # AVI. A blank one hasn't been probed yet.
   def build_hls_stream
-    return nil unless video_codec.in?(Canister::VALID_HTML5_CODECS)
+    return nil if video_codec.blank?
+
+    video_copy = video_codec == "h264" && hls_copy_safe == true
 
     {
       kind: :hls,
@@ -128,13 +132,16 @@ module Streamable
       # grid. Otherwise copied segments drift from the uniform manifest and seek
       # restarts land on different keyframes, causing periodic forward jumps.
       # Re-encoding with forced keyframes (the non-copy path) avoids this.
-      video_copy: video_codec == "h264" && hls_copy_safe == true,
-      audio_transcode: !audio_codec.in?(%w[aac mp3])
+      video_copy: video_copy,
+      # Copied audio starts at the keyframe before the place that was asked for, but
+      # converted video starts exactly there. Together they'd put the segments after a
+      # seek out of step, so the audio is only copied along with the video.
+      audio_transcode: !video_copy || !audio_codec.in?(%w[aac mp3])
     }
   end
 
   def build_mp4_stream
-    return nil unless video_codec.in?(Canister::VALID_HTML5_CODECS)
+    return nil if video_codec.blank?
 
     video_copy = video_codec == "h264"
     audio_copy = audio_codec.in?(%w[aac mp3])

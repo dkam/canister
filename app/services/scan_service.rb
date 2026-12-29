@@ -41,11 +41,12 @@ class ScanService
         library.backend.list_files(extensions: library.scan_extensions)
       end
       Rails.logger.info("Starting scan of #{scan_paths.count} files in #{library.name} (#{library.path})")
+      filer = EpisodeFiler.new(library)
       scan&.listed(scan_paths.count)
       scan_paths.each_with_index do |relative_path, done|
         break if scan && !scan.continue?(done)
 
-        ScanService.new(path: relative_path, library: library).start
+        ScanService.new(path: relative_path, library: library, filer: filer).start
       rescue ScriptError, StandardError => e
         Rails.logger.error("Error scanning #{relative_path}: #{e.inspect} --> #{e.backtrace&.first}")
         Rails.error.report(e, handled: true, context: {library: library.name, path: relative_path})
@@ -59,7 +60,8 @@ class ScanService
     GenerateSpriteJob.perform_later(video.id) if video.seek_previews?
   end
 
-  def initialize(path:, library:)
+  def initialize(path:, library:, filer: EpisodeFiler.new(library))
+    @filer = filer
     @path = path
     @library = library
     @backend = library&.backend
@@ -73,6 +75,7 @@ class ScanService
     item = @file ? @file.media_item : (Gallery.find_by(path: @path) if @klass == Gallery)
     if item
       repair_failed_checksum(@file || item)
+      file_episode(item)
       generate_missing_thumbnail(item)
       return nil
     end
@@ -101,6 +104,7 @@ class ScanService
       nil
     else
       record_copy(item, checksum)
+      file_episode(item)
       generate_missing_thumbnail(item)
       generate_missing_seek_previews(item)
       nil
@@ -218,6 +222,7 @@ class ScanService
     return start unless added
 
     Rails.logger.info("#{@path} doesn't exist.  Created new item.")
+    file_episode(item)
 
     case item
     when Video
@@ -228,6 +233,10 @@ class ScanService
     end
 
     @path
+  end
+
+  def file_episode(item)
+    @filer.file(item, @path) if item.is_a?(Video)
   end
 
   def generate_missing_thumbnail(item)

@@ -5,13 +5,18 @@
 # has it, and is only for people to read and to tell what kind of file it is.
 class Library::JellyfinBackend < Library::HttpBackend
   # What a scan learns about a file from the server's listing
-  Entry = Struct.new(:id, :size, :details)
+  Entry = Struct.new(:id, :size, :details, :episode)
+
+  # An episode's show is described by what a new Show would start with, and whether
+  # there's a poster to fetch
+  Episode = Data.define(:show_id, :show, :season_number, :number, :last_number, :title, :former_title)
 
   TICKS_PER_SECOND = 10_000_000.0
   PICTURE_WIDTH = 640
 
   def list_files(extensions:)
     @entries = {}
+    @series = nil
     wanted = extensions.map(&:downcase)
 
     client.each_video(view_id, user_id: server.user_id) do |item|
@@ -20,7 +25,8 @@ class Library::JellyfinBackend < Library::HttpBackend
         path = path_of(source, item)
         next unless wanted.include?(File.extname(path).downcase.delete_prefix("."))
 
-        @entries[path] = Entry.new(source["Id"], source["Size"], details_of(item, source, sources.many?))
+        version = source["Name"] if sources.many?
+        @entries[path] = Entry.new(source["Id"], source["Size"], details_of(item, source, version), episode_of(item, version))
       end
     end
     @entries.keys
@@ -36,6 +42,10 @@ class Library::JellyfinBackend < Library::HttpBackend
 
   def details(relative_path)
     @entries&.dig(relative_path)&.details || {}
+  end
+
+  def episode(relative_path)
+    @entries&.dig(relative_path)&.episode
   end
 
   # The listing says how big each file is, which saves a scan from asking
@@ -145,9 +155,9 @@ class Library::JellyfinBackend < Library::HttpBackend
   end
 
   # What a new video starts with, which saves reading the file to find out
-  def details_of(item, source, one_of_several)
+  def details_of(item, source, version)
     {
-      title: title_of(item, (source["Name"] if one_of_several)),
+      title: title_of(item, version),
       details: item["Overview"].presence,
       date: item["PremiereDate"]&.to_date,
       **format_of(source)
@@ -158,12 +168,47 @@ class Library::JellyfinBackend < Library::HttpBackend
 
   def title_of(item, version)
     title = item["Name"]
-    if item["Type"] == "Episode" && item["SeriesName"].present?
-      season, episode = item.values_at("ParentIndexNumber", "IndexNumber")
-      number = format("S%02dE%02d", season, episode) if season && episode
-      title = [item["SeriesName"], number, title].compact.join(" - ")
-    end
+    # An episode's show is a record of its own. Without an id it can't be, so is named here.
+    title = title_with_show(item) if item["Type"] == "Episode" && !in_show?(item)
     version ? "#{title} (#{version})" : title
+  end
+
+  def title_with_show(item)
+    season, episode = item.values_at("ParentIndexNumber", "IndexNumber")
+    number = format("S%02dE%02d", season, episode) if season && episode
+    [item["SeriesName"].presence, number, item["Name"]].compact.join(" - ")
+  end
+
+  def in_show?(item)
+    item["Type"] == "Episode" && item["SeriesName"].present? && item["SeriesId"].to_s.match?(Jellyfin::Client::ID)
+  end
+
+  def episode_of(item, version)
+    return unless in_show?(item)
+
+    former = title_with_show(item)
+    Episode.new(
+      show_id: item["SeriesId"], show: show_of(item),
+      season_number: item["ParentIndexNumber"], number: item["IndexNumber"], last_number: item["IndexNumberEnd"],
+      title: title_of(item, version), former_title: version ? "#{former} (#{version})" : former
+    )
+  end
+
+  # Asked for once there's an episode, so a library of films doesn't
+  def show_of(item)
+    @series ||= client.series(view_id, user_id: server.user_id)
+    show = @series[item["SeriesId"]] || {}
+    ids = show["ProviderIds"] || {}
+    {
+      title: item["SeriesName"], details: show["Overview"].presence, date: date_of(show),
+      tvdb_id: ids["Tvdb"], tmdb_id: ids["Tmdb"], imdb_id: ids["Imdb"], poster: show.dig("ImageTags", "Primary").present?
+    }
+  end
+
+  def date_of(show)
+    show["PremiereDate"]&.to_date || (Date.new(show["ProductionYear"]) if show["ProductionYear"])
+  rescue Date::Error
+    nil
   end
 
   # Nothing unless it's all there, so that the file is probed instead

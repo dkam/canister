@@ -61,10 +61,53 @@ class Library::JellyfinBackendTest < ActiveSupport::TestCase
     assert_nil GeneratePreviewService.new(video: video).start
   end
 
-  test "an episode is named after its series" do
+  test "a scan puts episodes in their show, and asks for the show once" do
+    stub_items([jellyfin_episode(1, 1, "Pilot", BYTES), jellyfin_episode(1, 2, "Tabula Rasa", BYTES.reverse, IndexNumberEnd: 3)])
+    asked = stub_series([jellyfin_show(Overview: "A plane crashes.", PremiereDate: "2004-09-22T00:00:00.0000000Z",
+      ProviderIds: {"Tvdb" => "73739"}, ImageTags: {"Primary" => "abc"})])
+    ScanService.run(library_id: @library.id)
+
+    show = Show.sole
+    assert_equal ["Lost", "A plane crashes.", Date.new(2004, 9, 22), "73739"], show.values_at(:title, :details, :date, :tvdb_id)
+    assert_equal [["Pilot", 1, nil], ["Tabula Rasa", 2, 3]], show.seasons.sole.episodes.order(:episode_number).pluck(:title, :episode_number, :last_episode_number)
+    assert_enqueued_jobs 1, only: FetchPosterJob
+    assert_requested asked, times: 1
+
+    stub_jellyfin(:get, "/Items/#{SHOW_ID}/Images/Primary", "jpeg", query: {maxWidth: 640, format: "Jpg"})
+    FetchPosterJob.perform_now(show.id)
+    assert_equal "jpeg", show.reload.poster.download
+  end
+
+  test "episodes scanned before there were shows are filed by the next scan" do
+    video = add_video
+    video.update!(title: "Lost - S01E02 - Pilot", season: nil)
+    stub_items([jellyfin_film(name: "Pilot", Type: "Episode", SeriesName: "Lost", SeriesId: SHOW_ID, ParentIndexNumber: 1, IndexNumber: 2)])
+    stub_series([jellyfin_show])
+    ScanService.run(library_id: @library.id)
+    assert_equal ["Pilot", "S1 E2", "Lost"], [video.reload.title, video.episode_label, video.show.title]
+
+    video.update!(title: "My own title")
+    video.show.update!(title: "My own name")
+    stub_items([jellyfin_film(name: "Pilot", Type: "Episode", SeriesName: "Lost", SeriesId: SHOW_ID, ParentIndexNumber: 2, IndexNumber: 1)])
+    ScanService.run(library_id: @library.id)
+    assert_equal ["My own title", "S2 E1", "My own name"], [video.reload.title, video.episode_label, video.show.title]
+    assert_equal [2], Show.sole.seasons.map(&:number)
+  end
+
+  test "the same show on two servers is one show" do
+    show = Show.create!(title: "Lost", tvdb_id: "73739")
+    stub_items([jellyfin_episode(1, 1, "Pilot", BYTES)])
+    stub_series([jellyfin_show(Name: "Lost (2004)", ProviderIds: {"Tvdb" => "73739"})])
+    ScanService.run(library_id: @library.id)
+    assert_equal [show, "Lost"], [Show.sole, Show.sole.title]
+    assert_equal [[@server.id, SHOW_ID]], show.sources.pluck(:jellyfin_server_id, :external_id)
+  end
+
+  test "an episode of a show the server doesn't know is named after it" do
     stub_items([jellyfin_film(name: "Pilot", Type: "Episode", SeriesName: "Lost", ParentIndexNumber: 1, IndexNumber: 2)])
     backend.list_files(extensions: %w[mp4])
     assert_equal "Lost - S01E02 - Pilot", backend.details(PATH)[:title]
+    assert_nil backend.episode(PATH)
   end
 
   test "the same film on two servers is one video with two copies" do
