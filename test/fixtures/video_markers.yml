@@ -1,5 +1,4 @@
 marker:
   video: video
-  title: 'Marker with One Tag'
+  title: 'Marker'
   seconds: 5
-  primary_tag: tag_0

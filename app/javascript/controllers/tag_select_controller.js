@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import TomSelect from "tom-select"
+import { remoteSelect } from "remote_select"
 
 // TomSelect-based multi-select for tags.
 // Values: param (video|image), url (PATCH endpoint), searchUrl (GET /tags/search.json)
@@ -9,33 +9,9 @@ export default class extends Controller {
   connect() {
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
 
-    this.ts = new TomSelect(this.element.querySelector("select"), {
-      plugins: ["remove_button"],
-      valueField: "id",
-      labelField: "name",
-      searchField: "name",
-      create: (input, callback) => {
-        fetch(this.createUrlValue, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": csrfToken,
-            "Accept": "application/json"
-          },
-          body: JSON.stringify({ name: input })
-        })
-          .then(r => r.json())
-          .then(data => callback({ id: data.id, name: data.name }))
-          .catch(() => callback())
-      },
-      load: (query, callback) => {
-        if (!query.length) return callback()
-        const url = `${this.searchUrlValue}?q=${encodeURIComponent(query)}`
-        fetch(url, { headers: { "Accept": "application/json" } })
-          .then(r => r.json())
-          .then(data => callback(data))
-          .catch(() => callback())
-      },
+    this.ts = remoteSelect(this.element.querySelector("select"), {
+      searchUrl: this.searchUrlValue,
+      createUrl: this.createUrlValue,
       onChange: () => {
         const ids = this.ts.getValue()
         fetch(this.urlValue, {

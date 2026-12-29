@@ -71,6 +71,14 @@ People are named by hand; nothing creates a `Person` automatically.
 
 Detection and embedding run in-process from the models in `vendor/models` (`bin/fetch-face-models`).
 
+## Markers
+
+A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it has `end_seconds`. Only the time is required. It can have a title, tags and people, and is named after those when it has no title (`#label`).
+
+- **B** while watching marks the moment and carries on. "Add marker" pauses and opens the editor.
+- Naming someone on a marker also adds them to the video.
+- `video_markers/_list` carries the markers as JSON, and the `markers` controller hands it to the player, which draws dots for spots and stacked bars for stretches.
+
 ## Related Projects (in `tmp/`)
 
 - `tmp/StashFrontend` — the original React frontend (being replaced)
@@ -148,29 +156,14 @@ Music video is the one content type that's categorically distinct — different 
 
 No STI for `kind` — subclassing is overkill for a single enum field. (Videos and images do use STI, because they behave differently. Audio files would be a third subclass.) No separate `Song` or `Album` models for now — music videos get optional `song_title` on the Video model; artist is covered by the existing `Person` association. Album-as-Collection breaks down because Collection groups Videos, not Songs. Defer if a real use case emerges.
 
-### Bookmarks & Snippets (replaces SceneMarker)
+### Marker clips
 
-`SceneMarker` is absorbed into `Video` via `parent_id` + timestamps. No separate model, no STI.
+Markers stay in their own table (see Markers above) rather than becoming videos, which need a file and a checksum.
 
-```
-Video
-  - parent_id (optional)       → source video
-  - start_seconds (optional)
-  - end_seconds (optional)
-  - [file via ActiveStorage, optional]
-```
+- **Markers page**: every marker in the library as a playing clip, filtered by tag and person.
+- **Promotion**: turn a marker into a video that can be downloaded and shared. Whether it gets its own file or stays virtual is undecided.
 
-States are implicit from the data:
-- `parent_id` + no file = **bookmark** — a named, tagged point of interest
-- `parent_id` + file = **snippet** — extracted clip, provenance preserved
-- No `parent_id` = **standalone video**
-
-Rules:
-- One level deep only — a child Video cannot itself be a parent
-- Multiple children can overlap (e.g. a 10s and a 30s snippet of the same moment are both valid)
-- Promotion from bookmark → snippet just attaches a file; no class change, no record duplication
-- ActiveStorage used for both generated clips and uploaded files — no distinction needed
-- Bookmarks/snippets inherit people and collection membership from their parent — no need to duplicate associations
+`GenerateMarkersService` and the marker `stream` and `preview` routes are left over from before and don't work yet.
 
 ### Jellyfin API Compatibility
 

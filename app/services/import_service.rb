@@ -257,17 +257,12 @@ class ImportService
             new_marker.seconds = marker["seconds"]
             new_marker.end_seconds = marker["end_seconds"] if marker["end_seconds"]
 
-            primary_tag = Tag.find_by(name: marker["primary_tag"])
-            if primary_tag
-              new_marker.primary_tag = primary_tag
-            else
-              Rails.logger.warn("Primary tag does not exist! #{marker["primary_tag"]}")
-            end
+            # Exports from before markers were simplified name a main tag separately
+            marker_tags = get_tags([marker["primary_tag"], *marker["tags"]].compact.uniq)
+            new_marker.tags = marker_tags if marker_tags
 
-            marker_tags = get_tags(marker["tags"])
-            if marker_tags
-              new_marker.tags = marker_tags
-            end
+            marker_people = get_people(marker["people"])
+            new_marker.people = marker_people if marker_people
 
             video.video_markers << new_marker
           }

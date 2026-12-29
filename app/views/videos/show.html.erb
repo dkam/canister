@@ -10,7 +10,6 @@
      data-player-vtt-value="<%= chapter_vtt_video_path(@video) %>"
      data-player-video-id-value="<%= @video.id %>"
      data-player-title-value="<%= j(@video.title.presence || File.basename(@video.path, '.*')) %>"
-     data-player-markers-value="<%= markers_json(@markers) %>"
      <%= "data-player-sprite-vtt-value=\"#{sprite_vtt_video_path(@video)}\"".html_safe if @video.sprite_vtt.attached? %>
      class="group/player bg-black relative">
   <video id="video-player-element"
@@ -133,31 +132,7 @@
 
       <%= render "shared/item_tags", item: @video %>
 
-      <%# Markers %>
-      <% if @markers.any? %>
-        <div data-controller="markers"
-             data-markers-video-id-value="<%= @video.id %>">
-          <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Video Markers</h3>
-          <div class="space-y-1 max-h-64 overflow-y-auto">
-            <% @markers.each do |marker| %>
-              <button data-action="click->markers#seek"
-                      data-seconds="<%= marker.seconds.to_i %>"
-                      class="w-full text-left flex items-center gap-3 p-2 rounded hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-sm group">
-                <span class="font-mono text-xs text-gray-400 w-12 shrink-0 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
-                  <%= format_duration(marker.seconds) %>
-                </span>
-                <% if marker.end_seconds.present? %>
-                  <span class="font-mono text-xs text-gray-400 shrink-0">
-                    → <%= format_duration(marker.end_seconds) %>
-                  </span>
-                <% end %>
-                <span class="text-gray-700 dark:text-gray-300 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 truncate"><%= marker.title %></span>
-                <span class="text-xs text-indigo-400 dark:text-indigo-300 ml-auto shrink-0"><%= marker.primary_tag.name %></span>
-              </button>
-            <% end %>
-          </div>
-        </div>
-      <% end %>
+      <%= render "video_markers/panel", video: @video %>
     </div>
 
     <%# Right: people %>

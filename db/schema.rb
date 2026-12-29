@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -178,6 +178,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_170000) do
     t.index ["name"], name: "index_people_on_name"
   end
 
+  create_table "people_video_markers", id: false, force: :cascade do |t|
+    t.uuid "person_id", null: false
+    t.uuid "video_marker_id", null: false
+    t.index ["person_id"], name: "index_people_video_markers_on_person_id"
+    t.index ["video_marker_id"], name: "index_people_video_markers_on_video_marker_id"
+  end
+
   create_table "people_videos", id: false, force: :cascade do |t|
     t.uuid "person_id", null: false
     t.uuid "video_id", null: false
@@ -247,12 +254,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_170000) do
   create_table "video_markers", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.decimal "end_seconds"
-    t.uuid "primary_tag_id", null: false
     t.decimal "seconds", null: false
-    t.string "title", null: false
+    t.string "title"
     t.datetime "updated_at", null: false
     t.uuid "video_id", null: false
-    t.index ["primary_tag_id"], name: "index_video_markers_on_primary_tag_id"
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end
 
@@ -264,11 +269,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_170000) do
   add_foreign_key "faces", "people"
   add_foreign_key "media_items", "libraries"
   add_foreign_key "media_items", "studios"
+  add_foreign_key "people_video_markers", "people"
+  add_foreign_key "people_video_markers", "video_markers"
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "media_items", column: "video_id"
   add_foreign_key "taggings", "tags"
   add_foreign_key "video_markers", "media_items", column: "video_id"
-  add_foreign_key "video_markers", "tags", column: "primary_tag_id"
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.

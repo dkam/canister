@@ -1,0 +1,24 @@
+<%# Locals: video. The markers controller passes data-items on to the seek bar. %>
+<% markers = video.video_markers.includes(:tags, :people).to_a %>
+<div id="marker-list" data-markers-target="list" data-items="<%= markers_json(markers) %>" class="space-y-1 max-h-80 overflow-y-auto">
+  <% if markers.empty? %>
+    <p class="text-sm text-gray-400 dark:text-gray-500">Press B while watching to mark a moment.</p>
+  <% end %>
+  <% markers.each do |marker| %>
+    <div class="group flex items-start rounded hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-sm">
+      <button type="button" data-action="markers#seek" data-markers-seconds-param="<%= marker.seconds.to_f %>"
+              class="flex-1 min-w-0 flex items-start gap-2 p-2 text-left">
+        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" style="background-color: <%= marker_color(marker) %>"></span>
+        <span class="min-w-0">
+          <span class="block truncate text-gray-700 dark:text-gray-300"><%= marker.label %></span>
+          <span class="block font-mono text-xs text-gray-400"><%= format_duration(marker.seconds) %><%= " → #{format_duration(marker.end_seconds)}" if marker.end_seconds %></span>
+          <% if marker.title.present? && (names = (marker.people + marker.tags).filter_map(&:name)).any? %>
+            <span class="block truncate text-xs text-indigo-500 dark:text-indigo-300"><%= names.join(", ") %></span>
+          <% end %>
+        </span>
+      </button>
+      <%= link_to "Edit", edit_video_video_marker_path(video, marker), data: {turbo_frame: "marker-editor"}, "aria-label": "Edit #{marker.label}",
+            class: "p-2 text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400" %>
+    </div>
+  <% end %>
+</div>

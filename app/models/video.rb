@@ -163,7 +163,7 @@ class Video < MediaItem
     video_markers.each do |marker|
       end_time = marker.end_seconds.present? ? marker.end_seconds : marker.seconds
       vtt.push("#{get_vtt_time(marker.seconds)} --> #{get_vtt_time(end_time)}")
-      vtt.push(marker.title)
+      vtt.push(marker.label)
       vtt.push("")
     end
 

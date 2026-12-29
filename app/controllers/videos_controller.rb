@@ -21,7 +21,6 @@ class VideosController < ApplicationController
 
   # GET /videos/:id
   def show
-    @markers = @video.video_markers.includes(:primary_tag)
     @stream_endpoints = build_stream_endpoints(@video)
   end
 
