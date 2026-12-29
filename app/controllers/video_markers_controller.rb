@@ -36,16 +36,6 @@ class VideoMarkersController < ApplicationController
     render turbo_stream: [list_stream, editor_stream(nil)]
   end
 
-  # GET /videos/:video_id/video_markers/:id/stream
-  def stream
-    send_file @video_marker.stream_file_path, disposition: 'inline'
-  end
-
-  # GET /videos/:video_id/video_markers/:id/preview
-  def preview
-    send_file @video_marker.stream_preview_path, disposition: 'inline'
-  end
-
   private
 
   def set_video
