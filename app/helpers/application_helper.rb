@@ -21,6 +21,11 @@ module ApplicationHelper
     rails_storage_proxy_path(attachment)
   end
 
+  # What to save a video as. Browsers replace characters that aren't allowed.
+  def download_name(video)
+    "#{video.display_title}#{File.extname(video.path)}"
+  end
+
   def rating_stars(rating)
     return "" unless rating
     full = (rating.to_f / 20).round
@@ -39,10 +44,29 @@ module ApplicationHelper
     h > 0 ? format("%d:%02d:%02d", h, m, s) : format("%d:%02d", m, s)
   end
 
+  # Where the player can get a video from, best first
+  def stream_endpoints(video)
+    url_for_kind = {
+      direct: stream_video_path(video),
+      hls: stream_hls_video_path(video),
+      progressive: stream_mp4_video_path(video)
+    }
+
+    video.available_streams.map do |s|
+      s.except(:kind).merge(
+        url: url_for_kind.fetch(s[:kind]),
+        seek_mode: s[:seek_mode].to_s,
+        video_copy: s[:video_copy],
+        audio_transcode: s[:audio_transcode]
+      )
+    end
+  end
+
   # Marker descriptors for the player timeline overlay.
   def markers_json(markers)
     markers.map { |m|
       {
+        id: m.id,
         seconds: m.seconds.to_f,
         end_seconds: m.end_seconds&.to_f,
         title: m.label,

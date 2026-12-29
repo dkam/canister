@@ -155,4 +155,28 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to library_path(@library)
   end
+
+  test "chooses where clips go, among libraries that can take them" do
+    Library.create!(name: "Bucket", path: "s3://films", kind: "s3", read_only: true)
+    other = Library.create!(name: "Other", path: "/other", kind: "local")
+    get edit_library_path(@library)
+    assert_equal ["The Clips library", "This library, in its clips folder", "Other, in its clips folder"],
+      css_select("#library_clips_library_id option").map(&:text)
+
+    patch library_path(@library), params: {library: {clips_library_id: other.id}}
+    assert_equal other, @library.reload.clips_destination
+
+    patch library_path(@library), params: {library: {clips_library_id: ""}}
+    assert_equal Library.clips, @library.reload.clips_destination
+
+    patch library_path(@library), params: {library: {clips_library_id: Library.find_by(name: "Bucket").id}}
+    assert_response :unprocessable_entity
+  end
+
+  test "deleting the library clips went to sends them to Clips again" do
+    other = Library.create!(name: "Other", path: "/other", kind: "local")
+    @library.update!(clips_library: other)
+    other.destroy!
+    assert_equal Library.clips, @library.reload.clips_destination
+  end
 end

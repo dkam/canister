@@ -8,6 +8,8 @@ class Video < MediaItem
   has_and_belongs_to_many :people, join_table: :people_videos
   has_one :gallery, as: :ownable, dependent: :nullify
   has_many :video_markers, -> { order(seconds: :asc) }, dependent: :destroy
+  # For a video made from a marker. The marker outlives it.
+  has_one :source_marker, class_name: "VideoMarker", foreign_key: :promoted_video_id, inverse_of: :promoted_video, dependent: :nullify
   has_many :screenshots, dependent: :destroy
   has_many :faces, dependent: :destroy
   has_many :face_groups, dependent: :destroy

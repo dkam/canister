@@ -46,11 +46,14 @@ Rails.application.routes.draw do
       get :sprite
     end
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
+    resource :location, only: :update, controller: "videos/locations"
     resource :cast_check, only: :create, controller: "videos/cast_checks"
-    resources :video_markers, only: [:create, :edit, :update, :destroy]
+    resources :video_markers, only: [:create, :edit, :update, :destroy] do
+      resource :promotion, only: [:create, :destroy], controller: "video_markers/promotions"
+    end
   end
 
-  resources :markers, only: :index
+  resources :markers, only: [:index, :show]
 
   resources :images, only: [:index, :show, :update] do
     member do

@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
+// A link to a marker, which starts playing when it opens.
 // Plays a marker's clip while it's on screen, or under the pointer for anyone who
 // has asked their system for less motion
 export default class extends Controller {

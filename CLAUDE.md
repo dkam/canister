@@ -95,6 +95,10 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - Naming someone on a marker also adds them to the video.
 - `video_markers/_list` carries the markers as JSON, and the `markers` controller hands it to the player, which draws dots for spots and stacked bars for stretches.
 - `/markers` (`MarkersController`) shows them all as playing clips. `GenerateMarkerClipJob` cuts a marker's clip when it's made or moved, and "Generate missing marker clips" on the Jobs page catches any without one.
+- `/markers/:id` plays only that marker, in the ordinary player (`videos/_player` with a `marker`), and "View in video" opens the film there. A spot plays for ten seconds.
+- The loop button repeats a marker that has an end. The player does the looping, and seeking outside the marker ends it. With `loop_markers` on, opening a marker's page or jumping to one starts the loop.
+- "Make video" promotes a marker with an end (`MarkerPromoter`): it's re-encoded into its own file and becomes an ordinary `Video` with `made_from_marker` set. The marker keeps `promoted_video`, and changing the marker doesn't change the video.
+- Those files go to the film's `Library#clips_destination`: the built-in Clips library (`Library.clips`, in `storage/clips`), or a writable local library's `clips/` folder. "Move to…" on a clip's page moves one (`ClipMover`). Canister only ever moves or deletes files it made.
 - `/videos/:id?t=12.5` opens a video at that time.
 
 ## Related Projects (in `tmp/`)
@@ -173,10 +177,6 @@ Two values only: `:video` (default) and `:music_video`.
 Music video is the one content type that's categorically distinct — different UI (artist/song vs cast/studio), different browse/filter behaviour. Everything else (movies, episodes, clips) is inferable from collection membership + duration and doesn't need explicit typing.
 
 No STI for `kind` — subclassing is overkill for a single enum field. (Videos and images do use STI, because they behave differently. Audio files would be a third subclass.) No separate `Song` or `Album` models for now — music videos get optional `song_title` on the Video model; artist is covered by the existing `Person` association. Album-as-Collection breaks down because Collection groups Videos, not Songs. Defer if a real use case emerges.
-
-### Promoting markers
-
-Turn a marker into a video that can be downloaded and shared. Whether it gets its own file or stays virtual is undecided. Markers themselves stay in their own table rather than becoming videos, which need a file and a checksum.
 
 ### Jellyfin API Compatibility
 

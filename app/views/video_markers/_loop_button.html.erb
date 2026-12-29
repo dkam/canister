@@ -1,0 +1,7 @@
+<%# Locals: marker. Lit while the player is repeating it. %>
+<button type="button" aria-pressed="false" aria-label="Loop <%= marker.label %>" title="Loop this marker"
+        data-controller="marker-loop" data-marker-loop-id-value="<%= marker.id %>"
+        data-action="marker-loop#toggle canister:looping@document->marker-loop#show"
+        class="p-2 rounded cursor-pointer text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 aria-pressed:bg-indigo-600 aria-pressed:text-white">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+</button>

@@ -82,6 +82,19 @@
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Turn this off for film and TV folders full of posters and artwork. Images already found are kept.</p>
   </div>
 
+  <% if library.persisted? && !library.clips? %>
+    <% others = Library.takes_clips.where.not(id: library.id).where.not(path: Library::CLIPS_PATH).order(:name) %>
+    <% options = [["The Clips library", ""]] %>
+    <% options << ["This library, in its clips folder", library.id] if library.takes_clips? %>
+    <% options.concat(others.map { |other| ["#{other.name}, in its clips folder", other.id] }) %>
+    <div>
+      <%= f.label :clips_library_id, "Clips from these videos go to", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.select :clips_library_id, options, {},
+            class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Where a video made from a marker is saved. Changing this doesn’t move clips you already have. Scanning can’t recreate a clip, so back up wherever they go.</p>
+    </div>
+  <% end %>
+
   <div>
     <%= f.label :default_video_kind, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
     <%= f.select :default_video_kind, Library.default_video_kinds.keys.map { |k| [k.titleize, k] },

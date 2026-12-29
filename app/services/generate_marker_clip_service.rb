@@ -42,15 +42,8 @@ class GenerateMarkerClipService
   end
 
   def cut(path, from:, length:)
-    input = @video.ffmpeg_input
-    output, status = Open3.capture2e(
-      "ffmpeg", "-v", "error", "-nostdin", "-y",
-      "-ss", from.to_s, "-t", length.to_s, "-i", input,
-      "-map", "0:v:0", "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-pix_fmt", "yuv420p",
-      "-vf", "scale='min(#{WIDTH},iw)':-2", "-threads", "4", "-an", "-movflags", "+faststart", path
-    )
-    return if status.success? && File.size?(path)
-
-    raise "Couldn't cut a clip for marker #{@marker.id}: #{@video.redact_ffmpeg_input(output, input: input).strip}"
+    VideoCutter.cut(@video, to: path, from: from, length: length,
+      options: ["-c:v", "libx264", "-preset", "medium", "-crf", "24", "-pix_fmt", "yuv420p",
+        "-vf", "scale='min(#{WIDTH},iw)':-2", "-threads", "4", "-an"])
   end
 end

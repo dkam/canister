@@ -24,6 +24,7 @@
           </div>
         <% end %>
       </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400">With an end, a marker can be made into a video to download and send.</p>
       <%# Whoever and whatever is already on the video is offered before you type %>
       <div data-controller="picker" data-picker-search-url-value="<%= search_people_path(format: :json) %>" data-picker-create-url-value="<%= people_path %>">
         <%= form.label :person_ids, "People", class: label %>

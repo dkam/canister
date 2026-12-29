@@ -1,0 +1,29 @@
+<%# Locals: video. For a video made from a marker: where it's from, a download, and moving it. %>
+<% if video.made_from_marker? %>
+  <div class="mb-4 text-sm">
+    <div class="flex items-center justify-between gap-3">
+      <p class="min-w-0 truncate text-gray-500 dark:text-gray-400">
+        <% if (marker = video.source_marker) %>
+          From <%= link_to marker.video.display_title, video_path(marker.video, t: marker.seconds.to_f), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        <% else %>
+          Made from a marker
+        <% end %>
+      </p>
+      <%= link_to "Download", stream_video_path(video), download: download_name(video),
+            class: "shrink-0 px-3 py-1 font-medium rounded bg-indigo-600 text-white hover:bg-indigo-700" %>
+    </div>
+    <p class="mt-1 text-gray-500 dark:text-gray-400">Saved in <%= link_to video.library.name, library_path(video.library), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
+    <% others = video.library.takes_clips? ? Library.takes_clips.where.not(id: video.library_id).order(:name) : [] %>
+    <% if others.any? %>
+      <details class="mt-1">
+        <summary class="cursor-pointer text-indigo-600 dark:text-indigo-400 hover:underline">Move to…</summary>
+        <ul class="mt-1 ml-4 space-y-1">
+          <% others.each do |library| %>
+            <li><%= button_to library.name, video_location_path(video), method: :patch, params: {library_id: library.id},
+                  class: "cursor-pointer text-left text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline" %></li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+  </div>
+<% end %>

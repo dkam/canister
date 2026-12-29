@@ -5,6 +5,10 @@ class Library < ApplicationRecord
   has_many :videos
   has_many :images
 
+  # Where videos made from this library's markers go. Nil is the Clips library.
+  belongs_to :clips_library, class_name: "Library", optional: true
+  has_many :libraries_sending_clips, class_name: "Library", foreign_key: :clips_library_id, inverse_of: :clips_library, dependent: :nullify
+
   enum :kind, {local: "local", http: "http", webdav: "webdav", s3: "s3",
                 jellyfin: "jellyfin", plex: "plex", dlna: "dlna"}, prefix: true
   enum :default_video_kind, {video: "video", music_video: "music_video"}
@@ -18,6 +22,11 @@ class Library < ApplicationRecord
   enum :status, {active: "active", deleting: "deleting"}, prefix: :status
 
   scope :visible, -> { status_active }
+  scope :takes_clips, -> { status_active.kind_local.where(read_only: false) }
+
+  # The library Canister keeps for clips, and the folder they go in inside any other
+  CLIPS_PATH = "storage/clips"
+  CLIPS_FOLDER = "clips"
 
   # A server's address where a bucket's name should be: http://..., a port, or an
   # IP address. None of them is allowed in a bucket's name. The same check is in
@@ -32,6 +41,9 @@ class Library < ApplicationRecord
   validates :endpoint, format: {with: %r{\Ahttps?://[^/]+}, message: "must start with http:// or https://"},
     allow_blank: true
 
+  normalizes :clips_library_id, with: ->(id) { id.presence }
+  validate :clips_library_takes_clips, if: :clips_library_id_changed?
+
   # A new location/credentials invalidate the cached probe result.
   before_save :reset_reachability, if: :connection_details_changed?
 
@@ -40,6 +52,27 @@ class Library < ApplicationRecord
   def self.s3_path(bucket, folder = nil)
     location = "#{bucket.to_s.strip.delete_prefix("s3://")}/#{folder.to_s.strip.delete_prefix("/")}"
     "s3://#{location.delete_suffix("/").delete_suffix("/")}"
+  end
+
+  def self.clips
+    find_or_create_by!(path: CLIPS_PATH) { |library| library.assign_attributes(name: "Clips", kind: "local") }
+  end
+
+  def clips?
+    path == CLIPS_PATH
+  end
+
+  def takes_clips?
+    status_active? && kind_local? && !read_only?
+  end
+
+  # The chosen library may have been made read-only since
+  def clips_destination
+    clips_library&.takes_clips? ? clips_library : self.class.clips
+  end
+
+  def clip_path(filename)
+    clips? ? filename : File.join(CLIPS_FOLDER, filename)
   end
 
   def bucket
@@ -104,6 +137,12 @@ class Library < ApplicationRecord
   end
 
   private
+
+  def clips_library_takes_clips
+    return if clips_library_id.nil? || clips_library&.takes_clips?
+
+    errors.add(:base, "Clips can only go to a library on this server that isn't read only")
+  end
 
   # A server's address in the bucket's place keeps its http://, so that the form
   # shows what was typed and saving it again doesn't change it.

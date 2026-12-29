@@ -1,4 +1,4 @@
-# Every marker in the library, as playing clips
+# Every marker in the library, as playing clips, and each on a page of its own
 class MarkersController < ApplicationController
   # GET /markers
   def index
@@ -10,6 +10,11 @@ class MarkersController < ApplicationController
     @filters_active = filter_params.any? || params[:q].present? || params[:sort].present?
     @people = Person.where(id: VideoMarker.joins(:people).select("people.id")).order(:name)
     @tags = Tag.where(id: Tagging.where(taggable_type: "VideoMarker").select(:tag_id)).order(:name)
+  end
+
+  # GET /markers/:id
+  def show
+    @marker = VideoMarker.find(params[:id])
   end
 
   private
