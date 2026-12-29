@@ -177,7 +177,8 @@ class Library < ApplicationRecord
     return [:unsupported, "No server"] if missing_server?
     return [:unsupported, "Unsupported"] unless backend_supported?
     return [:unreachable, "Signed out"] if kind_jellyfin? && !jellyfin_server.signed_in?
-    return [:available, "Available"] if local? || reachability_reachable?
+    return [backend.status, backend.status_label] if local?
+    return [:available, "Available"] if reachability_reachable?
     return [:unreachable, "Unreachable"] if reachability_unreachable?
 
     [:unknown, "Not checked"]

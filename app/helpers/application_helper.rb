@@ -117,7 +117,9 @@ module ApplicationHelper
     count = "#{number_with_delimiter(scan.done)} of #{number_with_delimiter(scan.total)} files" if scan.total
     ago = "#{time_ago_in_words(scan.updated_at)} ago"
 
-    if scan.finished?
+    if scan.finished? && scan.total.to_i.zero?
+      ["Last scanned #{ago}, and found no videos or images.", nothing_found(scan.library)].compact.join(" ")
+    elsif scan.finished?
       "Last scanned #{ago}: #{pluralize(number_with_delimiter(scan.total), "file")}."
     elsif scan.stopped?
       "The last scan was stopped #{ago}#{", after #{count}" if count}. Everything it found is kept, and the next scan skips it."
@@ -125,6 +127,32 @@ module ApplicationHelper
       "The last scan failed #{ago}#{", after #{count}" if count}. The Jobs page says why."
     else
       "The last scan was interrupted#{" after #{count}" if count}. Scan again to finish it."
+    end
+  end
+
+  # Why a library on this server has nothing in it
+  def nothing_found(library)
+    return unless library.kind_local?
+
+    reason, example = library.backend.nothing_found_reason
+    case reason
+    when :empty then "The folder is empty."
+    when :linked then "“#{example}” is a link to another folder, and scans don’t follow those. Add the folder it leads to as a library."
+    when :unreadable then "Canister isn’t allowed to open “#{example}”."
+    when :unsupported then "There are files, such as “#{File.basename(example)}”, but none of a type it can use: #{library.scan_extensions.to_sentence}."
+    end
+  end
+
+  # Why a library's folder can't be read, or nil
+  def folder_problem(library)
+    return unless library.kind_local? && library.backend.status != :available
+
+    folder = library.backend.absolute_path("").chomp("/")
+    case library.backend.folder_problem
+    when :missing then "Canister can’t find the folder #{folder}. In Docker, that’s the path inside the container."
+    when :broken_link then "#{folder} is a link to #{File.readlink(folder)}, which isn’t there. In Docker, a link has to lead to somewhere inside the container."
+    when :not_folder then "#{folder} is a file, not a folder."
+    when :unreadable then "Canister isn’t allowed to open the folder #{folder}. Check its permissions."
     end
   end
 

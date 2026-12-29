@@ -162,6 +162,7 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 A `Scan` is a library's latest scan: how far it has got, and how it ended. `Library#scan` makes the row and queues its `ScanJob`. The library's page, the Libraries list and the Jobs page show "28 of 412" and a Stop button.
 
 - `Scan#continue?` is asked before each file, so Stop takes effect once the current file is done. A stopped scan's row is what keeps it stopped when its job runs again after a restart. An interrupted one starts again from the top, skipping what it has.
+- A local library's path is inside the app's folder: `/videos` and `/app/videos` are the same place in Docker. `LocalBackend#folder_problem` says why a folder can't be read, and `nothing_found_reason` why a scan of it found nothing.
 - A scan only adds. One can end early, so nothing may treat the files it didn't reach as missing. `CleanService` asks the storage about each file instead.
 - Stopping leaves the picture jobs of the videos already found in the queue.
 - `rails metadata:scan` runs without a `Scan`, so it shows no progress. Ctrl-C stops it.

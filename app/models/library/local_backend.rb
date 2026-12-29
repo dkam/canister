@@ -1,11 +1,47 @@
 class Library::LocalBackend < Library::Backend
   def list_files(extensions:)
-    return [] unless Dir.exist?(base_path)
+    if folder_problem
+      Rails.logger.warn("Can't list #{library.name}: #{base_path} is #{folder_problem}")
+      return []
+    end
+    unlisted_folders.each { |folder, reason| Rails.logger.warn("Skipping #{File.join(base_path, folder)}: #{reason}") }
 
     # Cameras and Windows write .JPG, and Dir.glob has no case-insensitive mode here.
     wanted = extensions.flat_map { |ext| [ext, ext.upcase] }
-    pattern = File.join(base_path, "**", "*.{#{wanted.join(",")}}")
-    Dir.glob(pattern).map { |f| Pathname.new(f).relative_path_from(base_path).to_s }
+    # base, because a folder's own name can hold characters that mean something in a pattern
+    Dir.glob("**/*.{#{wanted.join(",")}}", base: base_path)
+  end
+
+  # Why the library's folder can't be read at all: :missing, :broken_link, :not_folder
+  # or :unreadable. Nil if it can.
+  def folder_problem
+    return (File.symlink?(base_path) ? :broken_link : :missing) unless File.exist?(base_path)
+    return :not_folder unless File.directory?(base_path)
+
+    :unreadable unless openable?(base_path)
+  end
+
+  # Why a scan finds nothing, as [reason, an example]. Only worth asking when it did,
+  # because it looks through the whole folder.
+  def nothing_found_reason
+    return if folder_problem
+    return [:empty] if Dir.empty?(base_path)
+
+    folder, reason = unlisted_folders.first
+    return [reason, folder] if folder
+
+    file = Dir.glob("**/*", base: base_path).find { |path| File.file?(absolute_path(path)) }
+    file ? [:unsupported, file] : [:empty]
+  end
+
+  def status
+    folder_problem && !new_clips_folder? ? :unreachable : :available
+  end
+
+  def status_label
+    return "Available" if status == :available
+
+    folder_problem == :unreadable ? "Can’t open folder" : "Folder not found"
   end
 
   def file_exists?(relative_path)
@@ -13,9 +49,15 @@ class Library::LocalBackend < Library::Backend
   end
 
   def file_status(relative_path)
-    return :present if file_exists?(relative_path)
+    File.stat(absolute_path(relative_path))
+    :present
+  rescue Errno::ENOENT, Errno::ENOTDIR
+    # A link that's still there may lead to a disk that isn't connected
+    return :unknown if File.symlink?(absolute_path(relative_path))
 
     populated? ? :missing : :unknown
+  rescue SystemCallError
+    :unknown # it may well be there, in a folder that can't be opened
   end
 
   def populated?
@@ -81,7 +123,34 @@ class Library::LocalBackend < Library::Backend
 
   private
 
+  # /videos is the videos folder in Canister's own, which is where Docker mounts it. The
+  # full path of a folder in there works as well.
   def base_path
-    Rails.root.join(library.path.to_s.sub(%r{^/}, ""))
+    path = Pathname.new(library.path.to_s).cleanpath
+    return path if path.to_s.start_with?("#{Rails.root}/")
+
+    Rails.root.join(path.to_s.delete_prefix("/"))
+  end
+
+  # Folders that a listing leaves out, and why. It doesn't follow links to folders,
+  # because they can lead round in circles.
+  def unlisted_folders
+    Dir.glob("**/*/", base: base_path).filter_map do |folder|
+      path = absolute_path(folder.chomp("/"))
+      if File.symlink?(path)
+        [folder.chomp("/"), :linked]
+      elsif !openable?(path)
+        [folder.chomp("/"), :unreadable]
+      end
+    end
+  end
+
+  def openable?(folder)
+    File.readable?(folder) && File.executable?(folder)
+  end
+
+  # It's made when the first clip is
+  def new_clips_folder?
+    library.clips? && folder_problem == :missing
   end
 end
