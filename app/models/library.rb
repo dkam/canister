@@ -104,7 +104,13 @@ class Library < ApplicationRecord
 
   # Where it is, for people to read. A Jellyfin library's path only has ids.
   def location
-    kind_jellyfin? ? jellyfin_server.url : path
+    jellyfin_server&.url || path
+  end
+
+  # Made by hand before Canister could sign in to Jellyfin. There's nowhere to read its
+  # files from, so all it can do is be deleted.
+  def missing_server?
+    kind_jellyfin? && jellyfin_server.nil?
   end
 
   def folder
@@ -112,6 +118,8 @@ class Library < ApplicationRecord
   end
 
   def backend
+    return Library::UnsupportedBackend.new(self) if missing_server?
+
     @backend ||= case kind
     when "local" then Library::LocalBackend.new(self)
     when "webdav" then Library::WebdavBackend.new(self)
@@ -164,6 +172,7 @@ class Library < ApplicationRecord
   # Display status derived from the *recorded* reachability — never probes, so
   # it's safe to call per row on the index. Returns [status, label].
   def reachability_summary
+    return [:unsupported, "No server"] if missing_server?
     return [:unsupported, "Unsupported"] unless backend_supported?
     return [:unreachable, "Signed out"] if kind_jellyfin? && !jellyfin_server.signed_in?
     return [:available, "Available"] if local? || reachability_reachable?
