@@ -33,7 +33,7 @@ class PromotionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "links the video and its film to each other" do
-    clip = Video.new(title: "Chase", path: "chase-1.mp4")
+    clip = Video.new(title: "Chase", path: "chase-1.mp4", library: Library.clips, made_from_marker: true)
     clip.checksums.build(checksum_type: "opensubtitles", hash_value: "0123")
     clip.save!
     @marker.update_columns(promoted_video_id: clip.id)

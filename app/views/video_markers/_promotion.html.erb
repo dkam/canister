@@ -11,7 +11,7 @@
     <p role="status" class="text-gray-500 dark:text-gray-400">Making the video…</p>
   <% else %>
     <% if marker.promotion_failed? %>
-      <p class="text-amber-700 dark:text-amber-300">Couldn’t make the video. Is the library online?</p>
+      <p class="text-amber-700 dark:text-amber-300">Couldn’t make the video. Check that its library is online and that clips can be saved where they go.</p>
     <% end %>
     <%= button_to marker.promotion_failed? ? "Try again" : "Make video", url, class: action, title: "Cut this into a video of its own that you can download" %>
   <% end %>

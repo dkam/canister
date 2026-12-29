@@ -109,7 +109,7 @@ services:
         condition: service_healthy
 ```
 
-Adjust the left side of each volume mount to match your host paths. The `storage/` volume is important — it holds the SQLite databases, and the videos you make from markers (in `storage/clips`). Losing it means re-scanning your library.
+Adjust the left side of each volume mount to match your host paths. The `storage/` volume is important — it holds the SQLite databases, and the videos you make from markers (in `storage/clips`, unless you choose another library for them). Losing it means re-scanning your library.
 
 A `.env.example` is provided as a reference for available environment variables.
 

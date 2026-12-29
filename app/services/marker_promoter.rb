@@ -1,13 +1,6 @@
 # Turns a marked stretch of a video into a video of its own, with its own file, so
-# it can be downloaded and sent to someone. The files are kept apart from yours, in
-# a library that Canister makes for them.
+# it can be downloaded and sent to someone. Each library says where its clips go.
 class MarkerPromoter
-  LIBRARY_PATH = "storage/clips"
-
-  def self.library
-    Library.find_or_create_by!(path: LIBRARY_PATH) { |library| library.assign_attributes(name: "Clips", kind: "local") }
-  end
-
   def initialize(marker)
     @marker = marker
   end
@@ -15,8 +8,8 @@ class MarkerPromoter
   def promote
     return if @marker.promoted_video
 
-    library = self.class.library
-    path = "#{[@marker.label.parameterize.first(60).presence, @marker.id].compact.join("-")}.mp4"
+    library = @marker.video.library&.clips_destination || Library.clips
+    path = library.clip_path("#{[@marker.label.parameterize.first(60).presence, @marker.id].compact.join("-")}.mp4")
     file = library.backend.absolute_path(path)
     FileUtils.mkdir_p(File.dirname(file))
 
@@ -38,7 +31,7 @@ class MarkerPromoter
     video = @marker.promoted_video
     return unless video
 
-    file = video.absolute_path if video.library&.path == LIBRARY_PATH
+    file = video.absolute_path if video.made_from_marker? && video.library&.takes_clips?
     video.destroy!
     FileUtils.rm_f(file) if file
   end
@@ -57,8 +50,10 @@ class MarkerPromoter
     require "open_subtitles_hash"
 
     Video.transaction do
-      video = Video.new(title: @marker.label, path: path, library: library, tags: @marker.tags, people: @marker.people)
-      video.checksums.build(checksum_type: :opensubtitles, hash_value: OpenSubtitlesHash.compute_hash(file).downcase)
+      # A scan may have found the file first
+      video = Video.find_or_initialize_by(path: path, library: library)
+      video.assign_attributes(title: @marker.label, tags: @marker.tags, people: @marker.people, made_from_marker: true)
+      video.checksums.find_or_initialize_by(checksum_type: :opensubtitles, hash_value: OpenSubtitlesHash.compute_hash(file).downcase)
       video.probe!
       @marker.update_columns(promoted_video_id: video.id, promotion: nil)
       video
