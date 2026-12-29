@@ -10,7 +10,7 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
     @talk = create(nil, 20.5, tags: [tags(:tag_1)], people: [people(:person)], created_at: 1.day.ago)
   end
 
-  test "shows every marker, newest first, linked to its moment" do
+  test "shows every marker, newest first, linked to its page" do
     get markers_path
     assert_response :success
     assert_equal [@talk, @chase], shown
@@ -21,6 +21,30 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
     @chase.clip.attach(io: StringIO.new("clip"), filename: "clip.mp4", content_type: "video/mp4")
     get markers_path
     assert_select "video[muted][loop]", 1
+  end
+
+  test "a marker's page plays only that marker" do
+    @chase.update!(end_seconds: 15)
+    get marker_path(@chase)
+    assert_select "#video-player[data-player-start-value='10.0'][data-player-until-value='15.0']"
+    assert_select "a[href=?]", video_path(@video, t: 10.0), text: "View in video"
+    assert_select "button[data-controller=marker-loop]"
+    assert_select "button", "Make video"
+  end
+
+  test "a spot plays for a few seconds, with nothing to loop" do
+    get marker_path(@talk)
+    assert_select "#video-player[data-player-start-value='20.5'][data-player-until-value='30.5']"
+    assert_select "button[data-controller=marker-loop]", 0
+    assert_select "button", text: "Make video", count: 0
+  end
+
+  test "a video's page plays all of it, and can loop the markers that end" do
+    @chase.update!(end_seconds: 15)
+    get video_path(@video)
+    assert_select "#video-player:not([data-player-until-value])"
+    assert_select "#marker-list button[data-controller=marker-loop]", 1
+    assert_select "a[href=?]", marker_path(@talk), text: "View marker"
   end
 
   test "filters, searches and sorts" do
@@ -69,7 +93,7 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
 
   def shown
     css_select("a[data-controller=marker-card]").map { |link|
-      VideoMarker.find_by!(seconds: link["href"][/t=([\d.]+)/, 1])
+      VideoMarker.find(link["href"].split("/").last)
     }
   end
 end

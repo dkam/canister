@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { vttThumbnails } from "vtt_thumbnails"
+import { videoTime } from "video_time"
 
 const PLAYBACK_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
@@ -11,6 +12,7 @@ export default class extends Controller {
     spriteVtt: String,
     videoId: String,
     start: Number,
+    until: Number, // set on a marker's own page, where only start to until plays
     title: String,
     markers: { type: Array, default: [] },
   }
@@ -114,6 +116,8 @@ export default class extends Controller {
         this.player.currentTime(parseFloat(startAt))
       })
     }
+
+    this._followMarker()
 
     // Restore persisted volume
     this._restoreVolume()
@@ -223,6 +227,9 @@ export default class extends Controller {
 
     // Ranges sit above the seek bar, each on the lowest row that's free
     const rowEnds = []
+    // A marker's own page has nothing else to tell it apart from
+    if (this.hasUntilValue) return
+
     this.markersValue.filter(isRange).sort((a, b) => a.seconds - b.seconds).forEach((m) => {
       let row = rowEnds.findIndex((end) => end <= m.seconds)
       if (row < 0) row = rowEnds.length
@@ -231,6 +238,7 @@ export default class extends Controller {
       const bar = draw(m, "vjs-marker-range")
       bar.style.width = `${Math.max(0.3, pct(m.end_seconds) - pct(m.seconds))}%`
       bar.style.setProperty("--row", row)
+      bar.classList.toggle("vjs-marker-looping", m.id === this._loopId)
     })
     holder.appendChild(label)
   }
@@ -247,7 +255,133 @@ export default class extends Controller {
 
   // The markers controller passes these on whenever one changes
   markersValueChanged() {
-    if (this._connected) this._renderMarkers()
+    if (!this._connected) return
+    if (this._loopId && !this._loopedMarker()) this._setLoop(null)
+    this._renderMarkers()
+  }
+
+  // --- Playing one marker, or repeating one ---
+
+  // From a marker's loop button
+  toggleMarkerLoop({ detail: { id } }) {
+    if (!this.player) return
+    if (this._loopId === id) return this._setLoop(null)
+
+    this._setLoop(id)
+    const { seconds, end_seconds } = this._loopedMarker()
+    const time = this._time()
+    if (time < seconds || time >= end_seconds) this._goTo(seconds)
+    this.player.play()
+  }
+
+  _setLoop(id) {
+    this._loopId = id
+    this.element.dataset.looping = id || ""
+    document.dispatchEvent(new CustomEvent("canister:looping"))
+    this._renderMarkers()
+  }
+
+  _loopedMarker() {
+    return this.markersValue.find((m) => m.id === this._loopId && m.end_seconds != null)
+  }
+
+  // The part of the video to stay in, if any
+  _stretch() {
+    const marker = this._loopedMarker()
+    if (marker) return { from: marker.seconds, to: marker.end_seconds }
+    if (this.hasUntilValue) return { from: this.startValue, to: this.untilValue }
+  }
+
+  _followMarker() {
+    const player = this.player
+    // Every frame, because timeupdate is up to a quarter of a second late, which
+    // is long enough to see the next shot
+    const follow = () => {
+      if (this.player !== player || player.paused()) return
+      this._checkStretch()
+      this._followFrame = requestAnimationFrame(follow)
+    }
+    player.on("play", () => {
+      cancelAnimationFrame(this._followFrame)
+      this._followFrame = requestAnimationFrame(follow)
+    })
+    player.on("timeupdate", () => this._checkStretch()) // frames stop in a background tab
+    player.on("seeked", () => this._checkSeek())
+    player.on("ended", () => this._endStretch()) // for one that runs to the end of the video
+
+    if (this.hasUntilValue) this._addMarkerSeekBar()
+  }
+
+  _checkStretch() {
+    const stretch = this._stretch()
+    if (!stretch || this.player.paused() || this.player.seeking()) return
+
+    const time = this._time()
+    if (time < stretch.to) this._stretchDone = false
+    // Well past the end is someone seeking there, which _checkSeek deals with
+    else if (time < stretch.to + 1 || this.hasUntilValue) this._endStretch()
+  }
+
+  // Loops, or stops. Playing on after a stop starts the marker again.
+  _endStretch() {
+    const stretch = this._stretch()
+    if (!stretch) return
+
+    if (this._loopId || this._stretchDone) {
+      this._stretchDone = false
+      this._goTo(stretch.from)
+      this.player.play()
+    } else {
+      this._stretchDone = true
+      this.player.pause()
+    }
+  }
+
+  // Going somewhere else in the video ends a loop. A marker's own page has nowhere else to go.
+  _checkSeek() {
+    const stretch = this._stretch()
+    if (!stretch) return
+
+    // Transcoded streams start on a whole second, so can land just before the marker
+    const time = this._time()
+    const before = time < stretch.from - 1
+    if (!before && time <= stretch.to + 0.05) return
+
+    if (!this.hasUntilValue) this._setLoop(null)
+    else if (before || this._loopId) this._goTo(stretch.from)
+    else {
+      this._stretchDone = true
+      this.player.pause()
+      this._goTo(stretch.to)
+    }
+  }
+
+  // Stands in for the seek bar, on which a few seconds of a film is too small to use
+  _addMarkerSeekBar() {
+    const { progressControl, remainingTimeDisplay } = this.player.controlBar
+    const bar = document.createElement("input")
+    Object.assign(bar, { type: "range", min: this.startValue, max: this.untilValue, step: 0.05, value: this.startValue, className: "vjs-marker-seek" })
+    bar.setAttribute("aria-label", "Position in the marker")
+    bar.addEventListener("input", () => this._goTo(parseFloat(bar.value)))
+    bar.addEventListener("change", () => bar.blur()) // so the keyboard shortcuts work again
+    progressControl.el().before(bar)
+    progressControl.hide()
+    remainingTimeDisplay?.hide()
+
+    this.player.on(["timeupdate", "seeked"], () => {
+      if (!this.player.seeking()) bar.value = this._time()
+    })
+  }
+
+  _time() {
+    return videoTime(this.player.el().querySelector("video"))
+  }
+
+  // To a time in the film, even from a transcoded stream that began partway through it
+  _goTo(time) {
+    const offset = this._time() - this.player.el().querySelector("video").currentTime
+    if (offset > 0 && time < offset) this._startStreamAt(this._streams[this._sourceIndex].url, time)
+    else this.player.currentTime(time - offset)
   }
 
   disconnect() {
@@ -265,6 +399,7 @@ export default class extends Controller {
     clearTimeout(this._endedTimeout)
     clearTimeout(this._overlayTimeout)
     clearTimeout(this._stallTimeout)
+    cancelAnimationFrame(this._followFrame)
     this._savePosition()
 
     if (this._vttThumbnails) {
@@ -272,15 +407,19 @@ export default class extends Controller {
       this._vttThumbnails = null
     }
 
-    document.dispatchEvent(new CustomEvent("canister:playing", {
-      detail: {
-        videoId: this.videoIdValue,
-        title: this.titleValue,
-        url: window.location.href,
-        time: this.player.currentTime()
-      }
-    }))
+    if (!this.hasUntilValue) {
+      document.dispatchEvent(new CustomEvent("canister:playing", {
+        detail: {
+          videoId: this.videoIdValue,
+          title: this.titleValue,
+          url: window.location.href,
+          time: this.player.currentTime()
+        }
+      }))
+    }
 
+    this._loopId = null
+    delete this.element.dataset.looping
     this.player.dispose()
     this.player = null
   }
@@ -341,6 +480,11 @@ export default class extends Controller {
 
   restart() {
     if (!this.player) return
+    if (this.hasUntilValue) {
+      this._goTo(this.startValue)
+      this.player.play()
+      return
+    }
     sessionStorage.removeItem(`canister-video-${this.videoIdValue}`)
     this.player.currentTime(0)
     this.player.play()
@@ -396,7 +540,8 @@ export default class extends Controller {
         this._changeRate(1)
         break
       case "l":
-        this.player.loop(!this.player.loop())
+        if (!this.hasUntilValue) this.player.loop(!this.player.loop())
+        else if (this.markersValue[0].end_seconds != null) this.toggleMarkerLoop({ detail: { id: this.markersValue[0].id } })
         break
       case "n":
         this._navigateNext()
@@ -469,6 +614,8 @@ export default class extends Controller {
   }
 
   _getNavUrls() {
+    if (this.hasUntilValue) return { inQueue: false }
+
     const queue = this._loadQueue()
     if (!queue || !queue.ids) return { inQueue: false }
 
@@ -702,14 +849,19 @@ export default class extends Controller {
     for (let i = 0; i < buffered.length; i++) {
       if (currentTime >= buffered.start(i) && currentTime <= buffered.end(i)) return
     }
+    this._startStreamAt(baseUrl, currentTime)
+  }
+
+  _startStreamAt(baseUrl, time) {
     const url = new URL(baseUrl, window.location.origin)
-    url.searchParams.set("start", Math.floor(currentTime).toString())
+    url.searchParams.set("start", Math.floor(time).toString())
     this.player.src([{ src: url.toString(), type: "video/mp4" }])
     this.player.play()
   }
 
   _savePosition() {
-    if (this.player && !this.player.paused()) {
+    // Watching a marker shouldn't lose your place in the film
+    if (this.player && !this.player.paused() && !this.hasUntilValue) {
       sessionStorage.setItem(`canister-video-${this.videoIdValue}`, this.player.currentTime())
     }
   }

@@ -44,6 +44,11 @@ class VideoMarker < ApplicationRecord
     title.presence || (people + tags).filter_map(&:name).join(", ").presence || "Marker"
   end
 
+  # Where to stop when playing only this. A spot gets a few seconds.
+  def play_until
+    end_seconds || seconds + GenerateMarkerClipService::SPOT_SECONDS
+  end
+
   def start_promotion
     return if promoted_video || promotion_waiting?
 
@@ -51,9 +56,10 @@ class VideoMarker < ApplicationRecord
     PromoteMarkerJob.perform_later(id)
   end
 
-  # For the page of the video it's in
-  def broadcast_list
-    broadcast_replace_to video, target: "marker-list", partial: "video_markers/list", locals: {video: video.reload}
+  # For its own page, and the page of the video it's in
+  def broadcast_promotion
+    broadcast_replace_to video, target: ActionView::RecordIdentifier.dom_id(self, :promotion),
+      partial: "video_markers/promotion", locals: {marker: reload}
   end
 
   # Times as people write them, such as 1:02:03.5

@@ -1,5 +1,5 @@
 <%# Locals: marker. Making it into a video of its own, or what came of that. %>
-<div class="flex items-center gap-3 pl-6 pb-2 text-xs">
+<div id="<%= dom_id(marker, :promotion) %>" class="flex flex-wrap items-center gap-3">
   <% action = "text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer" %>
   <% url = video_video_marker_promotion_path(marker.video, marker) %>
   <% if (clip = marker.promoted_video) %>

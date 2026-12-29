@@ -224,6 +224,20 @@ video.video-js {
   opacity: 1;
 }
 
+.vjs-marker-looping {
+  opacity: 1;
+  outline: 2px solid white;
+}
+
+/* The seek bar on a marker's own page */
+.vjs-marker-seek {
+  flex: 1;
+  min-width: 0;
+  margin: 0 1em;
+  accent-color: white;
+  cursor: pointer;
+}
+
 .vjs-marker-label {
   position: absolute;
   z-index: 2;

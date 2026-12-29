@@ -9,7 +9,7 @@ class PromoteMarkerJob < ApplicationJob
       marker.update_columns(promotion: "failed")
       raise
     ensure
-      marker.broadcast_list
+      marker.broadcast_promotion
     end
   end
 end

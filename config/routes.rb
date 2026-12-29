@@ -41,7 +41,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :markers, only: :index
+  resources :markers, only: [:index, :show]
 
   resources :images, only: [:index, :show, :update] do
     member do

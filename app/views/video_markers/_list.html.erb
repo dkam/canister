@@ -18,10 +18,15 @@
             <% end %>
           </span>
         </button>
+        <%= render "video_markers/loop_button", marker: marker if marker.end_seconds %>
         <%= link_to "Edit", edit_video_video_marker_path(video, marker), data: {turbo_frame: "marker-editor"}, "aria-label": "Edit #{marker.label}",
               class: "p-2 text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400" %>
       </div>
-      <%= render "video_markers/promotion", marker: marker if marker.end_seconds %>
+      <div class="flex flex-wrap items-center gap-3 pl-6 pb-2 text-xs">
+        <%= link_to "View marker", marker_path(marker), data: {controller: "marker-card", action: "marker-card#open"},
+              class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        <%= render "video_markers/promotion", marker: marker if marker.end_seconds %>
+      </div>
     </div>
   <% end %>
 </div>

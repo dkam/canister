@@ -21,7 +21,6 @@ class VideosController < ApplicationController
 
   # GET /videos/:id
   def show
-    @stream_endpoints = build_stream_endpoints(@video)
   end
 
   # PATCH /videos/:id
@@ -107,23 +106,6 @@ class VideosController < ApplicationController
     @video ||= Checksum.find_by(hash_value: params[:id], hashable_type: Video.polymorphic_name)&.hashable
 
     raise ActiveRecord::RecordNotFound unless @video
-  end
-
-  def build_stream_endpoints(video)
-    url_for_kind = {
-      direct: stream_video_path(video),
-      hls: stream_hls_video_path(video),
-      progressive: stream_mp4_video_path(video)
-    }
-
-    video.available_streams.map do |s|
-      s.except(:kind).merge(
-        url: url_for_kind.fetch(s[:kind]),
-        seek_mode: s[:seek_mode].to_s,
-        video_copy: s[:video_copy],
-        audio_transcode: s[:audio_transcode]
-      )
-    end
   end
 
   def video_update_params
