@@ -164,6 +164,14 @@ export default class extends Controller {
     this._announcePlayer()
   }
 
+  // The previews can be built while the video is open
+  showSeekPreviews({ detail: { src } }) {
+    if (this.spriteVttValue || this.hasUntilValue) return
+
+    this.spriteVttValue = src
+    if (this.player) this._vttThumbnails = vttThumbnails(this.player, { src })
+  }
+
   _showUnavailable() {
     if (this.posterValue) {
       if (this.player) {

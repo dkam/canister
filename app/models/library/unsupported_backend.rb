@@ -1,5 +1,5 @@
 # Null backend for library kinds that have no implementation yet
-# (jellyfin, plex, dlna) or any unknown kind. Keeps the app from
+# (plex, dlna) or any unknown kind. Keeps the app from
 # crashing when a faulty/unsupported library is added — every operation
 # is a safe no-op and the backend reports itself as unsupported so the UI
 # can show proper messaging.
@@ -8,11 +8,11 @@ class Library::UnsupportedBackend < Library::Backend
     false
   end
 
-  def copyable?
+  def available?
     false
   end
 
-  def available?
+  def copyable?
     false
   end
 

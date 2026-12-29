@@ -75,7 +75,18 @@ rails metadata:cleanup           # remove orphaned generated files
 - `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
 - `/settings` has a tab for each area: General, Libraries, Jobs, Sign-in and Devices. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
 - A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
+- `Library#seek_previews` says whether scans build seek-bar previews (the sprite and its VTT), which reads the whole video. Nil goes by the kind: off for S3 and Jellyfin. `Video#seek_previews?` asks the library of the copy that would be read. "Build seek-bar previews" on a video's page (`Video#build_seek_previews`) works whatever the library says.
 - `loop_markers` ("Loop markers by default") starts off.
+
+## Jellyfin Servers
+
+Canister can show libraries from other people's Jellyfin servers, signed in as an ordinary user. It only reads from them.
+
+- `JellyfinServer` holds the address and the sign-in (`/libraries/jellyfin`), by password or Quick Connect. Only the token is kept, and it's nil once the server stops accepting it. Each library picked from it is a `Library` with `kind: "jellyfin"`.
+- `Jellyfin::Client` is the API and `Library::JellyfinBackend` reads the files. A file is fetched by `MediaFile#external_id`. Jellyfin makes that from the file's path, so it changes when the file moves.
+- Files come from `/Videos/:id/stream?static=true`, which needs no permission to download. `copyable?` says whether the account has that permission.
+- These may be on a home connection. A scan takes details and pictures from the server and reads only what the hashes need. `generates_previews?` is false, so there are no hover previews, and `seek_previews` starts off.
+- Ids come from someone else's server and end up in FFmpeg command lines, so check them against `Jellyfin::Client::ID`.
 
 ## Error Reporting
 

@@ -9,6 +9,9 @@ class Library < ApplicationRecord
   belongs_to :clips_library, class_name: "Library", optional: true
   has_many :libraries_sending_clips, class_name: "Library", foreign_key: :clips_library_id, inverse_of: :clips_library, dependent: :nullify
 
+  # Only for a Jellyfin library
+  belongs_to :jellyfin_server, optional: true
+
   enum :kind, {local: "local", http: "http", webdav: "webdav", s3: "s3",
                 jellyfin: "jellyfin", plex: "plex", dlna: "dlna"}, prefix: true
   enum :default_video_kind, {video: "video", music_video: "music_video"}
@@ -38,6 +41,7 @@ class Library < ApplicationRecord
 
   validates :name, presence: true
   validates :path, presence: true, uniqueness: {message: "%{value} is already used by another library"}
+  validates :jellyfin_server, presence: true, if: :kind_jellyfin?
   validates :bucket, presence: true, if: :kind_s3?
   validates :bucket, format: {without: SERVER_ADDRESS, message: "is a server's address, which goes in Endpoint"},
     if: :kind_s3?
@@ -98,6 +102,11 @@ class Library < ApplicationRecord
     s3_location.first
   end
 
+  # Where it is, for people to read. A Jellyfin library's path only has ids.
+  def location
+    kind_jellyfin? ? jellyfin_server.url : path
+  end
+
   def folder
     s3_location.second
   end
@@ -108,6 +117,7 @@ class Library < ApplicationRecord
     when "webdav" then Library::WebdavBackend.new(self)
     when "http" then Library::HttpBackend.new(self)
     when "s3" then Library::S3Backend.new(self)
+    when "jellyfin" then Library::JellyfinBackend.new(self)
     else
       Library::UnsupportedBackend.new(self)
     end
@@ -115,6 +125,12 @@ class Library < ApplicationRecord
 
   def backend_supported?
     backend.supported?
+  end
+
+  # Whether to build the pictures shown while moving through a video. Until somebody
+  # chooses, only for kinds where reading every video in full costs nothing much.
+  def seek_previews
+    super.nil? ? !(kind_s3? || kind_jellyfin?) : super
   end
 
   def scan_extensions
@@ -149,6 +165,7 @@ class Library < ApplicationRecord
   # it's safe to call per row on the index. Returns [status, label].
   def reachability_summary
     return [:unsupported, "Unsupported"] unless backend_supported?
+    return [:unreachable, "Signed out"] if kind_jellyfin? && !jellyfin_server.signed_in?
     return [:available, "Available"] if local? || reachability_reachable?
     return [:unreachable, "Unreachable"] if reachability_unreachable?
 

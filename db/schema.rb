@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -141,6 +141,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
     t.index ["member_id"], name: "index_group_memberships_on_member_id"
   end
 
+  create_table "jellyfin_servers", id: :uuid, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "url", null: false
+    t.string "jellyfin_id", null: false
+    t.string "device_id", null: false
+    t.string "username"
+    t.string "user_id"
+    t.string "access_token"
+    t.boolean "allows_downloads", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["jellyfin_id"], name: "index_jellyfin_servers_on_jellyfin_id", unique: true
+  end
+
   create_table "libraries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "default_video_kind", default: "video", null: false
@@ -158,7 +172,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
     t.string "region"
     t.boolean "scan_images", default: true, null: false
     t.uuid "clips_library_id"
+    t.uuid "jellyfin_server_id"
+    t.boolean "seek_previews"
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
+    t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true
     t.index ["status"], name: "index_libraries_on_status"
   end
@@ -203,6 +220,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
     t.datetime "cast_check_active_at"
     t.integer "cast_check_frames", default: 0, null: false
     t.boolean "made_from_marker", default: false, null: false
+    t.string "seek_previews_build"
+    t.datetime "seek_previews_asked_at"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
     t.index ["studio_id"], name: "index_media_items_on_studio_id"
@@ -371,6 +390,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   add_foreign_key "file_copies", "libraries"
   add_foreign_key "file_copies", "media_files", column: "source_file_id", on_delete: :nullify
   add_foreign_key "file_copies", "media_items"
+  add_foreign_key "libraries", "jellyfin_servers"
   add_foreign_key "media_items", "libraries"
   add_foreign_key "media_items", "studios"
   add_foreign_key "people_video_markers", "people"

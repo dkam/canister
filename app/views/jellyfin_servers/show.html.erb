@@ -1,0 +1,97 @@
+<% content_for :title, @server.name %>
+<% input = "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+<% primary = "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+<% secondary = "rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer" %>
+
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "settings/tabs" %>
+
+  <div class="max-w-lg space-y-8">
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 break-words"><%= @server.name %></h2>
+      <p class="mt-1 text-sm font-mono text-gray-500 dark:text-gray-400 break-all"><%= @server.url %></p>
+    </div>
+
+    <% if @server.signed_in? %>
+      <section>
+        <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
+          Signed in as <span class="font-medium text-gray-900 dark:text-gray-100"><%= @server.username %></span>.
+          Canister only reads from this server.
+        </p>
+
+        <% if @problem %>
+          <p class="text-sm text-amber-700 dark:text-amber-300"><%= @problem %></p>
+        <% elsif @available.empty? %>
+          <p class="text-sm text-gray-600 dark:text-gray-400">This account can’t see any video libraries.</p>
+        <% else %>
+          <% added = @server.libraries.index_by(&:path) %>
+          <%= form_with url: jellyfin_server_path(@server), method: :patch, class: "space-y-4" do %>
+            <fieldset class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700">
+              <legend class="sr-only">Libraries on this server</legend>
+              <% @available.each do |id, name| %>
+                <% if (library = added[@server.library_path(id)]) %>
+                  <p class="flex justify-between gap-4 px-4 py-3 text-sm">
+                    <span class="text-gray-900 dark:text-gray-100"><%= name %></span>
+                    <% if library.status_active? %>
+                      <%= link_to "Added", library_path(library), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+                    <% else %>
+                      <span class="text-gray-500 dark:text-gray-400">Being deleted</span>
+                    <% end %>
+                  </p>
+                <% else %>
+                  <label class="flex items-center gap-3 px-4 py-3 text-sm text-gray-900 dark:text-gray-100 cursor-pointer">
+                    <%= check_box_tag "view_ids[]", id, false, id: nil, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+                    <%= name %>
+                  </label>
+                <% end %>
+              <% end %>
+            </fieldset>
+            <% if @available.any? { |id, _| added.exclude?(@server.library_path(id)) } %>
+              <%= submit_tag "Add ticked libraries", class: primary, name: nil %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </section>
+    <% else %>
+      <section class="space-y-6">
+        <% if @code %>
+          <div>
+            <p class="text-sm text-gray-600 dark:text-gray-400">In a Jellyfin app that’s signed in to this server, open <strong>Quick Connect</strong> from your user menu and enter this code:</p>
+            <p class="my-4 text-3xl font-mono font-bold tracking-widest text-gray-900 dark:text-gray-100"><%= @code %></p>
+            <div class="flex gap-2">
+              <%= button_to "I’ve approved it", quick_connect_jellyfin_server_path(@server), params: {approved: true}, class: primary %>
+              <%= button_to "New code", quick_connect_jellyfin_server_path(@server), class: secondary %>
+            </div>
+          </div>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Or use a username and password:</p>
+        <% end %>
+
+        <%= form_with url: sign_in_jellyfin_server_path(@server), class: "space-y-4" do |f| %>
+          <div>
+            <%= f.label :username, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+            <%= f.text_field :username, value: @server.username, required: true, autocomplete: "off", autocapitalize: "none", class: input %>
+          </div>
+          <div>
+            <%= f.label :password, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+            <%= f.password_field :password, autocomplete: "off", class: input %>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Canister keeps the token it gets back, not your password.<% if @server.url.start_with?("http:") %> This address isn’t encrypted, so only use it on a network you trust.<% end %></p>
+          </div>
+          <%= f.submit "Sign in", class: primary %>
+        <% end %>
+
+        <% unless @code %>
+          <%= button_to "Use Quick Connect instead", quick_connect_jellyfin_server_path(@server), class: secondary %>
+        <% end %>
+      </section>
+    <% end %>
+
+    <section class="pt-6 border-t border-gray-200 dark:border-gray-700">
+      <% if @server.libraries.any? %>
+        <p class="text-sm text-gray-500 dark:text-gray-400">To remove this server, delete its libraries first.</p>
+      <% else %>
+        <%= button_to "Remove server", jellyfin_server_path(@server), method: :delete,
+              class: "rounded-lg border border-red-300 dark:border-red-700 px-4 py-2 text-sm font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/30 cursor-pointer" %>
+      <% end %>
+    </section>
+  </div>
+</div>

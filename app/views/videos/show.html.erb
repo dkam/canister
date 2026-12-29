@@ -3,9 +3,7 @@
 
 <%= render "player", video: @video %>
 
-<% if @video.sprite_vtt.attached? %>
-  <%= render "scrubber", video: @video %>
-<% end %>
+<%= render "videos/seek_previews/panel", video: @video %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
   <div class="lg:flex lg:gap-8">

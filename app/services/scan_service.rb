@@ -10,7 +10,7 @@
 #      a. ProbeVideoJob      — ffprobe metadata (duration, codecs, resolution)
 #      b. GenerateScreenshotJob — screenshot at 20% (or custom timecode)
 #      c. GeneratePreviewJob — animated preview clip
-#      d. GenerateSpriteJob  — sprite sheet + VTT for thumbnail scrubbing
+#      d. GenerateSpriteJob  — sprite sheet + VTT for thumbnail scrubbing, if the library builds them
 #
 # Jobs are idempotent:
 #   - ProbeVideoJob skips if duration is already set (video.probed?)
@@ -50,8 +50,8 @@ class ScanService
 
   def self.generate_pictures(video)
     GenerateScreenshotJob.perform_later(video.id)
-    GeneratePreviewJob.perform_later(video.id)
-    GenerateSpriteJob.perform_later(video.id)
+    GeneratePreviewJob.perform_later(video.id) if video.generates_previews?
+    GenerateSpriteJob.perform_later(video.id) if video.seek_previews?
   end
 
   def initialize(path:, library:)
@@ -64,7 +64,7 @@ class ScanService
     @klass = path_class
 
     # Media items are identified by library and path; galleries have no library
-    @file = MediaFile.find_by(library: @library, path: @path) unless @klass == Gallery
+    @file = find_file unless @klass == Gallery
     item = @file ? @file.media_item : (Gallery.find_by(path: @path) if @klass == Gallery)
     if item
       repair_failed_checksum(@file || item)
@@ -97,11 +97,35 @@ class ScanService
     else
       record_copy(item, checksum)
       generate_missing_thumbnail(item)
+      generate_missing_seek_previews(item)
       nil
     end
   end
 
   private
+
+  def find_file
+    file = MediaFile.find_by(library: @library, path: @path)
+    return file unless external_id
+
+    known = MediaFile.find_by(library: @library, external_id: external_id)
+    return file if file && file == known
+
+    if file
+      known&.update_columns(external_id: nil)
+      file.update_columns(external_id: external_id)
+      file
+    elsif known
+      # The server has the same file under another path
+      item = known.media_item
+      item.main_file?(known) ? item.update!(path: @path) : known.update!(path: @path)
+      known.reload
+    end
+  end
+
+  def external_id
+    @external_id ||= @backend&.external_id(@path)
+  end
 
   def items_with(checksum)
     Checksum.where(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.polymorphic_name)
@@ -163,7 +187,7 @@ class ScanService
       (gone - [main]).each { |file| item.remove_file(file) }
 
       file = MediaFile.find_by!(path: @path, library: @library)
-      file.update_columns(size: @size)
+      file.update_columns(size: @size, external_id: external_id)
       file.record_checksum(:opensubtitles, checksum)
       file.record_checksum(FileSampler::TYPE, @sampler.fingerprint) if @sampler
     end
@@ -172,7 +196,10 @@ class ScanService
   # known: the items with this checksum that this file turned out not to be
   def create_item(checksum, known)
     item = @klass.new(path: @path)
-    item.library = @library if item.is_a?(MediaItem)
+    if item.is_a?(MediaItem)
+      item.library = @library
+      item.assign_attributes(@backend.details(@path)) if @backend
+    end
     item.checksums.build(checksum_type: :opensubtitles, hash_value: checksum)
 
     # Another library's scan may have added the same file while this one was reading it
@@ -180,7 +207,7 @@ class ScanService
       next if (items_with(checksum) - known).any?
 
       item.save!
-      item.media_files.update_all(size: @size) if item.is_a?(MediaItem)
+      item.media_files.update_all(size: @size, external_id: external_id) if item.is_a?(MediaItem)
       true
     end
     return start unless added
@@ -203,6 +230,13 @@ class ScanService
     when Video then GenerateScreenshotJob.perform_later(item.id) if item.screenshots.none?
     when Image then GenerateThumbnailJob.perform_later(item.id) unless item.thumbnail.attached?
     end
+  end
+
+  # The new copy may be in a library that builds them when the others' don't
+  def generate_missing_seek_previews(item)
+    return unless item.is_a?(Video) && !item.sprite_vtt.attached?
+
+    GenerateSpriteJob.perform_later(item.id) if item.reload.seek_previews?
   end
 
   # Failed remote reads used to be stored as an all-zero hash.

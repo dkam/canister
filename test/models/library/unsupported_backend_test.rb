@@ -2,7 +2,7 @@ require "test_helper"
 
 class Library::UnsupportedBackendTest < ActiveSupport::TestCaseWithoutFixtures
   test "library wires unimplemented kinds to UnsupportedBackend instead of raising" do
-    %w[jellyfin plex dlna].each do |kind|
+    %w[plex dlna].each do |kind|
       library = Library.new(name: kind, path: "#{kind}://example", kind: kind)
       assert_instance_of Library::UnsupportedBackend, library.backend, "#{kind} should use UnsupportedBackend"
     end
