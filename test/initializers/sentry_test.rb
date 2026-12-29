@@ -18,12 +18,23 @@ class SentryInitializerTest < ActionDispatch::IntegrationTest
       Sentry.close
     end
     ENV["SENTRY_DSN"] = ""
+    ENV.delete("SENTRY_TRACES_SAMPLE_RATE")
   end
 
   test "does nothing without a DSN" do
     load_initializer(dsn: "")
 
     assert_not Sentry.initialized?
+  end
+
+  # The other tests load the initializer into an app that has already started, so
+  # they can't tell if it stops one from starting.
+  test "the app starts with a DSN" do
+    env = {"SENTRY_DSN" => "http://key@127.0.0.1:9/canister", "RAILS_ENV" => "test"}
+    output, status = Open3.capture2e(env, "bin/rails", "runner", "puts Sentry.configuration.traces_sampler.class", chdir: Rails.root.to_s)
+
+    assert status.success?, output
+    assert_match(/^Proc$/, output)
   end
 
   test "reports an error in a request, without its cookies or parameters" do
@@ -51,6 +62,34 @@ class SentryInitializerTest < ActionDispatch::IntegrationTest
     assert_no_match(SECRET, report.to_json)
   end
 
+  test "times a page, without its cookies or parameters" do
+    load_initializer
+
+    get studios_url(token: SECRET)
+
+    timing = only_report("transaction")
+    assert_nil timing["breadcrumbs"]
+    assert_no_match(/#{SECRET}|#{Authentication::COOKIE}/, timing.to_json)
+  end
+
+  test "times nothing, but still reports errors, when the share is 0" do
+    ENV["SENTRY_TRACES_SAMPLE_RATE"] = "0"
+    load_initializer
+
+    get studios_url
+    assert_empty sentry_events
+
+    assert_raises(RuntimeError) { BrokenJob.perform_now("some-id") }
+    assert only_report("event")
+  end
+
+  test "sends no trace headers, and doesn't tie a job to the trace that queued it" do
+    load_initializer
+
+    assert_not Sentry.configuration.propagate_traces
+    assert_not Sentry.configuration.rails.active_job_propagate_traces
+  end
+
   private
 
   def load_initializer(dsn: Sentry::TestHelper::DUMMY_DSN)
@@ -59,8 +98,10 @@ class SentryInitializerTest < ActionDispatch::IntegrationTest
     setup_sentry_test if Sentry.initialized?
   end
 
-  def only_report
-    assert_equal 1, sentry_events.size
-    JSON.parse(sentry_events.first.to_h.to_json)
+  # What fails is timed too, so there can be one of each type
+  def only_report(type = "event")
+    reports = sentry_events.map { |event| JSON.parse(event.to_h.to_json) }.select { |report| report["type"] == type }
+    assert_equal 1, reports.size
+    reports.first
   end
 end

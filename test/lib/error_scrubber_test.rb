@@ -13,4 +13,23 @@ class ErrorScrubberTest < ActiveSupport::TestCaseWithoutFixtures
       "No frame at 3.0s" => "No frame at 3.0s"
     }.each { |text, scrubbed| assert_equal scrubbed, ErrorScrubber.scrub(text) }
   end
+
+  test "hides secrets in a timing's addresses, and the values in its queries" do
+    timing = Sentry::TransactionEvent.allocate
+    timing.breadcrumbs = Object.new
+    timing.contexts = {trace: {data: {"url" => "https://dan:secret@files.test/a.mp4"}}}
+    timing.spans = [
+      {op: "db.sql.active_record", description: "SELECT * FROM videos WHERE title LIKE '%it''s secret%' AND id = ?", data: {}},
+      {op: "http.client", description: "GET https://dan:secret@files.test/a.mp4", data: {"url" => "https://s3.test/a?X-Amz-Signature=secret", "status" => 200}},
+      {op: "file.service_url.active_storage", description: "Disk", data: {url: "/rails/active_storage/disk/secret/a.jpg"}}
+    ]
+
+    ErrorScrubber.transaction(timing)
+
+    assert_nil timing.breadcrumbs
+    assert_equal ["SELECT * FROM videos WHERE title LIKE ? AND id = ?", "GET https://[FILTERED]@files.test/a.mp4"],
+      timing.spans.pluck(:description)
+    assert_equal 200, timing.spans.last[:data]["status"]
+    assert_no_match(/secret/, [timing.contexts, timing.spans].to_json)
+  end
 end
