@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { videoTime } from "video_time"
 
 const FRAME_WIDTH = 1280
 
@@ -69,7 +70,7 @@ export default class extends Controller {
     const request = this._request = new AbortController()
     try {
       const form = new FormData()
-      form.set("at", this._time(video))
+      form.set("at", videoTime(video))
       const frame = await this._frame(video)
       if (frame) form.set("frame", frame, "frame.jpg")
       if (request.signal.aborted) return
@@ -126,13 +127,6 @@ export default class extends Controller {
       if (data[i] > 24 || data[i + 1] > 24 || data[i + 2] > 24) return false
     }
     return true
-  }
-
-  // The remuxed MP4 stream restarts its clock at zero from wherever it was asked
-  // to start, so add that back on
-  _time(video) {
-    const start = video.currentSrc.startsWith("http") ? new URL(video.currentSrc).searchParams.get("start") : null
-    return video.currentTime + (parseFloat(start) || 0)
   }
 
   _watch(video) {

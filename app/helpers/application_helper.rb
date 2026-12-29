@@ -44,14 +44,17 @@ module ApplicationHelper
       {
         seconds: m.seconds.to_f,
         end_seconds: m.end_seconds&.to_f,
-        title: m.title,
-        color: marker_color(m.primary_tag&.name.to_s)
+        title: m.label,
+        color: marker_color(m)
       }
     }.to_json
   end
 
-  # Deterministic colour from a tag name, so a tag always renders the same hue.
-  def marker_color(name)
+  # Coloured by the first of its tags, so a tag always renders the same hue.
+  def marker_color(marker)
+    name = marker.tags.map(&:name).min
+    return "hsl(0, 0%, 75%)" unless name
+
     hue = Zlib.crc32(name) % 360
     "hsl(#{hue}, 65%, 55%)"
   end

@@ -50,8 +50,8 @@ class ExportService
             id: marker.id,
             title: marker.title,
             seconds: marker.seconds,
-            primary_tag: marker.primary_tag.name,
-            tags: get_names(marker.tags)
+            tags: get_names(marker.tags),
+            people: get_names(marker.people)
           }
           marker_json[:end_seconds] = marker.end_seconds if marker.end_seconds.present?
           json[:markers].push(marker_json)

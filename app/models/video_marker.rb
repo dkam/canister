@@ -1,89 +1,40 @@
+# A spot in a video worth jumping to, or a stretch of one if it has an end.
+# Only the time is required, so a marker can be dropped now and described later.
 class VideoMarker < ApplicationRecord
-  include Filterable
   include Taggable
 
-  belongs_to :primary_tag, class_name: "Tag"
+  TIME = /\A(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)\z/
 
   belongs_to :video, touch: true
+  has_and_belongs_to_many :people
 
   scoped_search on: [:title, :video_id]
   scoped_search relation: :video, on: :title
-  # scoped_search relation: :primary_tag, on: :name
-  # scoped_search relation: :tags, on: :name
 
-  validates :title, presence: true
-  validates :seconds, numericality: true
-  validates :end_seconds, numericality: {greater_than: :seconds}, allow_nil: true
+  validates :seconds, numericality: {greater_than_or_equal_to: 0}
+  validates :end_seconds, numericality: {greater_than: :seconds, message: "must be after the start"}, allow_nil: true, if: :seconds
 
-  def self.tag_id(tag_id)
-    tag_id = tag_id.first if tag_id.is_a? Array
-
-    VideoMarker.left_outer_joins(:tags)
-      .where("'video_markers'.'primary_tag_id' = :tag_id OR 'tags'.'id' = :tag_id", tag_id: tag_id)
-      .distinct
+  # What to call it when there's no title
+  def label
+    title.presence || (people + tags).filter_map(&:name).join(", ").presence || "Marker"
   end
 
-  scope :tags, ->(tag_ids) {
-    tag_ids = tag_ids.uniq
+  # Times as people write them, such as 1:02:03.5
+  def start_time
+    format_time(seconds)
+  end
 
-    markers = left_outer_joins(:tags)
-      .where(video_markers: {primary_tag_id: tag_ids})
-      .distinct
+  def start_time=(text)
+    self.seconds = parse_time(text)
+  end
 
-    ids = []
-    if markers.count == 0
-      return left_outer_joins(:tags)
-          .where(tags: {id: tag_ids})
-          .group("video_markers.id")
-          .having("count(taggings.tag_id) = #{tag_ids.length}")
-          .distinct
-    else
-      ids += left_outer_joins(:tags)
-        .where(tags: {id: tag_ids})
-        .group("video_markers.id")
-        .having("count(taggings.tag_id) = #{tag_ids.length}")
-        .distinct
-        .pluck(:id)
-    end
+  def end_time
+    format_time(end_seconds)
+  end
 
-    markers.each { |marker|
-      difference = tag_ids - [marker.primary_tag_id]
-      difference -= marker.tags.pluck(:id)
-
-      ids << marker.id if difference.length == 0
-    }
-
-    where(id: ids.uniq)
-  }
-
-  scope :video_tags, ->(video_tag_ids) {
-    tag_ids = video_tag_ids.uniq
-
-    left_outer_joins(video: [:tags])
-      .where(video: {taggings: {tag_id: tag_ids}})
-      .group("video_markers.id")
-      .having("count(taggings.tag_id) = #{video_tag_ids.length}")
-      .distinct
-  }
-
-  scope :marker_and_video_tags, ->(marker_tag_ids, video_tag_ids) {
-    video_tag_ids = video_tag_ids.uniq
-    marker_tag_ids = marker_tag_ids.uniq
-
-    video = video_tags(video_tag_ids)
-    marker = tags(marker_tag_ids)
-
-    ids = marker.pluck(:id) & video.pluck(:id)
-    where(id: ids.uniq)
-  }
-
-  scope :people, ->(video_person_ids) {
-    person_ids = video_person_ids.uniq
-
-    left_outer_joins(video: [:people])
-      .where(video: {people: {id: person_ids}})
-      .distinct
-  }
+  def end_time=(text)
+    self.end_seconds = parse_time(text)
+  end
 
   def stream_file_path
     File.join(Canister::STASH_MARKERS_DIRECTORY, video.checksum, "#{seconds.to_i}.mp4")
@@ -91,5 +42,28 @@ class VideoMarker < ApplicationRecord
 
   def stream_preview_path
     File.join(Canister::STASH_MARKERS_DIRECTORY, video.checksum, "#{seconds.to_i}.webp")
+  end
+
+  private
+
+  def format_time(value)
+    return unless value
+
+    # Keep the fraction, so saving the form doesn't move the marker
+    minutes, secs = value.round(3).divmod(60)
+    hours, minutes = minutes.to_i.divmod(60)
+    secs = format("%06.3f", secs).sub(/\.?0+\z/, "")
+    hours.positive? ? format("%d:%02d:%s", hours, minutes, secs) : "#{minutes}:#{secs}"
+  end
+
+  # Anything unreadable is passed on as it is, for validation to refuse
+  def parse_time(text)
+    text = text.to_s.strip
+    return if text.empty?
+
+    match = TIME.match(text)
+    return text unless match
+
+    match[1].to_i * 3600 + match[2].to_i * 60 + match[3].to_d
   end
 end

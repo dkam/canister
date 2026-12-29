@@ -1,0 +1,14 @@
+<%# Locals: video %>
+<section id="markers" class="mb-4" data-controller="markers" data-action="canister:mark@document->markers#mark">
+  <div class="flex items-center justify-between mb-2">
+    <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Markers</h3>
+    <%= form_with url: video_video_markers_path(video), data: {markers_target: "form"} do |form| %>
+      <%= form.hidden_field :seconds, id: nil %>
+      <%= form.hidden_field :edit, id: nil %>
+      <button type="button" data-action="markers#add" title="Mark this moment. Press B to do it without stopping to describe it."
+              class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Add marker</button>
+    <% end %>
+  </div>
+  <%= render "video_markers/editor", marker: nil %>
+  <%= render "video_markers/list", video: video %>
+</section>

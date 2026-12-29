@@ -192,36 +192,61 @@ export default class extends Controller {
     const duration = this.player.duration()
     if (!duration || !isFinite(duration)) return
 
-    holder.querySelectorAll(".vjs-marker").forEach((el) => el.remove())
+    holder.querySelectorAll(".vjs-marker, .vjs-marker-label").forEach((el) => el.remove())
     if (!this.markersValue.length) return
 
     const pct = (t) => Math.max(0, Math.min(1, t / duration)) * 100
+    const label = document.createElement("div")
+    label.className = "vjs-marker-label"
+    label.hidden = true
 
-    this.markersValue.forEach((m) => {
-      const seek = (e) => {
+    const draw = (marker, className) => {
+      const el = document.createElement("div")
+      el.className = `vjs-marker ${className}`
+      el.style.left = `${pct(marker.seconds)}%`
+      el.style.backgroundColor = marker.color
+      // Keep the press from reaching the seek bar, which would seek to the pointer
+      for (const press of ["mousedown", "touchstart"]) el.addEventListener(press, (e) => e.stopPropagation(), { passive: true })
+      el.addEventListener("click", (e) => {
         e.stopPropagation()
-        this.player.currentTime(m.seconds)
-      }
+        this.player.currentTime(marker.seconds)
+      })
+      el.addEventListener("pointerenter", () => this._labelMarker(label, el, marker.title))
+      el.addEventListener("pointerleave", () => { label.hidden = true })
+      holder.appendChild(el)
+      return el
+    }
 
-      if (m.end_seconds != null && m.end_seconds > m.seconds) {
-        const bar = document.createElement("div")
-        bar.className = "vjs-marker vjs-marker-range"
-        bar.style.left = `${pct(m.seconds)}%`
-        bar.style.width = `${Math.max(0.3, pct(m.end_seconds) - pct(m.seconds))}%`
-        bar.style.backgroundColor = m.color
-        bar.title = m.title
-        bar.addEventListener("click", seek)
-        holder.appendChild(bar)
-      }
+    const isRange = (m) => m.end_seconds != null && m.end_seconds > m.seconds
+    this.markersValue.filter((m) => !isRange(m)).forEach((m) => draw(m, "vjs-marker-dot"))
 
-      const dot = document.createElement("div")
-      dot.className = "vjs-marker vjs-marker-dot"
-      dot.style.left = `${pct(m.seconds)}%`
-      dot.style.backgroundColor = m.color
-      dot.title = m.title
-      dot.addEventListener("click", seek)
-      holder.appendChild(dot)
+    // Ranges sit above the seek bar, each on the lowest row that's free
+    const rowEnds = []
+    this.markersValue.filter(isRange).sort((a, b) => a.seconds - b.seconds).forEach((m) => {
+      let row = rowEnds.findIndex((end) => end <= m.seconds)
+      if (row < 0) row = rowEnds.length
+      rowEnds[row] = m.end_seconds
+
+      const bar = draw(m, "vjs-marker-range")
+      bar.style.width = `${Math.max(0.3, pct(m.end_seconds) - pct(m.seconds))}%`
+      bar.style.setProperty("--row", row)
     })
+    holder.appendChild(label)
+  }
+
+  // Centred over the marker, but never past either end of the seek bar
+  _labelMarker(label, marker, text) {
+    label.textContent = text
+    label.hidden = false
+    const middle = marker.offsetLeft + marker.offsetWidth / 2
+    const furthest = label.parentElement.offsetWidth - label.offsetWidth
+    label.style.left = `${Math.max(0, Math.min(middle - label.offsetWidth / 2, furthest))}px`
+    label.style.bottom = `${label.parentElement.offsetHeight - marker.offsetTop + 6}px`
+  }
+
+  // The markers controller passes these on whenever one changes
+  markersValueChanged() {
+    if (this._connected) this._renderMarkers()
   }
 
   disconnect() {
@@ -380,6 +405,12 @@ export default class extends Controller {
         break
       case "r":
         this.restart()
+        break
+      case "b":
+        // Leave the browser's own shortcut alone
+        if (e.ctrlKey || e.metaKey) return
+        document.dispatchEvent(new CustomEvent("canister:mark"))
+        this.player.userActive(true) // so the new marker can be seen on the seek bar
         break
       default:
         if (key >= "0" && key <= "9") {

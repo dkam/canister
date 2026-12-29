@@ -1,0 +1,44 @@
+<%# Locals: marker, or nil when nothing is being edited %>
+<turbo-frame id="marker-editor">
+  <% if marker %>
+    <% field = "w-full text-sm bg-transparent border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-900 dark:text-gray-100" %>
+    <% label = "block text-xs text-gray-500 dark:text-gray-400 mb-1" %>
+    <%= form_with model: marker, url: video_video_marker_path(marker.video, marker), data: {markers_target: "editor"}, class: "space-y-3 p-3 mb-3 bg-gray-50 dark:bg-gray-800 rounded-lg" do |form| %>
+      <% if marker.errors.any? %>
+        <p role="alert" class="text-sm text-red-600 dark:text-red-400">
+          <%= "The start isn’t a time. Write it like 1:05." if marker.errors.include?(:seconds) %>
+          <%= "The end must be a time after the start." if marker.errors.include?(:end_seconds) %>
+        </p>
+      <% end %>
+      <div>
+        <%= form.label :title, class: label %>
+        <%= form.text_field :title, autocomplete: "off", class: field %>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <% {start_time: "Start", end_time: "End (optional)"}.each do |name, text| %>
+          <div>
+            <%= form.label name, text, class: label %>
+            <%= form.text_field name, autocomplete: "off", class: "#{field} font-mono" %>
+            <button type="button" data-action="markers#useCurrentTime" data-markers-input-param="<%= form.field_id(name) %>"
+                    class="mt-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline">Use current time</button>
+          </div>
+        <% end %>
+      </div>
+      <%# Whoever and whatever is already on the video is offered before you type %>
+      <div data-controller="picker" data-picker-search-url-value="<%= search_people_path(format: :json) %>" data-picker-create-url-value="<%= people_path %>">
+        <%= form.label :person_ids, "People", class: label %>
+        <%= form.collection_select :person_ids, marker.video.people | marker.people, :id, :name, {}, multiple: true, placeholder: "Search or add people…" %>
+      </div>
+      <div data-controller="picker" data-picker-search-url-value="<%= search_tags_path(format: :json) %>" data-picker-create-url-value="<%= tags_path %>">
+        <%= form.label :tag_ids, "Tags", class: label %>
+        <%= form.collection_select :tag_ids, marker.video.tags | marker.tags, :id, :name, {}, multiple: true, placeholder: "Search or add tags…" %>
+      </div>
+      <div class="flex items-center gap-3 text-sm">
+        <%= form.submit "Save", class: "px-3 py-1 font-medium rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer" %>
+        <button type="button" data-action="markers#closeEditor" class="text-gray-500 dark:text-gray-400 hover:underline">Cancel</button>
+        <button type="submit" form="delete-marker" class="ml-auto text-red-600 dark:text-red-400 hover:underline">Delete</button>
+      </div>
+    <% end %>
+    <%= form_with url: video_video_marker_path(marker.video, marker), method: :delete, id: "delete-marker", data: {turbo_confirm: "Delete this marker?"} do %><% end %>
+  <% end %>
+</turbo-frame>

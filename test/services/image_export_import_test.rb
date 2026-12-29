@@ -30,6 +30,21 @@ class ImageExportImportTest < ActiveSupport::TestCase
     assert_equal [["cats"], "ab" * 8], [copy.tag_list, copy.checksum]
   end
 
+  test "an exported video comes back with its markers" do
+    video = videos(:video)
+    video.checksums.create!(checksum_type: :opensubtitles, hash_value: "cd" * 8)
+    marker = video_markers(:marker)
+    marker.update!(title: nil, end_seconds: 7.5, tags: [tags(:tag_1)], people: [people(:person)])
+
+    ExportService.new.start
+    [MediaItem, Tag, Person, Studio].each(&:destroy_all)
+    ImportService.new.start
+
+    copy = VideoMarker.find(marker.id)
+    assert_equal [nil, 5, 7.5, ["Tag 1"], ["Person"]],
+      [copy.title, copy.seconds, copy.end_seconds, copy.tag_list, copy.people.map(&:name)]
+  end
+
   private
 
   def redefine(name, value)

@@ -4,6 +4,7 @@ class Person < ApplicationRecord
   has_one_attached :image
   has_and_belongs_to_many :videos, join_table: :people_videos
   has_and_belongs_to_many :galleries
+  has_and_belongs_to_many :video_markers
 
   # kind is prefixed so the generated `group` scope doesn't clobber AR's `group`.
   enum :kind, {person: "person", group: "group"}, prefix: :kind
