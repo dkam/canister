@@ -1,0 +1,14 @@
+<%# Locals: card (a MediaGrid::Card), for the list view %>
+<% show = card.show %>
+<div class="flex items-center gap-4 p-3 hover:bg-gray-50 dark:hover:bg-gray-700">
+  <img src="<%= show.poster.attached? ? picture_path(show.poster) : screenshot_video_path(card.episode) %>" alt="" loading="lazy"
+       class="w-24 aspect-video <%= show.poster.attached? ? "object-contain" : "object-cover" %> rounded shrink-0">
+  <div class="flex-1 min-w-0">
+    <%= link_to show.title, show_path(show), data: {turbo_frame: "_top"},
+          class: "text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400 truncate block" %>
+    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5"><%= show_summary(show, seasons: card.seasons, episodes: card.episodes) %></p>
+  </div>
+  <% if show.rating.to_i.positive? %>
+    <div class="text-xs shrink-0"><%= rating_stars(show.rating) %></div>
+  <% end %>
+</div>

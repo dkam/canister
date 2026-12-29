@@ -54,15 +54,17 @@
         <div data-view-mode-target="gridContainer"
              id="videos_grid"
              class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 xl:grid-cols-4 gap-4">
-          <% @videos.each do |video| %>
-            <%= render "shared/video_card", video: video %>
+          <% @cards.each do |card| %>
+            <%= render "videos/card", card: card %>
           <% end %>
         </div>
 
         <%# List view %>
         <div data-view-mode-target="listContainer" class="hidden">
           <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
-            <% @videos.each do |video| %>
+            <% @cards.each do |card| %>
+              <% next concat(render("shows/row", card: card)) if card.is_a?(MediaGrid::Card) %>
+              <% video = card %>
               <div class="flex items-center gap-4 p-3 hover:bg-gray-50 dark:hover:bg-gray-700">
                 <img src="<%= screenshot_video_path(video) %>"
                      alt=""
@@ -73,7 +75,7 @@
                         data: { turbo_frame: "_top" },
                         class: "text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400 truncate block" %>
                   <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    <%= [video.studio&.name, video.date&.year, format_duration(video.duration)].compact.join(" · ") %>
+                    <%= [video.show&.title, video.episode_label, video.studio&.name, video.date&.year, format_duration(video.duration)].compact.join(" · ") %>
                   </p>
                   <% if video.people.any? %>
                     <p class="text-xs text-gray-400 truncate"><%= video.people.map(&:name).join(", ") %></p>
@@ -89,9 +91,9 @@
 
         <%# Wall view (masonry-like via CSS columns) %>
         <div data-view-mode-target="wallContainer" class="hidden columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
-          <% @videos.each do |video| %>
-            <div class="break-inside-avoid">
-              <%= render "shared/video_card", video: video %>
+          <% @cards.each do |card| %>
+            <div class="break-inside-avoid pt-1.5">
+              <%= render "videos/card", card: card %>
             </div>
           <% end %>
         </div>
@@ -103,7 +105,7 @@
         <% end %>
       </turbo-frame>
 
-      <% if @videos.empty? %>
+      <% if @cards.empty? %>
         <div class="text-center py-16 text-gray-400 dark:text-gray-500">
           <p class="text-lg">No videos found.</p>
           <% if @filters_active %>

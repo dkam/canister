@@ -5,13 +5,7 @@ class VideosController < ApplicationController
 
   # GET /videos
   def index
-    @videos = Video.filter(video_filter_params) if video_filter_params.any?
-    @videos ||= Video.all
-    @videos = @videos.full_search(params[:q]) if params[:q].present?
-    @videos = @videos.includes(:studio, :people)
-    @videos = apply_sort(@videos)
-
-    @pagy, @videos = pagy(@videos)
+    @pagy, @cards = grid_page(Video, video_filter_params)
 
     @filters_active = video_filter_params.any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)

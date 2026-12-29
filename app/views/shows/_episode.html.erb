@@ -1,0 +1,40 @@
+<%# Locals: versions (Videos of one episode, the best first), watches (by video), and
+    continue, the video to carry on with %>
+<% seen = versions.any? { |video| watches[video.id]&.play_count.to_i.positive? } %>
+<% started = versions.select { |video| watches[video.id]&.resume_at }.max_by { |video| watches[video.id].last_watched_at } %>
+<% video = started || versions.first %>
+<% watch = watches[video.id] if started %>
+<% next_up = versions.include?(continue) %>
+<li class="relative flex gap-4 rounded-lg border p-3 hover:bg-gray-50 dark:hover:bg-gray-800 <%= next_up ? "border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800" : "border-transparent" %>">
+  <div class="relative w-32 sm:w-44 aspect-video shrink-0 self-start overflow-hidden rounded bg-gray-100 dark:bg-gray-700">
+    <img src="<%= screenshot_video_path(video) %>" alt="" loading="lazy" class="w-full h-full object-cover">
+    <% if video.duration %>
+      <span class="absolute bottom-1.5 right-1.5 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono"><%= format_duration(video.duration) %></span>
+    <% end %>
+    <% if watch %>
+      <div class="absolute inset-x-0 bottom-0 h-1 bg-black/50"><div class="h-full bg-indigo-500" style="width: <%= watch.percent %>%"></div></div>
+    <% end %>
+  </div>
+  <div class="flex-1 min-w-0">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+      <h3 class="font-semibold text-gray-900 dark:text-gray-100">
+        <%# Covers the whole row, apart from the links to other versions %>
+        <%= link_to video_path(video), class: "after:absolute after:inset-0" do %><% if video.episode_number %><span class="font-medium text-gray-500 dark:text-gray-400"><%= [video.episode_number, video.last_episode_number].compact.uniq.join("–") %>.</span> <% end %><%= video.display_title %><% end %>
+      </h3>
+      <% if watch %>
+        <span class="text-xs text-indigo-600 dark:text-indigo-300"><%= format_duration(video.duration - watch.position) %> left</span>
+      <% elsif seen %>
+        <span class="text-xs text-gray-500 dark:text-gray-400"><span class="text-green-600 dark:text-green-400" aria-hidden="true">✓</span> Watched</span>
+      <% end %>
+    </div>
+    <% if video.details.present? %>
+      <p class="mt-1 max-w-prose text-sm text-gray-600 dark:text-gray-300 line-clamp-3"><%= video.details %></p>
+    <% end %>
+    <% if versions.many? %>
+      <p class="relative z-10 mt-1 w-fit text-xs text-gray-500 dark:text-gray-400">
+        <%= pluralize(versions.size, "version") %>:
+        <% versions.each_with_index do |version, i| %><%= ", " if i.positive? %><%= link_to [("#{version.height}p" if version.height), version.library&.name].compact.join(" "), video_path(version), class: "hover:text-indigo-600 dark:hover:text-indigo-400 underline" %><% end %>
+      </p>
+    <% end %>
+  </div>
+</li>

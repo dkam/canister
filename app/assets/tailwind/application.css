@@ -263,6 +263,85 @@ video.video-js {
   visibility: hidden;
 }
 
+/* The next episode, offered at the end of this one. It's inside the player, whose own
+   stylesheet beats the utility classes. */
+.video-js .up-next {
+  position: absolute;
+  right: 1rem;
+  bottom: 4rem;
+  z-index: 30;
+  width: 22rem;
+  max-width: calc(100% - 2rem);
+  box-sizing: border-box;
+  padding: 14px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-gray-300);
+  background: var(--color-gray-900);
+  border: 1px solid var(--color-gray-600);
+  border-radius: 8px;
+}
+
+.video-js .up-next[hidden] {
+  display: none;
+}
+
+.video-js .up-next p {
+  margin: 0;
+  padding: 0;
+}
+
+.video-js .up-next-episode {
+  display: flex;
+  gap: 12px;
+}
+
+.video-js .up-next-episode > div {
+  min-width: 0;
+}
+
+.video-js .up-next-episode img {
+  width: 7rem;
+  aspect-ratio: 16 / 9;
+  flex-shrink: 0;
+  align-self: flex-start;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.video-js .up-next .up-next-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: white;
+}
+
+.video-js .up-next-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.video-js .up-next-buttons button {
+  min-height: 44px;
+  padding: 0 1rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: white;
+  cursor: pointer;
+  border: 1px solid var(--color-gray-600);
+  border-radius: 8px;
+}
+
+.video-js .up-next-buttons .up-next-play {
+  flex: 1;
+  background: var(--color-indigo-600);
+  border-color: var(--color-indigo-600);
+}
+
 /* Filmstrip scrubber */
 .scrubber-wrapper {
   height: 90px;

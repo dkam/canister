@@ -1,0 +1,14 @@
+<%# Locals: video, an episode. The way to its show, and to the episodes on either side. %>
+<% previous, following = video.previous_episode, video.next_episode %>
+<nav aria-label="Episode" class="mb-3 text-sm">
+  <p>
+    <%= link_to video.show.title, show_path(video.show, season: video.season.param), class: "font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+    <span class="text-gray-500 dark:text-gray-400">· <%= video.episode_label || video.season.label %></span>
+  </p>
+  <% if previous || following %>
+    <p class="mt-1 flex justify-between gap-4 text-gray-500 dark:text-gray-400">
+      <span class="min-w-0 truncate"><%= link_to "← #{previous.episode_label}", video_path(previous), title: previous.display_title, class: "hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline" if previous %></span>
+      <span class="min-w-0 truncate"><%= link_to "#{following.episode_label} →", video_path(following), title: following.display_title, class: "hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline" if following %></span>
+    </p>
+  <% end %>
+</nav>

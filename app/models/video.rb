@@ -16,6 +16,10 @@ class Video < MediaItem
 
   has_many :watches, dependent: :delete_all
 
+  # Only an episode of a show has one
+  belongs_to :season, optional: true
+  after_destroy -> { season&.remove_if_empty }
+
   before_destroy :cleanup_hls_cache
 
   # Where the look for who else is in this video has got to. Nil if never asked.
@@ -70,6 +74,34 @@ class Video < MediaItem
   scope :needing_processing, -> {
     where.not(video_codec: Canister::VALID_HTML5_CODECS)
   }
+
+  def show = season&.show
+
+  # "S1 E2" for an episode, or "Special 3". Nil if it isn't numbered.
+  def episode_label
+    return unless season&.number && episode_number
+
+    episodes = [episode_number, last_episode_number].compact.uniq.join("–")
+    season.specials? ? "Special #{episodes}" : "S#{season.number} E#{episodes}"
+  end
+
+  # The title with the show's, for where nothing else says which show it's from
+  def full_title
+    return display_title unless season
+
+    number = format("S%02dE%02d", season.number, episode_number) if season.number && episode_number
+    [show.title, number, display_title].compact.join(" - ")
+  end
+
+  # The episode after or before this one, nil if there isn't one. Specials only lead to
+  # other specials. Where an episode has several versions, it's the one in the same
+  # library, or else the best.
+  def next_episode = neighbour(1)
+
+  def previous_episode = neighbour(-1)
+
+  # Every episode after this one, nearest first
+  def later_episodes = neighbours(1)
 
   def needs_remux?
     !File.exist?(transcode_path) &&
@@ -256,6 +288,21 @@ class Video < MediaItem
 
   def get_vtt_time(seconds)
     Time.at(seconds).gmtime.strftime("%H:%M:%S")
+  end
+
+  def neighbour(direction) = neighbours(direction).first
+
+  def neighbours(direction)
+    return Video.none unless season&.number && episode_number
+
+    compare, order = direction.positive? ? [">", "ASC"] : ["<", "DESC"]
+    from = direction.positive? ? last_episode_number || episode_number : episode_number
+    videos = Video.joins(:season).where(seasons: {show_id: season.show_id}).where.not(episode_number: nil)
+    videos = season.specials? ? videos.where(seasons: {number: 0}) : videos.where("seasons.number > 0")
+    videos.where("(seasons.number, media_items.episode_number) #{compare} (?, ?)", season.number, from)
+      .order(Arel.sql("seasons.number #{order}, media_items.episode_number #{order}"))
+      .order(Arel::Nodes::Case.new.when(Video.arel_table[:library_id].eq(library_id), 0).else(1))
+      .order(Arel.sql("media_items.height DESC, media_items.id"))
   end
 
   def cleanup_hls_cache

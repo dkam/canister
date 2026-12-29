@@ -2,6 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 import { vttThumbnails } from "vtt_thumbnails"
 import { videoTime } from "video_time"
 
+// How long the next episode waits, to let someone say no
+const NEXT_AFTER = 10
+
 const PLAYBACK_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
 export default class extends Controller {
@@ -15,12 +18,14 @@ export default class extends Controller {
     watchUrl: String, // where to save the position. Not set on a marker's own page.
     resume: Number, // where they stopped last time, or 0
     until: Number, // set on a marker's own page, where only start to until plays
+    nextUrl: String, // the episodes on either side of this one
+    previousUrl: String,
     title: String,
     markers: { type: Array, default: [] },
     loopMarkers: Boolean, // the "Loop markers by default" setting
   }
 
-  static targets = ["overlay", "playBtn", "unavailable"]
+  static targets = ["overlay", "playBtn", "unavailable", "upNext", "countdown", "playNext"]
 
   connect() {
     const videoEl = this.element.querySelector("video")
@@ -142,6 +147,9 @@ export default class extends Controller {
 
     // Auto-navigate on ended
     this.player.on("ended", () => this._onEnded())
+    // Someone who goes back into the video isn't finished with it
+    this.player.on(["play", "seeking"], () => this.cancelNext())
+    if (this.hasUpNextTarget) this.player.el().appendChild(this.upNextTarget)
 
     // Stall recovery — if the player sits in "waiting" too long on an HLS
     // source, rebuild the source and resume at currentTime. Catches the
@@ -437,6 +445,7 @@ export default class extends Controller {
 
     clearInterval(this._saveInterval)
     clearTimeout(this._endedTimeout)
+    this._returnUpNext()
     clearTimeout(this._overlayTimeout)
     clearTimeout(this._stallTimeout)
     cancelAnimationFrame(this._followFrame)
@@ -533,6 +542,7 @@ export default class extends Controller {
     if (tag === "input" || tag === "textarea" || tag === "select") return
     if (e.target.isContentEditable) return
     if (!this.player) return
+    if (this.hasUpNextTarget && this.upNextTarget.contains(e.target)) return // so space presses its buttons
 
     const key = e.key
     let handled = true
@@ -650,6 +660,10 @@ export default class extends Controller {
 
   _getNavUrls() {
     if (this.hasUntilValue) return { inQueue: false }
+    // An episode leads to the next one, whatever was in the grid it was opened from
+    if (this.nextUrlValue || this.previousUrlValue) {
+      return { inQueue: true, prev: this.previousUrlValue || null, next: this.nextUrlValue || null }
+    }
 
     const queue = this._loadQueue()
     if (!queue || !queue.ids) return { inQueue: false }
@@ -682,6 +696,7 @@ export default class extends Controller {
     if (this.player) {
       this._savePosition()
       this.player.pause()
+      this._returnUpNext()
       this.player.dispose()
       this.player = null
     }
@@ -734,7 +749,37 @@ export default class extends Controller {
     })
   }
 
+  playNext() {
+    this.cancelNext()
+    this._navigateNext()
+  }
+
+  cancelNext() {
+    clearInterval(this._nextInterval)
+    if (this.hasUpNextTarget) this.upNextTarget.hidden = true
+  }
+
+  // Disposing of the player would take it along
+  _returnUpNext() {
+    this.cancelNext()
+    if (this.hasUpNextTarget) this.element.appendChild(this.upNextTarget)
+  }
+
+  _offerNext() {
+    this.cancelNext()
+    let left = NEXT_AFTER
+    const count = () => { this.countdownTarget.textContent = `Next in ${left} second${left === 1 ? "" : "s"}` }
+    count()
+    this.upNextTarget.hidden = false
+    this.playNextTarget.focus({ preventScroll: true })
+    this._nextInterval = setInterval(() => {
+      left -= 1
+      left > 0 ? count() : this.playNext()
+    }, 1000)
+  }
+
   _onEnded() {
+    if (this.hasUpNextTarget) return this._offerNext()
     if (this._navUrls.next) {
       this._endedTimeout = setTimeout(() => this._navigateNext(), 3000)
     }

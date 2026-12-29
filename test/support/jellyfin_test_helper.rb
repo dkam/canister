@@ -6,6 +6,8 @@ module JellyfinTestHelper
   VIEW_ID = "f137a2dd21bbc1b99aa5c0f6bf02a805"
   FILE_ID = "232f4000572a5b2fb7f59b3bddf7c14b"
 
+  SHOW_ID = "5" * 32
+
   def signed_in_server(**attributes)
     JellyfinServer.create!(name: "Sam's", url: URL, jellyfin_id: SERVER_ID, user_id: USER_ID, username: "dan",
       access_token: "token", **attributes)
@@ -29,6 +31,23 @@ module JellyfinTestHelper
 
   def stub_items(items, start: 0)
     stub_jellyfin(:get, "/Items", {"Items" => items}, query: hash_including("parentId" => VIEW_ID, "userId" => USER_ID, "startIndex" => start.to_s))
+  end
+
+  # After stub_items, whose stub would answer this as well
+  def stub_series(shows)
+    stub_jellyfin(:get, "/Items", {"Items" => shows}, query: hash_including("parentId" => VIEW_ID, "includeItemTypes" => "Series"))
+  end
+
+  def jellyfin_show(**attributes)
+    {"Name" => "Lost", "Id" => SHOW_ID, "Type" => "Series"}.merge(attributes.stringify_keys)
+  end
+
+  # An episode of that show, with its file
+  def jellyfin_episode(season, number, name, bytes, **attributes)
+    id = format("%032x", season * 100 + number)
+    stub_jellyfin_file(bytes, id: id)
+    jellyfin_film(name: name, id: id, path: "/tv/Lost/#{season}x#{number}.mp4", size: bytes.bytesize, Type: "Episode",
+      SeriesName: "Lost", SeriesId: SHOW_ID, ParentIndexNumber: season, IndexNumber: number, **attributes)
   end
 
   def jellyfin_film(name: "Heat", id: FILE_ID, path: "/media/Heat (1995)/Heat.mp4", size: 200_000, **attributes)

@@ -25,15 +25,19 @@ class MediaItem < ApplicationRecord
   # Declared after the checksums, so that they've been saved by now
   after_save :record_main_file, if: -> { library_id? && (saved_change_to_library_id? || saved_change_to_path?) }
 
-  # What the mixed grid can be narrowed to. A GIF is any image that moves.
+  # What the mixed grid can be narrowed to, besides TV shows ("show"). A GIF is any
+  # image that moves.
   MEDIA_TYPES = {
-    "video" => {type: "Video"},
+    "video" => {type: "Video", season_id: nil},
     "gif" => {type: "Image", animated: true},
     "image" => {type: "Image", animated: false}
   }.freeze
 
   scope :media_type, ->(name) {
-    conditions = MEDIA_TYPES[Array(name).first]
+    name = Array(name).first
+    next where.not(season_id: nil) if name == "show"
+
+    conditions = MEDIA_TYPES[name]
     conditions ? where(conditions) : none
   }
   scope :untagged, ->(_value = nil) { where.missing(:taggings) }
