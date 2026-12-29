@@ -1,4 +1,5 @@
 require "test_helper"
+require "aws-sdk-s3" # loaded on demand, and the setup uses it first
 
 class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
   ENDPOINT = "http://s3.test:9000"
