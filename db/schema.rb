@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -312,6 +312,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end
 
+  create_table "watches", id: :uuid, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "video_id", null: false
+    t.float "position", default: 0.0, null: false
+    t.integer "play_count", default: 0, null: false
+    t.datetime "last_watched_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "last_watched_at"], name: "index_watches_on_user_id_and_last_watched_at"
+    t.index ["user_id", "video_id"], name: "index_watches_on_user_id_and_video_id", unique: true
+    t.index ["video_id"], name: "index_watches_on_video_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "face_groups", "media_items", column: "video_id"
@@ -328,6 +341,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
   add_foreign_key "taggings", "tags"
   add_foreign_key "video_markers", "media_items", column: "promoted_video_id"
   add_foreign_key "video_markers", "media_items", column: "video_id"
+  add_foreign_key "watches", "media_items", column: "video_id"
+  add_foreign_key "watches", "users"
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.

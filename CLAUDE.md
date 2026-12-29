@@ -95,6 +95,15 @@ People are named by hand; nothing creates a `Person` automatically.
 
 Detection and embedding run in-process from the models in `vendor/models` (`bin/fetch-face-models`).
 
+## Watch Progress
+
+A `Watch` is one user's place in one video: `position`, `play_count` and `last_watched_at`. It belongs to the video, not to a copy of its file.
+
+- The player saves every 10 seconds while playing, and on pause, on leaving and at the end (`Videos::WatchesController`). A `?t=` link wins over the saved place. A marker's own page and a looping marker save nothing.
+- 90% through counts as finished, which adds a play and starts from the beginning next time. The first 10 seconds don't count as started (`Watch`).
+- Continue watching tops the home page when nothing is filtered, for videos of five minutes or more.
+- `User#link` merges the watches of the two users. Exports don't include them.
+
 ## Markers
 
 A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it has `end_seconds`. Only the time is required. It can have a title, tags and people, and is named after those when it has no title (`#label`).

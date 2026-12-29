@@ -2,6 +2,7 @@
 # provider let them in, or they claimed Canister with a username and password.
 class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
+  has_many :watches, dependent: :delete_all
   has_secure_password validations: false
 
   normalizes :username, with: ->(name) { name.strip.downcase }
@@ -30,6 +31,7 @@ class User < ApplicationRecord
       other = User.where.not(id: id).find_by(issuer: claims["iss"], subject: claims["sub"])
       if other
         other.sessions.update_all(user_id: id)
+        take_watches_from(other)
         other.reload.destroy!
       end
       self.issuer = claims["iss"]
@@ -54,5 +56,19 @@ class User < ApplicationRecord
     end
   end
 
+  # This user's record of a video, started if there isn't one
+  def watch_of(video)
+    watches.create_with(last_watched_at: Time.current).find_or_create_by!(video: video)
+  end
+
   def label = name.presence || email.presence || username || subject
+
+  private
+
+  def take_watches_from(other)
+    mine = watches.index_by(&:video_id)
+    other.watches.each do |watch|
+      mine[watch.video_id] ? mine[watch.video_id].absorb(watch) : watch.update!(user: self)
+    end
+  end
 end
