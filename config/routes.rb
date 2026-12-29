@@ -83,6 +83,45 @@ Rails.application.routes.draw do
 
   resource :settings, only: [:show, :update] do
     resource :sign_in, only: [:show, :update, :destroy], module: :settings
+    resources :devices, only: [:index, :create, :destroy], module: :settings
+  end
+
+  # For apps made for Jellyfin. The paths are Jellyfin's, capitals and all.
+  scope "jellyfin", module: :jellyfin_api, as: :jellyfin, format: false do
+    get "System/Info/Public", to: "system#public_info"
+    get "System/Info", to: "system#info"
+    match "System/Ping", to: "system#ping", via: [:get, :post]
+
+    get "QuickConnect/Enabled", to: "sign_ins#enabled"
+    post "QuickConnect/Initiate", to: "sign_ins#initiate"
+    get "QuickConnect/Connect", to: "sign_ins#status"
+    post "Users/AuthenticateWithQuickConnect", to: "sign_ins#with_code"
+    post "Users/AuthenticateByName", to: "sign_ins#with_password"
+    post "Sessions/Logout", to: "sign_ins#destroy"
+    get "Users/Me", to: "users#show"
+
+    get "UserViews", to: "items#libraries"
+    get "Items", to: "items#index"
+    get "Items/Latest", to: "items#latest"
+    get "Items/Filters", to: "items#filters"
+    get "UserItems/Resume", to: "items#resume"
+    get "Shows/NextUp", to: "items#next_up"
+    get "Genres", to: "items#genres"
+    get "Persons", to: "items#people"
+    get "Items/:id", to: "items#show"
+    get "Items/:id/Similar", to: "items#similar"
+
+    get "Items/:id/Images/:type(/:index)", to: "images#show"
+    match "Items/:id/PlaybackInfo", to: "playback#info", via: [:get, :post]
+    get "Items/:id/Download", to: "playback#stream"
+    get "Videos/:id/stream", to: "playback#stream"
+
+    post "Sessions/Playing", to: "watches#started"
+    post "Sessions/Playing/Progress", to: "watches#update"
+    post "Sessions/Playing/Stopped", to: "watches#update"
+    post "UserPlayedItems/:id", to: "watches#finish"
+    delete "UserPlayedItems/:id", to: "watches#destroy"
+    post "UserItems/:id/UserData", to: "watches#user_data"
   end
 
   resources :studios, only: [:index, :show]

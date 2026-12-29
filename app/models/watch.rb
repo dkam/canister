@@ -18,6 +18,9 @@ class Watch < ApplicationRecord
       .order(last_watched_at: :desc, id: :desc)
   }
 
+  # Watched to the end at least once, even if it has been started again since
+  scope :finished, -> { where("watches.play_count > 0") }
+
   # Called with the position every few seconds as the video plays. Passing the point
   # where it counts as finished adds a play.
   def reached(seconds)
@@ -27,6 +30,11 @@ class Watch < ApplicationRecord
       self.play_count += 1 if finished? && !was_finished
       update!(last_watched_at: Time.current)
     end
+  end
+
+  # Someone said they've seen it, without playing it here
+  def mark_finished
+    update!(position: 0, play_count: [play_count, 1].max, last_watched_at: Time.current)
   end
 
   # Where to carry on from. Nil means the start.

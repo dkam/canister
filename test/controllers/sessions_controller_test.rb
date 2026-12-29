@@ -5,7 +5,9 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   include OidcTestHelper
 
   # Anything not listed here must turn away a browser that isn't signed in
-  PUBLIC = %w[rails/health setups sessions#new sessions#create sessions#callback password_sessions backchannel_logouts]
+  PUBLIC = %w[rails/health setups sessions#new sessions#create sessions#callback password_sessions backchannel_logouts
+    jellyfin_api/system#public_info jellyfin_api/system#ping jellyfin_api/images#show jellyfin_api/sign_ins#enabled
+    jellyfin_api/sign_ins#initiate jellyfin_api/sign_ins#status jellyfin_api/sign_ins#with_code jellyfin_api/sign_ins#with_password]
 
   setup do
     sign_out_browser
@@ -120,8 +122,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [kept], Session.all.to_a
 
+    User.find_by!(subject: "dan").devices.new(name: "Living Room").connect!
     post oidc_logout_path, params: {logout_token: token({events: {Oidc::Provider::LOGOUT_EVENT => {}}})}
     assert_empty Session.all
+    assert_empty Device.all
   end
 
   test "nothing else can end a session" do

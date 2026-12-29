@@ -14,6 +14,8 @@ class BackchannelLogoutsController < ApplicationController
       Session.where(oidc_sid: claims["sid"]).destroy_all
     elsif claims["sub"].present?
       Session.joins(:user).where(users: {issuer: claims["iss"], subject: claims["sub"]}).destroy_all
+      # Everywhere, which is also what a provider sends when it removes someone
+      Device.joins(:user).where(users: {issuer: claims["iss"], subject: claims["sub"]}).destroy_all
     else
       return head :bad_request
     end

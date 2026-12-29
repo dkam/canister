@@ -98,19 +98,29 @@ class Video < MediaItem
   end
 
   def stream_file_size
-    return backend.file_size(source_path) if library && !transcoded?
-
-    File.size?(stream_file_path)
+    transcoded? ? File.size?(transcode_path) : original_file_size
   end
 
   # Enumerator over the bytes of an inclusive Range of the file served directly
   def each_stream_chunk(range, &block)
     return enum_for(:each_stream_chunk, range) unless block
+    return each_original_chunk(range, &block) unless transcoded?
 
-    if library && !transcoded?
+    Library::LocalBackend.stream_file(transcode_path, range, &block)
+  end
+
+  # The file as it is in the library, for apps that play more than a browser can
+  def original_file_size
+    library ? backend.file_size(source_path) : File.size?(path)
+  end
+
+  def each_original_chunk(range, &block)
+    return enum_for(:each_original_chunk, range) unless block
+
+    if library
       backend.stream_range(source_path, range, &block)
     else
-      Library::LocalBackend.stream_file(stream_file_path, range, &block)
+      Library::LocalBackend.stream_file(path, range, &block)
     end
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -52,6 +52,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
     t.index ["hashable_type", "hashable_id"], name: "index_checksums_on_hashable_type_and_hashable_id"
     t.index ["media_file_id", "checksum_type"], name: "index_checksums_unique_per_file", unique: true, where: "media_file_id IS NOT NULL"
     t.index ["media_file_id"], name: "index_checksums_on_media_file_id"
+  end
+
+  create_table "devices", id: :uuid, force: :cascade do |t|
+    t.uuid "user_id"
+    t.string "token_digest"
+    t.string "name"
+    t.string "app"
+    t.string "code"
+    t.string "secret_digest"
+    t.datetime "last_seen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_devices_on_code", unique: true
+    t.index ["secret_digest"], name: "index_devices_on_secret_digest", unique: true
+    t.index ["token_digest"], name: "index_devices_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_devices_on_user_id"
   end
 
   create_table "face_groups", id: :uuid, force: :cascade do |t|
@@ -327,6 +343,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "devices", "users"
   add_foreign_key "face_groups", "media_items", column: "video_id"
   add_foreign_key "faces", "face_groups"
   add_foreign_key "faces", "media_items", column: "video_id"
