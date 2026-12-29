@@ -29,7 +29,7 @@
   <body class="bg-white dark:bg-gray-900 min-h-screen flex flex-col text-gray-900 dark:text-gray-100 antialiased">
 
     <%# Top navigation %>
-    <nav class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40 translate-y-(--header-offset)" data-controller="nav-videos hiding-header" data-action="focusin->hiding-header#show">
+    <nav class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40 translate-y-(--header-offset)" data-controller="nav-videos hiding-header" data-action="focusin->hiding-header#show scroll-notch:caught@window->hiding-header#hide">
       <div class="max-w-screen-2xl mx-auto px-4 sm:px-6">
         <div class="flex items-center justify-between h-16">
           <div class="flex items-center gap-6">

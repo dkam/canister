@@ -36,6 +36,11 @@ export default class extends Controller {
     this.moveTo(0)
   }
 
+  // Called when the video catches at the top of the window, so that none of it is covered
+  hide() {
+    this.moveTo(this.element.offsetHeight)
+  }
+
   moveTo(offset) {
     this.offset = Math.max(0, Math.min(this.element.offsetHeight, offset))
     document.documentElement.style.setProperty("--header-offset", `${-this.offset}px`)

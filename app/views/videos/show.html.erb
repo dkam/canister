@@ -3,7 +3,7 @@
 
 <%# Full-width player — data-turbo-permanent persists it during video-to-video navigation %>
 <div id="video-player"
-     data-controller="player frame-faces"
+     data-controller="player frame-faces scroll-notch"
      data-frame-faces-url-value="<%= video_frame_faces_path(@video) %>"
      data-player-streams-value="<%= @stream_endpoints.to_json %>"
      data-player-poster-value="<%= screenshot_video_path(@video) %>"
