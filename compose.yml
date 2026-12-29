@@ -16,7 +16,8 @@ x-app: &app
     # Passed through if set in the shell or .env
     - SECRET_KEY_BASE
     - RAILS_MASTER_KEY
-    - SENTRY_DSN
+    # Uncomment to report errors to Splat, with the DSN from your project there
+    # - SENTRY_DSN=https://public_key@splat.example.com/canister
 
 services:
   web:
