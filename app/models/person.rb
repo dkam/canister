@@ -37,6 +37,18 @@ class Person < ApplicationRecord
     a
   end
 
+  def saved_faces = faces.includes(:video).with_attached_crop.order(created_at: :desc)
+
+  # Makes a face their picture. It's a copy, so they keep it if the face is removed.
+  def picture_from(face)
+    image.attach(io: StringIO.new(face.crop.download), filename: "person_#{id}.jpg", content_type: "image/jpeg")
+  end
+
+  # The face their picture was copied from. They may have a picture from elsewhere.
+  def primary_face?(face)
+    image.attached? && face.crop.attached? && image.checksum == face.crop.checksum
+  end
+
   private
 
   def image_attached

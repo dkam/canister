@@ -97,6 +97,42 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
     refute Face.exists?(face.id)
   end
 
+  test "a face can be made primary, and becomes the person's picture" do
+    annie = person_named("Annie")
+    first, second = [10, 12].map { |size| named_face(annie, 1, crop: picture(size)) }
+    annie.picture_from(first)
+
+    get person_path(annie)
+    assert_select "#face_#{first.id}", text: /Primary/
+    assert_select "#face_#{second.id} form:not([data-turbo-confirm]) button", text: "Make primary"
+
+    post make_primary_face_path(second), as: :turbo_stream
+
+    assert_response :success
+    assert_equal picture(12), annie.reload.image.download
+    assert_select "turbo-stream[target='person-picture'] img[src='#{rails_storage_proxy_path(annie.image)}']"
+    assert_select "turbo-stream[target='person-faces'] #face_#{second.id}", text: /Primary/
+    assert_select "turbo-stream[target='person-faces'] #face_#{first.id} button", text: "Make primary"
+
+    delete face_path(second), as: :turbo_stream
+    assert_equal picture(12), annie.reload.image.download
+  end
+
+  test "asks before replacing a picture that isn't one of the faces" do
+    annie = person_named("Annie")
+    annie.image.attach(io: StringIO.new(picture(10)), filename: "annie.jpg", content_type: "image/jpeg")
+    named_face(annie, 1)
+
+    get person_path(annie)
+    assert_select "form[data-turbo-confirm] button", text: "Make primary", count: 1
+  end
+
+  test "a face without a name can't be made primary" do
+    face = Face.create_from!(found_face(1), video: @video)
+    post make_primary_face_path(face), as: :turbo_stream
+    assert_response :unprocessable_entity
+  end
+
   test "the video page asks about each group, and naming or skipping one removes it" do
     named, skipped = group_of(@video, 1), group_of(@video, 2)
     @video.update_columns(cast_check: "done")
@@ -162,6 +198,8 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def picture(size) = Vips::Image.black(size, size, bands: 3).jpegsave_buffer
 
   def upload(content) = Rack::Test::UploadedFile.new(StringIO.new(content.dup), "image/jpeg", true, original_filename: "frame.jpg")
 

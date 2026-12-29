@@ -18,8 +18,10 @@ module FaceTestHelper
       score: 0.9, embedding: embedding(axis, wobble: wobble, towards: towards), crop: JPEG)
   end
 
-  def named_face(person, axis, video: videos(:video))
-    Face.create_from!(found_face(axis), video: video, person: person)
+  def named_face(person, axis, video: videos(:video), crop: JPEG)
+    found = found_face(axis)
+    found.crop = crop
+    Face.create_from!(found, video: video, person: person)
   end
 
   def group_of(video, axis, count: 2)

@@ -16,6 +16,18 @@ class FacesController < ApplicationController
     render turbo_stream: turbo_stream.remove(@face)
   end
 
+  # POST /faces/:id/make_primary — use it as the person's picture
+  def make_primary
+    person = @face.person
+    return head :unprocessable_entity unless person && @face.crop.attached?
+
+    person.picture_from(@face)
+    render turbo_stream: [
+      turbo_stream.replace("person-picture", partial: "people/picture", locals: {person: person}),
+      turbo_stream.replace("person-faces", partial: "people/faces", locals: {person: person, faces: person.saved_faces})
+    ]
+  end
+
   # POST /faces/:id/ask_visage
   def ask_visage
     ask_visage_about(@face, form_url: face_path(@face), target: helpers.dom_id(@face, :visage))

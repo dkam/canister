@@ -1,0 +1,10 @@
+<%# Locals: person, faces %>
+<div id="person-faces" class="mb-8">
+  <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Faces</h2>
+  <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Canister recognises <%= person.name %> by these. The primary one is their picture. Remove any that are someone else.</p>
+  <%# A picture from elsewhere would be lost, so ask before replacing it %>
+  <% replaces_other = person.image.attached? && faces.none? { |face| person.primary_face?(face) } %>
+  <div class="flex flex-wrap gap-3">
+    <%= render partial: "faces/saved_face", collection: faces, as: :face, locals: {person: person, replaces_other: replaces_other} %>
+  </div>
+</div>
