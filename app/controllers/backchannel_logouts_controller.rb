@@ -16,6 +16,7 @@ class BackchannelLogoutsController < ApplicationController
       Session.joins(:user).where(users: {issuer: claims["iss"], subject: claims["sub"]}).destroy_all
       # Everywhere, which is also what a provider sends when it removes someone
       Device.joins(:user).where(users: {issuer: claims["iss"], subject: claims["sub"]}).destroy_all
+      McpConnection.joins(:user).where(users: {issuer: claims["iss"], subject: claims["sub"]}).destroy_all
     else
       return head :bad_request
     end

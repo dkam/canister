@@ -13,6 +13,15 @@ Rails.application.routes.draw do
   get "auth/callback", to: "sessions#callback"
   post "oidc/logout", to: "backchannel_logouts#create"
 
+  # Claude, which signs in with OAuth and then uses /mcp
+  get ".well-known/oauth-protected-resource/mcp", to: "oauth/metadata#resource", as: :oauth_protected_resource
+  get ".well-known/oauth-protected-resource", to: "oauth/metadata#resource", as: nil
+  get ".well-known/oauth-authorization-server", to: "oauth/metadata#server"
+  get "oauth/authorize", to: "oauth/authorizations#show"
+  post "oauth/authorize", to: "oauth/authorizations#create", as: nil
+  post "oauth/token", to: "oauth/tokens#create"
+  match "mcp", to: "mcp#handle", via: [:get, :post, :delete]
+
   resources :jobs, only: [:index, :show, :destroy] do
     collection do
       get :status
@@ -93,6 +102,7 @@ Rails.application.routes.draw do
   resource :settings, only: [:show, :update] do
     resource :sign_in, only: [:show, :update, :destroy], module: :settings
     resources :devices, only: [:index, :create, :destroy], module: :settings
+    resources :mcp_connections, only: :destroy, module: :settings
   end
 
   # For apps made for Jellyfin. The paths are Jellyfin's, capitals and all.
