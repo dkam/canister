@@ -15,6 +15,18 @@ class Settings::SignInsController < ApplicationController
     end
   end
 
+  # DELETE /settings/sign_in
+  # Turns off signing in with a password. Only for someone who came through the
+  # provider, which shows that it works.
+  def destroy
+    if Current.user.issuer
+      User.with_password.destroy_all
+      redirect_to settings_sign_in_path, notice: "Password sign-in is off."
+    else
+      redirect_to settings_sign_in_path, alert: "Sign in through your provider first."
+    end
+  end
+
   private
 
   def set_setting

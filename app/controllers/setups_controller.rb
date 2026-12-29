@@ -1,5 +1,5 @@
-# Claims a new Canister: the setup code from the log first, then the OpenID Connect
-# provider. The first sign-in with it closes this. See Setup.
+# Claims a new Canister: the setup code from the log first, then an OpenID Connect
+# provider, or a username and password. The first sign-in closes this. See Setup.
 class SetupsController < ApplicationController
   include OidcRedirect
 
@@ -7,7 +7,7 @@ class SetupsController < ApplicationController
 
   allow_unauthenticated_access
   before_action :require_open_setup
-  before_action :require_setup_code, only: :update
+  before_action :require_setup_code, only: [:update, :create_account]
   rate_limit to: 10, within: 10.minutes, only: :create,
     with: -> { redirect_to setup_path, alert: "Too many attempts. Try again in 10 minutes." }
 
@@ -38,6 +38,15 @@ class SetupsController < ApplicationController
     end
   rescue Oidc::Provider::Error => e
     redirect_to setup_path, alert: e.message
+  end
+
+  # POST /setup/account
+  def create_account
+    @user = Setup.create_account(params.require(:user).permit(:username, :password, :password_confirmation))
+    return sign_in(@user) if @user.persisted?
+
+    @setting = Setting.current
+    render :show, status: :unprocessable_entity
   end
 
   private

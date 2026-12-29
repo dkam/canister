@@ -9,6 +9,20 @@
             class: "border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
     </div>
 
+    <% if User.with_password.exists? %>
+      <% if Current.user.issuer %>
+        <div class="flex items-center justify-between gap-4">
+          <p class="text-sm text-gray-600 dark:text-gray-400">The username and password from setup still work too.</p>
+          <%= button_to "Turn off password", settings_sign_in_path, method: :delete, data: {turbo_confirm: "Only your provider will be able to sign people in. Turn off the password?"},
+                class: "border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+        </div>
+      <% else %>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          To move to an OpenID Connect provider, enter its details below. Your password keeps working until you’ve signed in through the provider and turned it off here.
+        </p>
+      <% end %>
+    <% end %>
+
     <%= form_with model: @setting, url: settings_sign_in_path, method: :patch, class: "space-y-4" do |f| %>
       <%= render "shared/oidc_fields", f: f, setting: @setting %>
       <p class="text-xs text-gray-500 dark:text-gray-400">

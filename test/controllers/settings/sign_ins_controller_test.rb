@@ -11,6 +11,19 @@ class Settings::SignInsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "s3cret", response.body
   end
 
+  test "a password can only be turned off by someone the provider let in" do
+    account = User.create!(username: "dan", password: "correct horse")
+    sign_in_browser(account)
+    delete settings_sign_in_path
+    assert User.with_password.exists?
+
+    sign_in_browser
+    get settings_sign_in_path
+    assert_select "button", text: "Turn off password"
+    delete settings_sign_in_path
+    assert_not User.exists?(account.id)
+  end
+
   test "changing the provider keeps the secret, unless it's another client" do
     stub_provider
     save_provider

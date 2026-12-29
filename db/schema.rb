@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_101000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -267,13 +267,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   end
 
   create_table "users", id: :uuid, force: :cascade do |t|
-    t.string "issuer", null: false
-    t.string "subject", null: false
+    t.string "issuer"
+    t.string "subject"
     t.string "name"
     t.string "email"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "username"
+    t.string "password_digest"
     t.index ["issuer", "subject"], name: "index_users_on_issuer_and_subject", unique: true
+    t.index ["username"], name: "index_users_on_username", unique: true
   end
 
   create_table "video_markers", id: :uuid, force: :cascade do |t|

@@ -5,7 +5,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   include OidcTestHelper
 
   # Anything not listed here must turn away a browser that isn't signed in
-  PUBLIC = %w[rails/health setups sessions#new sessions#create sessions#callback backchannel_logouts]
+  PUBLIC = %w[rails/health setups sessions#new sessions#create sessions#callback password_sessions backchannel_logouts]
 
   setup do
     sign_out_browser

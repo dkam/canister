@@ -2,8 +2,8 @@
 <div class="space-y-2">
   <h1 class="text-2xl font-bold">Set up signing in</h1>
   <p class="text-sm text-gray-600 dark:text-gray-400">
-    Canister signs people in through an OpenID Connect provider, such as Clinch. Everyone your provider
-    lets in can see and change everything here.
+    Use an OpenID Connect provider, such as Clinch, or <a href="#password" class="text-indigo-600 dark:text-indigo-400 hover:underline">a username and password</a>. Everyone who
+    can sign in can see and change everything here.
   </p>
 </div>
 
@@ -12,3 +12,29 @@
   <%= render "shared/oidc_fields", f: f, setting: @setting %>
   <%= f.submit "Save and sign in", class: "w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
 <% end %>
+
+<section id="password" class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
+  <div class="space-y-2">
+    <h2 class="text-lg font-semibold">Or use a username and password</h2>
+    <p class="text-sm text-gray-600 dark:text-gray-400">One account, with no provider needed. You can add a provider later in Settings.</p>
+  </div>
+
+  <%= form_with model: @user || User.new, url: account_setup_path, method: :post, data: {turbo: false}, class: "space-y-4" do |f| %>
+    <% if @user&.errors&.any? %>
+      <p role="alert" class="text-sm text-red-700 dark:text-red-300"><%= @user.errors.full_messages.to_sentence %>.</p>
+    <% end %>
+    <div>
+      <%= f.label :username, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :username, required: true, autocomplete: "username", autocapitalize: "none", spellcheck: false, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    </div>
+    <div>
+      <%= f.label :password, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.password_field :password, required: true, minlength: 8, autocomplete: "new-password", class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    </div>
+    <div>
+      <%= f.label :password_confirmation, "Password again", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.password_field :password_confirmation, required: true, autocomplete: "new-password", class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    </div>
+    <%= f.submit "Create account", class: "w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+  <% end %>
+</section>

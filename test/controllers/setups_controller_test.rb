@@ -78,6 +78,27 @@ class SetupsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "s3cret", response.body
   end
 
+  test "a username and password claim it without a provider" do
+    post account_setup_path, params: {user: account}
+    assert_redirected_to setup_path
+    assert_empty User.all, "needs the code"
+
+    enter_code
+    post account_setup_path, params: {user: account.merge(password_confirmation: "different")}
+    assert_response :unprocessable_entity
+    post account_setup_path, params: {user: {username: "dan", password: "short", password_confirmation: "short"}}
+    assert_response :unprocessable_entity
+    assert_empty User.all
+
+    post account_setup_path, params: {user: account}
+    assert_redirected_to root_path
+    get videos_path
+    assert_response :success
+
+    post account_setup_path, params: {user: account.merge(username: "eve")}
+    assert_equal ["dan"], User.pluck(:username)
+  end
+
   test "an address without a provider is refused" do
     stub_request(:get, "https://typo.example.com/.well-known/openid-configuration").to_raise(SocketError.new("no such host"))
     enter_code
@@ -114,6 +135,10 @@ class SetupsControllerTest < ActionDispatch::IntegrationTest
 
   def enter_code
     post setup_path, params: {setup_code: Setup.code}
+  end
+
+  def account
+    {username: " Dan ", password: "correct horse", password_confirmation: "correct horse"}
   end
 
   def provider_details

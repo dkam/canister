@@ -65,6 +65,7 @@ rails metadata:cleanup           # remove orphaned generated files
 - Every controller requires a sign-in through `Authentication`. Opt out with `allow_unauthenticated_access`, and add it to `PUBLIC` in `sessions_controller_test.rb`, which checks every route.
 - `Setup` is the first run: a code printed by the web server (`config/puma.rb`) unlocks `/setup`. It's open while there are no users, so the first successful sign-in closes it.
 - `Oidc::Provider` talks to the provider and checks its tokens. Its details are columns on `Setting`, saved with `Setting#update_oidc`.
+- A username and password can claim it instead (`Setup.create_account`, `PasswordSessionsController`), for one account without an `issuer`.
 - `User` is someone who has signed in, and there are no roles. A `Session` row is a signed-in browser, so deleting it signs that browser out.
 - Controller tests start signed in (`test/support/sign_in_helper.rb`).
 

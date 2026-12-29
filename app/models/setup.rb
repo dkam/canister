@@ -25,6 +25,14 @@ class Setup
       ActiveSupport::SecurityUtils.secure_compare(normalise(given), normalise(code))
     end
 
+    # Claims Canister with a username and password instead of a provider
+    def create_account(attributes)
+      user = User.new(attributes)
+      # SQLite lets one writer in at a time, so of two submits only one finds it open
+      User.transaction { open? ? user.save : user.errors.add(:base, "Someone has claimed this Canister already.") }
+      user
+    end
+
     # Called when the web server has started. See config/puma.rb.
     def announce(io = $stdout)
       return unless open?
