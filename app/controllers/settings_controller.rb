@@ -5,7 +5,7 @@ class SettingsController < ApplicationController
   end
 
   def update
-    if @setting.update(params.require(:setting).permit(:visage_enabled, :visage_url))
+    if @setting.update(params.require(:setting).permit(:loop_markers, :visage_enabled, :visage_url))
       redirect_to settings_path, notice: "Settings saved."
     else
       render :show, status: :unprocessable_entity

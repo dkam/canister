@@ -227,6 +227,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.string "visage_url"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "loop_markers", default: false, null: false
   end
 
   create_table "studios", id: :uuid, force: :cascade do |t|
