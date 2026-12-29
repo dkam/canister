@@ -1,0 +1,22 @@
+<%# Locals: scan, which is waiting or running. Replaced as the scan gets further. %>
+<div id="<%= dom_id(scan) %>" class="min-w-48 text-sm text-gray-700 dark:text-gray-300">
+  <div class="flex items-center justify-between gap-3">
+    <p>
+      <% if scan.waiting? %>
+        Waiting to scan
+      <% elsif scan.total.nil? %>
+        Listing files…
+      <% else %>
+        Scanning: <%= number_with_delimiter(scan.done) %> of <%= number_with_delimiter(scan.total) %>
+      <% end %>
+    </p>
+    <%= button_to "Stop", scan_library_path(scan.library_id), method: :delete, "aria-label": "Stop scanning #{scan.library.name}",
+          class: "cursor-pointer font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+  </div>
+  <% if scan.total %>
+    <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= scan.percent %>" aria-label="Scanned in <%= scan.library.name %>"
+         class="h-1 mt-1 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
+      <div class="h-full bg-indigo-600" style="width: <%= scan.percent %>%"></div>
+    </div>
+  <% end %>
+</div>

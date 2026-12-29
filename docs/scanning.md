@@ -64,6 +64,14 @@ Generates an animated preview clip for the video. Runs via `GeneratePreviewServi
 
 Reads an image once with libvips, records its width, height, size and whether it's animated, and attaches a WebP thumbnail. A file libvips can't read is logged and dropped, and the next scan tries it again.
 
+## Progress and Stopping
+
+`library.scan` records a `Scan` row (one per library, for the latest scan) and `ScanJob` counts in it. The files are listed first, which gives the total. The count is saved and shown at most once a second.
+
+Before each file the job checks that the row still says `running`. Stop changes it to `stopped`, which also works on a scan that hasn't started. The videos found so far are kept, and so are their queued background jobs. The next scan lists the library again and skips the files it has.
+
+A stop during the listing takes effect when the listing is done.
+
 ## Instrumentation
 
 The scan service uses `ActiveSupport::Notifications` for timing:
@@ -88,7 +96,8 @@ ScanService.run(library_id: library.id)   # scan a specific library
 rails metadata:scan
 
 # Via the Library model
-library.scan  # enqueues ScanJob
+library.scan  # records a Scan and enqueues ScanJob
+library.latest_scan.stop
 ```
 
 ## Key Files

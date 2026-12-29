@@ -112,6 +112,22 @@ module ApplicationHelper
     }
   end
 
+  # How a library's last scan ended
+  def scan_result(scan)
+    count = "#{number_with_delimiter(scan.done)} of #{number_with_delimiter(scan.total)} files" if scan.total
+    ago = "#{time_ago_in_words(scan.updated_at)} ago"
+
+    if scan.finished?
+      "Last scanned #{ago}: #{pluralize(number_with_delimiter(scan.total), "file")}."
+    elsif scan.stopped?
+      "The last scan was stopped #{ago}#{", after #{count}" if count}. Everything it found is kept, and the next scan skips it."
+    elsif scan.failed?
+      "The last scan failed #{ago}#{", after #{count}" if count}. The Jobs page says why."
+    else
+      "The last scan was interrupted#{" after #{count}" if count}. Scan again to finish it."
+    end
+  end
+
   def format_filesize(size)
     return "" unless size
     bytes = size.to_i

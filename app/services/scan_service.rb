@@ -32,7 +32,9 @@ class ScanService
 
   LogSubscriber.attach_to :scan_service
 
-  def self.run(library_id: nil)
+  # scan: the Scan to count in, which can also stop it. It then ends without having seen
+  # every file.
+  def self.run(library_id: nil, scan: nil)
     libraries = library_id ? Library.where(id: library_id) : Library.all
     libraries.each do |library|
       scan_paths = ActiveSupport::Notifications.instrument("list_files.scan_service", library: library.name) do
@@ -40,7 +42,10 @@ class ScanService
       end
       Rails.logger.info("Starting scan of #{scan_paths.count} files in #{library.name} (#{library.path})")
       filer = EpisodeFiler.new(library)
-      scan_paths.each do |relative_path|
+      scan&.listed(scan_paths.count)
+      scan_paths.each_with_index do |relative_path, done|
+        break if scan && !scan.continue?(done)
+
         ScanService.new(path: relative_path, library: library, filer: filer).start
       rescue ScriptError, StandardError => e
         Rails.logger.error("Error scanning #{relative_path}: #{e.inspect} --> #{e.backtrace&.first}")

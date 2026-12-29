@@ -155,6 +155,15 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - Those files go to the film's `Library#clips_destination`: the built-in Clips library (`Library.clips`, in `storage/clips`), or a writable local library's `clips/` folder. "Move to…" on a clip's page moves one (`ClipMover`). Canister only ever moves or deletes files it made.
 - `/videos/:id?t=12.5` opens a video at that time.
 
+## Scans
+
+A `Scan` is a library's latest scan: how far it has got, and how it ended. `Library#scan` makes the row and queues its `ScanJob`. The library's page, the Libraries list and the Jobs page show "28 of 412" and a Stop button.
+
+- `Scan#continue?` is asked before each file, so Stop takes effect once the current file is done. A stopped scan's row is what keeps it stopped when its job runs again after a restart. An interrupted one starts again from the top, skipping what it has.
+- A scan only adds. One can end early, so nothing may treat the files it didn't reach as missing. `CleanService` asks the storage about each file instead.
+- Stopping leaves the picture jobs of the videos already found in the queue.
+- `rails metadata:scan` runs without a `Scan`, so it shows no progress. Ctrl-C stops it.
+
 ## Copying Between Libraries
 
 "Copy to…" on a video's page copies its file to a writable local library, where it becomes another `MediaFile` of the same video. A `FileCopy` is a copy that isn't finished: `CopyFileJob` runs `FileCopier`, and the row goes once the file is recorded. The Jobs page lists them all.

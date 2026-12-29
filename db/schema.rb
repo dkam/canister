@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -271,6 +271,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
     t.index ["video_id"], name: "index_people_videos_on_video_id"
   end
 
+  create_table "scans", id: :uuid, force: :cascade do |t|
+    t.uuid "library_id", null: false
+    t.string "status", default: "waiting", null: false
+    t.integer "total"
+    t.integer "done", default: 0, null: false
+    t.string "active_job_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id"], name: "index_scans_on_library_id", unique: true
+  end
+
   create_table "scraped_items", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "date"
@@ -434,6 +445,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_190000) do
   add_foreign_key "media_items", "studios"
   add_foreign_key "people_video_markers", "people"
   add_foreign_key "people_video_markers", "video_markers"
+  add_foreign_key "scans", "libraries"
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "media_items", column: "video_id"
   add_foreign_key "seasons", "shows"

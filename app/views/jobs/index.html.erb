@@ -27,6 +27,21 @@
     </div>
   </section>
 
+  <%= turbo_stream_from "scans" %>
+  <% if @scans.any? %>
+    <section>
+      <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Scans</h2>
+      <div class="space-y-2">
+        <% @scans.each do |scan| %>
+          <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-3">
+            <%= link_to scan.library.name, scan.library, class: "text-sm font-semibold text-gray-900 dark:text-gray-100 hover:underline" %>
+            <%= render scan %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
   <% if @copies.any? %>
     <%= turbo_stream_from "file_copies" %>
     <section>

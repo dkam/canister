@@ -5,7 +5,7 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
 
   # Non-transactional tests don't roll back; clean up persisted libraries so
   # path uniqueness doesn't leak between tests.
-  teardown { Library.delete_all }
+  teardown { [Scan, Library].each(&:delete_all) }
 
   test "validates name presence" do
     library = Library.new(path: "/videos", kind: "local")
@@ -134,7 +134,7 @@ class LibraryTest < ActiveSupport::TestCaseWithoutFixtures
   test "scan enqueues ScanJob with library id" do
     library = Library.create!(name: "Test", path: "/videos", kind: "local")
 
-    assert_enqueued_with(job: ScanJob, args: [library.id]) do
+    assert_enqueued_with(job: ScanJob, args: ->(args) { args == [library.id, library.reload.latest_scan.id] }) do
       library.scan
     end
   end
