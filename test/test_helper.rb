@@ -3,6 +3,7 @@ require File.expand_path("../../config/environment", __FILE__)
 require "rails/test_help"
 require "webmock/minitest"
 require "vcr"
+require_relative "support/sign_in_helper"
 
 VCR.configure do |config|
   config.cassette_library_dir = "test/cassettes"

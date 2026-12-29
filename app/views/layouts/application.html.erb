@@ -8,18 +8,7 @@
     <%= csp_meta_tag %>
     <meta name="turbo-refresh-method" content="morph">
     <meta name="turbo-refresh-scroll" content="preserve">
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem("canister-theme") || "system";
-          var dark = t === "dark" ||
-            (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          var root = document.documentElement;
-          root.classList.toggle("dark", dark);
-          root.style.colorScheme = dark ? "dark" : "light";
-        } catch (e) {}
-      })();
-    </script>
+    <%= render "shared/theme_script" %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <link href="https://cdn.jsdelivr.net/npm/video.js@8.21.0/dist/video-js.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css" rel="stylesheet">

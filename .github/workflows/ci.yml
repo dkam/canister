@@ -67,7 +67,8 @@ jobs:
           docker run --detach --name canister --publish 3000:3000 canister:ci
           curl --fail --silent --show-error --output /dev/null \
             --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/up
-          curl --fail --silent --show-error --output /dev/null http://localhost:3000/
+          curl --fail --silent --show-error --output /dev/null http://localhost:3000/setup
+          docker logs canister | grep --quiet "enter this setup code"
 
       - name: Show the container's log
         if: failure()

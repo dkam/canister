@@ -4,7 +4,8 @@
   <% {
        "General" => settings_path,
        "Libraries" => libraries_path,
-       "Jobs" => jobs_path
+       "Jobs" => jobs_path,
+       "Sign-in" => settings_sign_in_path
      }.each do |name, path| %>
     <% current = request.path == path %>
     <%= link_to name, path, aria: {current: ("page" if current)},

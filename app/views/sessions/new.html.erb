@@ -1,0 +1,21 @@
+<% content_for :title, "Sign in" %>
+<% provider = Setting.current.oidc_issuer %>
+<h1 class="text-2xl font-bold">Sign in</h1>
+<% if provider %>
+  <%# Without Turbo, which can't follow a form to another site %>
+  <%= button_to "Continue to #{URI(provider).host}", login_path, data: {turbo: false},
+        class: "w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+<% end %>
+<% if User.with_password.exists? %>
+  <%= form_with url: login_password_path, data: {turbo: false}, class: "space-y-4" do |f| %>
+    <div>
+      <%= f.label :username, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :username, required: true, autofocus: true, autocomplete: "username", autocapitalize: "none", spellcheck: false, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    </div>
+    <div>
+      <%= f.label :password, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.password_field :password, required: true, autocomplete: "current-password", class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    </div>
+    <%= f.submit "Sign in", class: "w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+  <% end %>
+<% end %>

@@ -1,9 +1,16 @@
 # App-wide settings, kept in a single row. Read them with Setting.current, which
 # has the defaults until something is saved.
 class Setting < ApplicationRecord
-  normalizes :visage_url, with: ->(url) { url.strip.chomp("/").presence }
+  DISCOVERY_SUFFIX = %r{/\.well-known/openid-configuration/?\z}
 
-  validate :visage_url_is_http
+  normalizes :visage_url, with: ->(url) { url.strip.chomp("/").presence }
+  # People often paste the discovery address. A trailing slash can be part of the
+  # issuer's name, so it stays.
+  normalizes :oidc_issuer, with: ->(url) { url.strip.sub(DISCOVERY_SUFFIX, "").presence }
+  normalizes :oidc_client_id, :oidc_client_secret, with: ->(value) { value.strip.presence }
+
+  validate { must_be_http(:visage_url, "The address") }
+  validate { must_be_http(:oidc_issuer, "The issuer") }
 
   def self.current = first || new
 
@@ -11,14 +18,42 @@ class Setting < ApplicationRecord
 
   def visage_cloud? = visage_url.nil?
 
+  # The OpenID Connect provider people sign in with, or nil before setup
+  def oidc_provider
+    return unless oidc_issuer && oidc_client_id
+
+    Oidc::Provider.new(issuer: oidc_issuer, client_id: oidc_client_id, client_secret: oidc_client_secret)
+  end
+
+  # Saves the provider's details if there is a provider at that address. A blank
+  # secret keeps the one saved for the same client, since the form never shows it.
+  def update_oidc(attributes)
+    kept_secret = oidc_client_secret
+    assign_attributes(attributes)
+    self.oidc_client_secret ||= kept_secret unless oidc_client_id_changed?
+
+    errors.clear
+    errors.add(:oidc_client_id, "Enter the client ID.") if oidc_client_id.nil?
+    errors.add(:oidc_issuer, "Enter the issuer.") if oidc_issuer.nil?
+    must_be_http(:oidc_issuer, "The issuer")
+    return false if errors.any?
+
+    self.oidc_issuer = oidc_provider.confirmed_issuer
+    save
+  rescue Oidc::Provider::Error => e
+    errors.add(:oidc_issuer, e.message)
+    false
+  end
+
   private
 
-  def visage_url_is_http
-    return if visage_url.nil?
+  def must_be_http(attribute, name)
+    url = self[attribute]
+    return if url.nil?
 
-    uri = URI.parse(visage_url)
-    errors.add(:visage_url, "must start with http:// or https://") unless uri.is_a?(URI::HTTP) && uri.host.present?
+    uri = URI.parse(url)
+    errors.add(attribute, "#{name} must start with http:// or https://") unless uri.is_a?(URI::HTTP) && uri.host.present?
   rescue URI::InvalidURIError
-    errors.add(:visage_url, "isn't a valid address")
+    errors.add(attribute, "#{name} isn't a valid address")
   end
 end
