@@ -1,8 +1,19 @@
 <% content_for :title, "Settings" %>
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Settings</h1>
+  <%= render "settings/tabs" %>
 
-  <%= form_with model: @setting, url: settings_path, method: :patch, class: "space-y-6 max-w-lg" do |f| %>
+  <%= form_with model: @setting, url: settings_path, method: :patch, class: "space-y-8 max-w-lg" do |f| %>
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Markers</h2>
+      <div class="flex items-start gap-2">
+        <%= f.check_box :loop_markers, class: "mt-1 rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+        <div>
+          <%= f.label :loop_markers, "Loop markers by default", class: "text-sm font-medium text-gray-700 dark:text-gray-300" %>
+          <p class="text-xs text-gray-500 dark:text-gray-400">A marker with an end starts again when it gets there, until you turn looping off for it.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="space-y-4">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Naming people</h2>
       <p class="text-sm text-gray-600 dark:text-gray-400">
@@ -32,14 +43,6 @@
 
     <%= f.submit "Save", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
   <% end %>
-
-  <section class="mt-10 max-w-lg">
-    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Signing in</h2>
-    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-      You’re signed in as <%= Current.user.label %>.
-      <%= link_to "Sign out or change the provider", settings_sign_in_path, class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
-    </p>
-  </section>
 
   <section class="mt-10 max-w-lg">
     <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">About</h2>

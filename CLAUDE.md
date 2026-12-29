@@ -69,6 +69,12 @@ rails metadata:cleanup           # remove orphaned generated files
 - `User` is someone who has signed in, and there are no roles. A `Session` row is a signed-in browser, so deleting it signs that browser out.
 - Controller tests start signed in (`test/support/sign_in_helper.rb`).
 
+## Settings
+
+- `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
+- `/settings` has a tab for each area: General, Libraries, Jobs and Sign-in. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
+- `loop_markers` ("Loop markers by default") starts off.
+
 ## People and Faces
 
 People are named by hand; nothing creates a `Person` automatically.

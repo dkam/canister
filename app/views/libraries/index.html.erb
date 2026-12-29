@@ -1,9 +1,10 @@
 <% content_for :title, "Libraries" %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "settings/tabs" %>
 
   <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Libraries</h1>
+    <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Libraries</h2>
     <%= link_to "New Library", new_library_path,
           class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium" %>
   </div>
