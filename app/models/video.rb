@@ -14,6 +14,8 @@ class Video < MediaItem
   has_many :faces, dependent: :destroy
   has_many :face_groups, dependent: :destroy
 
+  has_many :watches, dependent: :delete_all
+
   before_destroy :cleanup_hls_cache
 
   # Where the look for who else is in this video has got to. Nil if never asked.
