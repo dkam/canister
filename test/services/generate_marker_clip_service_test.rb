@@ -39,7 +39,7 @@ class GenerateMarkerClipServiceTest < ActiveSupport::TestCase
 
   test "says why it failed" do
     @marker.video.define_singleton_method(:ffmpeg_input) { "/nowhere.mp4" }
-    error = assert_raises(RuntimeError) { GenerateMarkerClipService.new(marker: @marker).start }
+    error = assert_raises(VideoCutter::Error) { GenerateMarkerClipService.new(marker: @marker).start }
     assert_match(/No such file/, error.message)
   end
 

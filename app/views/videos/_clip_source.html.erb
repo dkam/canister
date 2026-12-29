@@ -1,0 +1,10 @@
+<%# Locals: video. For a video made from a marker: where it's from, and a download. %>
+<% if (marker = video.source_marker) %>
+  <div class="flex items-center justify-between gap-3 mb-4 text-sm">
+    <p class="min-w-0 truncate text-gray-500 dark:text-gray-400">
+      From <%= link_to marker.video.display_title, video_path(marker.video, t: marker.seconds.to_f), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+    </p>
+    <%= link_to "Download", stream_video_path(video), download: download_name(video),
+          class: "shrink-0 px-3 py-1 font-medium rounded bg-indigo-600 text-white hover:bg-indigo-700" %>
+  </div>
+<% end %>

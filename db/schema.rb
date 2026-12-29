@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_090000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -258,6 +258,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
     t.string "title"
     t.datetime "updated_at", null: false
     t.uuid "video_id", null: false
+    t.uuid "promoted_video_id"
+    t.string "promotion"
+    t.index ["promoted_video_id"], name: "index_video_markers_on_promoted_video_id"
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end
 
@@ -274,6 +277,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "media_items", column: "video_id"
   add_foreign_key "taggings", "tags"
+  add_foreign_key "video_markers", "media_items", column: "promoted_video_id"
   add_foreign_key "video_markers", "media_items", column: "video_id"
 
   # Virtual tables defined in this database.

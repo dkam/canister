@@ -47,6 +47,12 @@ class ScanService
     end
   end
 
+  def self.generate_pictures(video)
+    GenerateScreenshotJob.perform_later(video.id)
+    GeneratePreviewJob.perform_later(video.id)
+    GenerateSpriteJob.perform_later(video.id)
+  end
+
   def initialize(path:, library:)
     @path = path
     @library = library
@@ -97,9 +103,7 @@ class ScanService
     case item
     when Video
       ProbeVideoJob.perform_later(item.id)
-      GenerateScreenshotJob.perform_later(item.id)
-      GeneratePreviewJob.perform_later(item.id)
-      GenerateSpriteJob.perform_later(item.id)
+      self.class.generate_pictures(item)
     when Image
       GenerateThumbnailJob.perform_later(item.id)
     end

@@ -10,6 +10,10 @@ class VideoMarker < ApplicationRecord
   has_and_belongs_to_many :people
   has_one_attached :clip
 
+  # The video made from this marker, if one has been
+  belongs_to :promoted_video, class_name: "Video", optional: true
+  enum :promotion, {waiting: "waiting", failed: "failed"}, prefix: true
+
   # Every tag, and every person, not just any of them
   scope :tags, ->(tag_ids) {
     tag_ids.inject(all) { |markers, id| markers.where(id: Tagging.where(taggable_type: "VideoMarker", tag_id: id).select(:taggable_id)) }
@@ -38,6 +42,18 @@ class VideoMarker < ApplicationRecord
   # What to call it when there's no title
   def label
     title.presence || (people + tags).filter_map(&:name).join(", ").presence || "Marker"
+  end
+
+  def start_promotion
+    return if promoted_video || promotion_waiting?
+
+    update_columns(promotion: "waiting")
+    PromoteMarkerJob.perform_later(id)
+  end
+
+  # For the page of the video it's in
+  def broadcast_list
+    broadcast_replace_to video, target: "marker-list", partial: "video_markers/list", locals: {video: video.reload}
   end
 
   # Times as people write them, such as 1:02:03.5

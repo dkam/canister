@@ -20,6 +20,11 @@ module ApplicationHelper
     rails_storage_proxy_path(attachment)
   end
 
+  # What to save a video as. Browsers replace characters that aren't allowed.
+  def download_name(video)
+    "#{video.display_title}#{File.extname(video.path)}"
+  end
+
   def rating_stars(rating)
     return "" unless rating
     full = (rating.to_f / 20).round
