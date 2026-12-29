@@ -7,10 +7,6 @@ class Library::JellyfinBackend < Library::HttpBackend
   # What a scan learns about a file from the server's listing
   Entry = Struct.new(:id, :size, :details, :episode)
 
-  # An episode's show is described by what a new Show would start with, and which
-  # pictures there are to fetch
-  Episode = Data.define(:show_id, :show, :season_number, :number, :last_number, :title, :former_title)
-
   TICKS_PER_SECOND = 10_000_000.0
   PICTURE_WIDTH = 640
 

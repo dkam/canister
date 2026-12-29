@@ -30,6 +30,58 @@ class ScanServiceTest < ActiveSupport::TestCase
     assert_difference("Video.count", 1) { 2.times { scan(@one, "clip.mp4") } }
   end
 
+  test "files that are named as episodes become a show, from any library" do
+    first, second, = {
+      @one => "Lost.S01E01.Pilot.720p.mkv", @two => "Lost/Season 1/Lost - S01E02.mkv"
+    }.map do |library, path|
+      FileUtils.mkdir_p(File.dirname(file(library, path)))
+      write(library, path, path * 10)
+      scan(library, path)
+      Video.find_by!(path: path)
+    end
+
+    show = Show.sole
+    assert_equal ["Lost", [first, second]], [show.title, show.seasons.sole.episodes.order(:episode_number).to_a]
+    assert_equal ["Pilot", "Episode 2"], [first.title, second.title]
+
+    # What's been changed by hand stays, and it's still the same show
+    show.update!(title: "Lost, the good years")
+    first.update!(title: "My title")
+    write(@one, "lost.s01e03.mkv", "c" * 100)
+    [first.path, "lost.s01e03.mkv"].each { |path| scan(@one, path) }
+    assert_equal [show, "My title", 3], [Show.sole, first.reload.title, show.episodes.count]
+  end
+
+  test "videos found before their names were read are filed by the next scan" do
+    write(@one, "Lost S01E01.mp4", "a" * 100)
+    scan(@one, "Lost S01E01.mp4")
+    video = Video.find_by!(path: "Lost S01E01.mp4")
+    video.update!(season: nil, episode_number: nil, title: nil)
+    Show.destroy_all
+    scan(@one, video.path)
+    assert_equal "Lost", video.reload.show.title
+  end
+
+  test "a library that's told it has no shows makes its episodes ordinary videos again" do
+    write(@one, "Lost S01E01 Pilot.mp4", "a" * 100)
+    scan(@one, "Lost S01E01 Pilot.mp4")
+    video = Show.sole.episodes.sole
+    @one.update!(find_shows: false)
+    2.times { scan(@one, video.path) }
+    assert_equal [nil, nil, "Lost S01E01 Pilot"], [video.reload.season_id, video.episode_number, video.display_title]
+    assert_empty Show.all
+  end
+
+  test "clips and music videos aren't episodes, whatever they're called" do
+    write(@one, "Lost S01E01.mp4", "a" * 100)
+    scan(@one, "Lost S01E01.mp4")
+    Video.find_by!(path: "Lost S01E01.mp4").update!(season: nil, made_from_marker: true)
+    @two.update!(default_video_kind: "music_video")
+    write(@two, "Band 1x02.mp4", "b" * 100)
+    [[@one, "Lost S01E01.mp4"], [@two, "Band 1x02.mp4"]].each { |library, path| scan(library, path) }
+    assert_empty Video.where.not(season_id: nil)
+  end
+
   test "a zip file becomes a gallery" do
     write(@one, "photos.zip", "z" * 100)
 

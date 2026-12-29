@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -175,6 +175,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.uuid "jellyfin_server_id"
     t.boolean "seek_previews"
     t.boolean "direct_links", default: false, null: false
+    t.boolean "find_shows", default: true, null: false
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
     t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true
@@ -342,10 +343,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
 
   create_table "show_sources", id: :uuid, force: :cascade do |t|
     t.uuid "show_id", null: false
-    t.uuid "jellyfin_server_id", null: false
+    t.uuid "jellyfin_server_id"
     t.string "external_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["external_id"], name: "index_show_sources_on_external_id", unique: true, where: "jellyfin_server_id IS NULL"
     t.index ["jellyfin_server_id", "external_id"], name: "index_show_sources_on_jellyfin_server_id_and_external_id", unique: true
     t.index ["show_id"], name: "index_show_sources_on_show_id"
   end

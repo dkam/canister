@@ -90,6 +90,14 @@
     </div>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Turn this off for film and TV folders full of posters and artwork. Images already found are kept.</p>
   </div>
+
+  <div>
+    <div class="flex items-center gap-2">
+      <%= f.check_box :find_shows, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+      <%= f.label :find_shows, "Find TV shows from file names", class: "text-sm text-gray-700 dark:text-gray-300" %>
+    </div>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">A file with a name like <code class="font-mono">Lost S01E02.mkv</code> becomes an episode of a show, and anything else stays an ordinary video. If you turn this off, the next scan makes this library’s episodes ordinary videos again.</p>
+  </div>
   <% end %>
 
   <div>

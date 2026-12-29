@@ -20,7 +20,7 @@ class FetchShowPicturesJob < ApplicationJob
   private
 
   def fetch(show, type, width)
-    show.sources.includes(:jellyfin_server).each do |source|
+    show.sources.where.not(jellyfin_server: nil).includes(:jellyfin_server).each do |source|
       picture = source.jellyfin_server.client.image(source.external_id, type, width: width)
       return picture if picture
     rescue Jellyfin::Error => e

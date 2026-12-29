@@ -134,8 +134,8 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 
 An episode is a `Video` with a `season`, an `episode_number` and, for a file that holds several, a `last_episode_number`. A `Season` belongs to a `Show`. They have tables of their own rather than being `Collection`s, because an episode is in exactly one season, and that's what says which comes next.
 
-- A scan files episodes with `EpisodeFiler`, from `Library::Backend#episode`. Only `JellyfinBackend` answers it so far. Files that are already known are filed as well, without reading them. A video's main copy decides where it belongs.
-- `ShowSource` is what each Jellyfin server calls a show. `Show.matching` joins shows from two servers by TVDB, TMDB or IMDb id, or else by name and year. A scan only fills in what's missing, so names typed here stay.
+- A scan files episodes with `EpisodeFiler`, from `Library::Backend#episode`. `JellyfinBackend` asks the server, and the others read the file's name and folders (`EpisodeName`): `S01E02`, `1x02`, or a number first in a season's folder. Clips and music video libraries are left alone. With `Library#find_shows` off, a scan takes a library's episodes back out of their shows. Files that are already known are filed as well, without reading them. A video's main copy decides where it belongs.
+- `ShowSource` is what each Jellyfin server calls a show, or what file names do if it has no server. That's how a show renamed here is still recognised. `Show.matching` joins shows from two servers by TVDB, TMDB or IMDb id, or else by name and year. A scan only fills in what's missing, so names typed here stay.
 - `MediaGrid` is behind All and Videos: one card for each show. Shows and episodes both have tags and ratings, and an episode that matches a filter by itself is shown by itself.
 - An episode's title doesn't have the show in it. Use `Video#full_title` where nothing else says which show it is.
 - Different files of one episode are separate videos, and `Season#episode_versions` puts them together.

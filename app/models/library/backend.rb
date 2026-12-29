@@ -70,9 +70,13 @@ class Library::Backend
     {}
   end
 
-  # The show, season and number of an episode, from the last listing. Nil for anything else.
+  # An episode's show is described by what a new Show would start with, and which
+  # pictures there are to fetch. show_id is what its source calls it. See ShowSource.
+  Episode = Data.define(:show_id, :show, :season_number, :number, :last_number, :title, :former_title)
+
+  # What a file says about the episode it is. Nil for anything else.
   def episode(relative_path)
-    nil
+    EpisodeName.parse(relative_path, library_name: library.name) unless library.default_video_kind == "music_video"
   end
 
   # A JPEG to stand for the video, if the server has one. Otherwise a frame is used.
