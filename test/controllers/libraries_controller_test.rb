@@ -221,6 +221,21 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to library_path(@library)
   end
 
+  test "says when the folder isn't there, and when a scan found nothing" do
+    library = Library.create!(name: "Movies", path: "/tmp/not-there", kind: "local")
+    get library_path(library)
+    assert_select "p", /can’t find the folder #{Rails.root}\/tmp\/not-there/
+
+    FileUtils.mkdir_p(Rails.root.join("tmp/not-there"))
+    File.write(Rails.root.join("tmp/not-there/film.iso"), "x")
+    ScanJob.perform_now(library.id, library.scan.id)
+    get library_path(library)
+    assert_select "p", text: /can’t find/, count: 0
+    assert_select "p", /found no videos or images\. There are files, such as “film\.iso”/
+  ensure
+    FileUtils.rm_rf(Rails.root.join("tmp/not-there"))
+  end
+
   def scanning(**progress)
     scan = @library.scan
     scan.update!(status: "running", **progress)
