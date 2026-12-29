@@ -122,7 +122,7 @@ Every page and stream needs a sign-in, through an OpenID Connect provider such a
 2. Register Canister with your provider, using the redirect URI on the page (`https://your-canister/auth/callback`).
 3. Enter the issuer, client ID and client secret, and sign in. The first successful sign-in claims Canister and closes setup.
 
-Without a provider, which is handy in development, skip steps 2 and 3 and choose a username and password on the same page. That makes one account. You can move to a provider later under Settings, and then turn the password off.
+Without a provider, which is handy in development, skip steps 2 and 3 and choose a username and password on the same page. That makes one account. You can connect a provider to it later under Settings, and then turn the password off.
 
 Your provider decides who gets in, and everyone it lets in can do everything. In Clinch, that's the groups allowed to use the application. A sign-in lasts 30 days. To have it end when someone signs out at the provider, also register the back-channel logout URI (`https://your-canister/oidc/logout`).
 

@@ -66,6 +66,7 @@ rails metadata:cleanup           # remove orphaned generated files
 - `Setup` is the first run: a code printed by the web server (`config/puma.rb`) unlocks `/setup`. It's open while there are no users, so the first successful sign-in closes it.
 - `Oidc::Provider` talks to the provider and checks its tokens. Its details are columns on `Setting`, saved with `Setting#update_oidc`.
 - A username and password can claim it instead (`Setup.create_account`, `PasswordSessionsController`), for one account without an `issuer`.
+- Saving the provider under Settings goes on to sign in there, and `User#link` adds that identity to the signed-in user. Accounts are never matched by email.
 - `User` is someone who has signed in, and there are no roles. A `Session` row is a signed-in browser, so deleting it signs that browser out.
 - Controller tests start signed in (`test/support/sign_in_helper.rb`).
 
