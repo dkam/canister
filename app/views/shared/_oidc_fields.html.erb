@@ -1,0 +1,43 @@
+<%# The OpenID Connect provider's details, for setup and Settings %>
+<% input = "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500" %>
+<% label = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+<% hint = "mt-1 text-xs text-gray-500 dark:text-gray-400" %>
+
+<div class="rounded-lg bg-gray-50 dark:bg-gray-800 p-4 space-y-2 text-sm">
+  <p class="text-gray-600 dark:text-gray-400">Register Canister with your provider using these addresses:</p>
+  <dl class="space-y-2">
+    <div>
+      <dt class="text-gray-600 dark:text-gray-400">Redirect URI</dt>
+      <dd class="font-mono break-all select-all"><%= auth_callback_url %></dd>
+    </div>
+    <div>
+      <dt class="text-gray-600 dark:text-gray-400">Back-channel logout URI (optional, signs you out here when you sign out there)</dt>
+      <dd class="font-mono break-all select-all"><%= oidc_logout_url %></dd>
+    </div>
+  </dl>
+</div>
+
+<div>
+  <%= f.label :oidc_issuer, "Issuer", class: label %>
+  <%= f.url_field :oidc_issuer, required: true, placeholder: "https://auth.example.com", class: input %>
+  <% if setting.errors[:oidc_issuer].any? %>
+    <p class="mt-1 text-xs text-red-700 dark:text-red-300"><%= setting.errors[:oidc_issuer].first %></p>
+  <% end %>
+  <p class="<%= hint %>">The provider’s own address. Canister finds the rest from there.</p>
+</div>
+
+<div>
+  <%= f.label :oidc_client_id, "Client ID", class: label %>
+  <%= f.text_field :oidc_client_id, required: true, autocomplete: "off", spellcheck: false, class: input %>
+  <% if setting.errors[:oidc_client_id].any? %>
+    <p class="mt-1 text-xs text-red-700 dark:text-red-300"><%= setting.errors[:oidc_client_id].first %></p>
+  <% end %>
+</div>
+
+<div>
+  <%= f.label :oidc_client_secret, "Client secret", class: label %>
+  <%= f.password_field :oidc_client_secret, autocomplete: "off", class: input %>
+  <p class="<%= hint %>">
+    <%= setting.oidc_client_secret_in_database ? "Leave blank to keep the saved one." : "Leave blank if the provider gave you none (a public client)." %>
+  </p>
+</div>

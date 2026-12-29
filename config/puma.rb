@@ -24,3 +24,6 @@ plugin :tmp_restart
 # on_worker_boot do
 #   ActiveRecord::Base.establish_connection if defined?(ActiveRecord)
 # end
+
+# Once it's up, show the setup code if nobody has claimed this Canister
+after_booted { Setup.announce }

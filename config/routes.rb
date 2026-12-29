@@ -2,6 +2,14 @@ Rails.application.routes.draw do
   # Health check endpoint
   get "up" => "rails/health#show", :as => :rails_health_check
 
+  # Claiming a new install, and signing in with OpenID Connect
+  resource :setup, only: [:show, :create, :update]
+  get "login", to: "sessions#new"
+  post "login", to: "sessions#create"
+  delete "logout", to: "sessions#destroy"
+  get "auth/callback", to: "sessions#callback"
+  post "oidc/logout", to: "backchannel_logouts#create"
+
   resources :jobs, only: [:index, :show, :destroy] do
     collection do
       get :status
@@ -69,7 +77,9 @@ Rails.application.routes.draw do
     post :ask_visage, on: :member
   end
 
-  resource :settings, only: [:show, :update]
+  resource :settings, only: [:show, :update] do
+    resource :sign_in, only: [:show, :update], module: :settings
+  end
 
   resources :studios, only: [:index, :show]
 

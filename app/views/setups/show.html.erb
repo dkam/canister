@@ -1,0 +1,14 @@
+<% content_for :title, "Set up" %>
+<div class="space-y-2">
+  <h1 class="text-2xl font-bold">Set up signing in</h1>
+  <p class="text-sm text-gray-600 dark:text-gray-400">
+    Canister signs people in through an OpenID Connect provider, such as Clinch. Everyone your provider
+    lets in can see and change everything here.
+  </p>
+</div>
+
+<%# Without Turbo, which can't follow a form to another site %>
+<%= form_with model: @setting, url: setup_path, method: :patch, data: {turbo: false}, class: "space-y-4" do |f| %>
+  <%= render "shared/oidc_fields", f: f, setting: @setting %>
+  <%= f.submit "Save and sign in", class: "w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+<% end %>

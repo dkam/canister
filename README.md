@@ -14,6 +14,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Multiple library backends (local filesystem, WebDAV — more planned)
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
+- Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
 
 ## Requirements
 
@@ -113,6 +114,20 @@ Adjust the left side of each volume mount to match your host paths. The `storage
 
 A `.env.example` is provided as a reference for available environment variables.
 
+## Signing In
+
+Every page and stream needs a sign-in, through an OpenID Connect provider such as [Clinch](https://github.com/dkam/clinch). Until somebody has signed in, the web server prints a setup code in its log each time it starts:
+
+1. Open Canister and enter the setup code. `bin/rails canister:setup_code` shows it again.
+2. Register Canister with your provider, using the redirect URI on the page (`https://your-canister/auth/callback`).
+3. Enter the issuer, client ID and client secret, and sign in. The first successful sign-in claims Canister and closes setup.
+
+Your provider decides who gets in, and everyone it lets in can do everything. In Clinch, that's the groups allowed to use the application. A sign-in lasts 30 days. To have it end when someone signs out at the provider, also register the back-channel logout URI (`https://your-canister/oidc/logout`).
+
+You can change the provider later under Settings. If nobody can sign in any more, `bin/rails canister:reset_login` forgets the provider and opens setup again. Your library isn't touched.
+
+Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, or the redirect URI will be wrong.
+
 ## Configuration
 
 ### Environment Variables
@@ -153,7 +168,7 @@ server {
     # Proxy to Rails
     location / {
         proxy_pass http://127.0.0.1:3000;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;   # with the port, which sign-in needs
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;

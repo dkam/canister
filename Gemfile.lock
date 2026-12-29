@@ -150,6 +150,8 @@ GEM
       reline (>= 0.4.2)
     jmespath (1.7.0)
     json (3.3.2)
+    jwt (3.6.0)
+      base64
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
@@ -377,6 +379,7 @@ DEPENDENCIES
   dotenv-rails
   fastimage
   importmap-rails
+  jwt (~> 3.1)
   mechanize
   mini_magick
   naturally

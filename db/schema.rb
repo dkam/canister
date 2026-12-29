@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -219,11 +219,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
     t.index ["video_id"], name: "index_screenshots_on_video_id"
   end
 
+  create_table "sessions", id: :uuid, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "token", null: false
+    t.string "oidc_sid"
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["oidc_sid"], name: "index_sessions_on_oidc_sid"
+    t.index ["token"], name: "index_sessions_on_token", unique: true
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
   create_table "settings", id: :uuid, force: :cascade do |t|
     t.boolean "visage_enabled", default: false, null: false
     t.string "visage_url"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "oidc_issuer"
+    t.string "oidc_client_id"
+    t.string "oidc_client_secret"
   end
 
   create_table "studios", id: :uuid, force: :cascade do |t|
@@ -251,6 +266,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
     t.index ["name"], name: "index_tags_on_name"
   end
 
+  create_table "users", id: :uuid, force: :cascade do |t|
+    t.string "issuer", null: false
+    t.string "subject", null: false
+    t.string "name"
+    t.string "email"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer", "subject"], name: "index_users_on_issuer_and_subject", unique: true
+  end
+
   create_table "video_markers", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.decimal "end_seconds"
@@ -273,6 +298,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
   add_foreign_key "people_video_markers", "video_markers"
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "media_items", column: "video_id"
+  add_foreign_key "sessions", "users"
   add_foreign_key "taggings", "tags"
   add_foreign_key "video_markers", "media_items", column: "video_id"
 

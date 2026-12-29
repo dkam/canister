@@ -15,6 +15,8 @@ gem 'solid_queue'
 gem 'solid_cable'
 # Use ActiveModel has_secure_password
 gem 'bcrypt', '~> 3.1.7'
+# Checks the ID tokens that an OpenID Connect provider signs
+gem 'jwt', '~> 3.1'
 
 # Reduces boot times through caching; required in config/boot.rb
 #gem 'bootsnap', '>= 1.1.0', require: false
