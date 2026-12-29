@@ -1,5 +1,7 @@
 require "test_helper"
-require "aws-sdk-s3" # loaded on demand, and the setup uses it first
+require "aws-sdk-s3"
+
+Aws::S3::Client # loaded on first use, and it brings the region cache that the setup clears
 
 class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
   ENDPOINT = "http://s3.test:9000"
