@@ -96,6 +96,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.index ["video_id"], name: "index_faces_on_video_id"
   end
 
+  create_table "file_copies", id: :uuid, force: :cascade do |t|
+    t.uuid "media_item_id", null: false
+    t.uuid "library_id", null: false
+    t.string "path", null: false
+    t.uuid "source_file_id"
+    t.bigint "size"
+    t.string "source_version"
+    t.string "status", default: "waiting", null: false
+    t.string "problem"
+    t.bigint "bytes_copied", default: 0, null: false
+    t.integer "failures", default: 0, null: false
+    t.string "run"
+    t.datetime "active_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id", "path"], name: "index_file_copies_on_library_id_and_path", unique: true
+    t.index ["media_item_id", "library_id"], name: "index_file_copies_on_media_item_id_and_library_id", unique: true
+    t.index ["source_file_id"], name: "index_file_copies_on_source_file_id"
+  end
+
   create_table "galleries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "ownable_id"
@@ -367,6 +387,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
   add_foreign_key "faces", "face_groups"
   add_foreign_key "faces", "media_items", column: "video_id"
   add_foreign_key "faces", "people"
+  add_foreign_key "file_copies", "libraries"
+  add_foreign_key "file_copies", "media_files", column: "source_file_id", on_delete: :nullify
+  add_foreign_key "file_copies", "media_items"
   add_foreign_key "libraries", "jellyfin_servers"
   add_foreign_key "media_items", "libraries"
   add_foreign_key "media_items", "studios"

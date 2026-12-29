@@ -84,6 +84,13 @@ class Library::HttpBackend < Library::Backend
     nil
   end
 
+  def file_version(relative_path)
+    response = head(relative_path)
+    response["ETag"] || response["Last-Modified"] if response.is_a?(Net::HTTPSuccess)
+  rescue
+    nil
+  end
+
   def read_range(relative_path, range)
     uri = build_uri(relative_path)
     http = http_client(uri)

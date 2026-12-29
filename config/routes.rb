@@ -47,6 +47,7 @@ Rails.application.routes.draw do
     end
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
     resource :location, only: :update, controller: "videos/locations"
+    resources :copies, only: [:create, :update, :destroy], controller: "videos/copies"
     resource :watch, only: [:update, :destroy], controller: "videos/watches"
     resource :seek_previews, only: :create, controller: "videos/seek_previews"
     resource :cast_check, only: :create, controller: "videos/cast_checks"

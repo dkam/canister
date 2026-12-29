@@ -1,0 +1,21 @@
+<%# Locals: video, problem (optional). Copies the video's file to another library. %>
+<% problem = local_assigns[:problem] %>
+<% copies = video.file_copies.includes(:library, source_file: :library).order(:created_at) %>
+<% destinations = FileCopy.destinations(video) %>
+<div id="copies" class="mb-4 space-y-3 text-sm empty:hidden">
+  <%= render partial: "file_copies/copy", collection: copies, as: :copy %>
+  <% if problem %>
+    <p role="alert" class="text-amber-700 dark:text-amber-300"><%= problem %></p>
+  <% end %>
+  <% if destinations.any? %>
+    <details>
+      <summary class="cursor-pointer text-indigo-600 dark:text-indigo-400 hover:underline">Copy to…</summary>
+      <ul class="mt-1 ml-4 space-y-1">
+        <% destinations.each do |library| %>
+          <li><%= button_to library.name, video_copies_path(video), params: {library_id: library.id},
+                class: "cursor-pointer text-left text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline" %></li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</div>

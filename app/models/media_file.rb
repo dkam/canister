@@ -8,6 +8,7 @@ class MediaFile < ApplicationRecord
   belongs_to :library, touch: true
   # Any number of them, one for each type. A copy may have none.
   has_many :checksums, dependent: :destroy
+  has_many :file_copies, foreign_key: :source_file_id, inverse_of: :source_file, dependent: :nullify
 
   validates :path, presence: true, uniqueness: {scope: :library_id}
   # What a media server calls the file, for kinds of library that have one
