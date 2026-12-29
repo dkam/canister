@@ -43,6 +43,7 @@ class ScanService
         ScanService.new(path: relative_path, library: library).start
       rescue ScriptError, StandardError => e
         Rails.logger.error("Error scanning #{relative_path}: #{e.inspect} --> #{e.backtrace&.first}")
+        Rails.error.report(e, handled: true, context: {library: library.name, path: relative_path})
       end
     end
   end

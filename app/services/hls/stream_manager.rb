@@ -4,9 +4,9 @@ module Hls
   class StreamManager
     include Singleton
 
-    # Returned when FFmpeg dies without producing the requested segment.
+    # Returned, not raised, when FFmpeg dies without producing the requested segment.
     # message carries the tail of ffmpeg.log so the cause is visible.
-    TranscodeFailure = Struct.new(:message)
+    TranscodeFailure = Class.new(StandardError)
 
     SEGMENT_DURATION = 2       # seconds per segment
     SEGMENT_WAIT_TIMEOUT = 15  # max seconds to wait for segment file
@@ -156,6 +156,7 @@ module Hls
         monitor_loop
       rescue => e
         Rails.logger.error "HLS StreamManager monitor error: #{e.class} - #{e.message}\n#{e.backtrace&.first(5)&.join("\n")}"
+        Rails.error.report(e, handled: false)
       end
     end
 

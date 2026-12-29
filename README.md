@@ -89,6 +89,7 @@ x-app: &app
     - STASH_PATH=/app/storage/metadata
     - SECRET_KEY_BASE              # passed through if set in the shell or .env
     - RAILS_MASTER_KEY
+    - SENTRY_DSN                   # where to report errors, if anywhere
 
 services:
   web:
@@ -143,9 +144,16 @@ Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, 
 | `RAILS_LOG_TO_STDOUT` | — | Enable for Docker (logs go to stdout instead of files) |
 | `SECRET_KEY_BASE` | made on first run in Docker | Signs sessions and links |
 | `RAILS_MASTER_KEY` | — | Required in production if using encrypted credentials |
+| `SENTRY_DSN` | — | Where to report errors (see [Error Reporting](#error-reporting)) |
 | `PORT` | `3000` | Puma listen port |
 | `RAILS_MAX_THREADS` | `5` | Puma threads per worker |
 | `WEB_CONCURRENCY` | `2` | Puma worker processes |
+
+### Error Reporting
+
+Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set `SENTRY_DSN` for both the web server and the worker. Without it, nothing is sent.
+
+Reports cover failed requests and jobs, files that a scan couldn't read, and videos that wouldn't play. They can contain file names and library addresses, but not cookies, form contents, passwords in addresses or S3 signatures.
 
 ### Database
 
