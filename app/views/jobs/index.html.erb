@@ -17,6 +17,8 @@
             blurb: "Find videos without duration, enqueue ProbeVideoJob." %>
       <%= render "task_card", name: "thumbnails", title: "Generate missing thumbnails",
             blurb: "Find images without a thumbnail, enqueue GenerateThumbnailJob." %>
+      <%= render "task_card", name: "marker_clips", title: "Generate missing marker clips",
+            blurb: "Find markers without a clip, enqueue GenerateMarkerClipJob." %>
       <%= render "task_card", name: "cleanup",  title: "Cleanup orphans",
             blurb: "Remove orphaned generated files and records of deleted files." %>
     </div>

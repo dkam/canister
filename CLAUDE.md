@@ -78,6 +78,8 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - **B** while watching marks the moment and carries on. "Add marker" pauses and opens the editor.
 - Naming someone on a marker also adds them to the video.
 - `video_markers/_list` carries the markers as JSON, and the `markers` controller hands it to the player, which draws dots for spots and stacked bars for stretches.
+- `/markers` (`MarkersController`) shows them all as playing clips. `GenerateMarkerClipJob` cuts a marker's clip when it's made or moved, and "Generate missing marker clips" on the Jobs page catches any without one.
+- `/videos/:id?t=12.5` opens a video at that time.
 
 ## Related Projects (in `tmp/`)
 
@@ -156,14 +158,9 @@ Music video is the one content type that's categorically distinct — different 
 
 No STI for `kind` — subclassing is overkill for a single enum field. (Videos and images do use STI, because they behave differently. Audio files would be a third subclass.) No separate `Song` or `Album` models for now — music videos get optional `song_title` on the Video model; artist is covered by the existing `Person` association. Album-as-Collection breaks down because Collection groups Videos, not Songs. Defer if a real use case emerges.
 
-### Marker clips
+### Promoting markers
 
-Markers stay in their own table (see Markers above) rather than becoming videos, which need a file and a checksum.
-
-- **Markers page**: every marker in the library as a playing clip, filtered by tag and person.
-- **Promotion**: turn a marker into a video that can be downloaded and shared. Whether it gets its own file or stays virtual is undecided.
-
-`GenerateMarkersService` and the marker `stream` and `preview` routes are left over from before and don't work yet.
+Turn a marker into a video that can be downloaded and shared. Whether it gets its own file or stays virtual is undecided. Markers themselves stay in their own table rather than becoming videos, which need a file and a checksum.
 
 ### Jellyfin API Compatibility
 

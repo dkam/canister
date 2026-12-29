@@ -1,0 +1,27 @@
+<%# Locals: marker. Opens the video at the marker, playing. %>
+<%= link_to video_path(marker.video, t: marker.seconds.to_f),
+      data: {turbo_frame: "_top", controller: "marker-card", action: "marker-card#open"},
+      class: "block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow overflow-hidden" do %>
+  <div class="relative aspect-video bg-gray-100 dark:bg-gray-700 overflow-hidden">
+    <% if marker.clip.attached? %>
+      <video src="<%= picture_path(marker.clip) %>" data-marker-card-target="clip" preload="none" muted loop playsinline
+             class="w-full h-full object-cover"></video>
+    <% else %>
+      <p class="w-full h-full flex items-center justify-center text-sm text-gray-400 dark:text-gray-500">Clip not ready yet</p>
+    <% end %>
+    <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">
+      <%= format_duration(marker.seconds) %><%= " → #{format_duration(marker.end_seconds)}" if marker.end_seconds %>
+    </span>
+  </div>
+  <div class="p-3">
+    <h3 class="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+      <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: <%= marker_color(marker) %>"></span>
+      <span class="truncate"><%= marker.label %></span>
+    </h3>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate"><%= marker.video.display_title %></p>
+    <% names = marker.title.present? ? (marker.people + marker.tags).filter_map(&:name) : [] %>
+    <% if names.any? %>
+      <p class="mt-1 text-xs text-indigo-500 dark:text-indigo-300 truncate"><%= names.join(", ") %></p>
+    <% end %>
+  </div>
+<% end %>

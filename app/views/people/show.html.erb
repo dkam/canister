@@ -116,7 +116,12 @@
 
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Videos</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400"><%= raw @pagy.info_tag %></p>
+        <div class="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+          <% if (markers_count = @person.video_markers.count).positive? %>
+            <%= link_to pluralize(markers_count, "marker"), markers_path(filter_people: [@person.id]), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+          <% end %>
+          <p><%= raw @pagy.info_tag %></p>
+        </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         <% @videos.each do |video| %>

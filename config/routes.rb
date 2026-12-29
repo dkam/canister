@@ -36,13 +36,10 @@ Rails.application.routes.draw do
     end
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
     resource :cast_check, only: :create, controller: "videos/cast_checks"
-    resources :video_markers, only: [:create, :edit, :update, :destroy] do
-      member do
-        get :stream
-        get :preview
-      end
-    end
+    resources :video_markers, only: [:create, :edit, :update, :destroy]
   end
+
+  resources :markers, only: :index
 
   resources :images, only: [:index, :show, :update] do
     member do

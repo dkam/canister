@@ -10,6 +10,7 @@
      data-player-vtt-value="<%= chapter_vtt_video_path(@video) %>"
      data-player-video-id-value="<%= @video.id %>"
      data-player-title-value="<%= j(@video.title.presence || File.basename(@video.path, '.*')) %>"
+     <%= "data-player-start-value=\"#{params[:t].to_f}\"".html_safe if params[:t].present? %>
      <%= "data-player-sprite-vtt-value=\"#{sprite_vtt_video_path(@video)}\"".html_safe if @video.sprite_vtt.attached? %>
      class="group/player bg-black relative">
   <video id="video-player-element"

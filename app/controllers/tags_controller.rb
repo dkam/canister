@@ -4,7 +4,8 @@ class TagsController < ApplicationController
     @tags = Tag.left_joins(:media_items)
                .select("tags.*",
                  "COUNT(CASE WHEN media_items.type = 'Video' THEN 1 END) AS videos_count",
-                 "COUNT(CASE WHEN media_items.type = 'Image' THEN 1 END) AS images_count")
+                 "COUNT(CASE WHEN media_items.type = 'Image' THEN 1 END) AS images_count",
+                 "(SELECT COUNT(*) FROM taggings t WHERE t.tag_id = tags.id AND t.taggable_type = 'VideoMarker') AS markers_count")
                .group("tags.id")
                .order("tags.name ASC")
   end

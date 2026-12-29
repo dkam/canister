@@ -18,7 +18,7 @@
           <span class="inline-flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 py-1.5 text-sm">
             <%= link_to tag.name, media_path(tags: [tag.id]),
                   class: "text-gray-700 dark:text-gray-300 hover:text-indigo-700 dark:hover:text-indigo-300" %>
-            <% [[tag.videos_count, "video", videos_path(tags: [tag.id])], [tag.images_count, "image", images_path(tags: [tag.id])]].each do |count, noun, url| %>
+            <% [[tag.videos_count, "video", videos_path(tags: [tag.id])], [tag.images_count, "image", images_path(tags: [tag.id])], [tag.markers_count, "marker", markers_path(tags: [tag.id])]].each do |count, noun, url| %>
               <% next if count.zero? %>
               <%= link_to pluralize(count, noun), url,
                     class: "text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 rounded-full px-1.5 py-0.5 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 hover:text-indigo-600 dark:hover:text-indigo-300" %>
