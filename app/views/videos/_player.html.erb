@@ -4,7 +4,8 @@
 <% start = marker ? marker.seconds.to_f : params[:t].presence&.to_f %>
 <div id="video-player"
      data-controller="player <%= "frame-faces" unless marker %> scroll-notch"
-     data-action="canister:loop-marker@document->player#toggleMarkerLoop"
+     data-action="canister:loop-marker@document->player#toggleMarkerLoop canister:go-to-marker@document->player#goToMarker"
+     data-player-loop-markers-value="<%= Setting.current.loop_markers? %>"
      data-frame-faces-url-value="<%= video_frame_faces_path(video) %>"
      data-player-streams-value="<%= streams.to_json %>"
      data-player-poster-value="<%= screenshot_video_path(video) %>"

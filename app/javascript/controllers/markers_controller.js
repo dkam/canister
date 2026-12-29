@@ -16,11 +16,7 @@ export default class extends Controller {
   }
 
   seek({ params }) {
-    const player = this._player()
-    if (!player) return
-
-    player.currentTime(params.seconds)
-    player.play()
+    document.dispatchEvent(new CustomEvent("canister:go-to-marker", { detail: { id: params.id } }))
   }
 
   // From the button: stop and describe it

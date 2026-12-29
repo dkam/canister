@@ -32,6 +32,15 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", "Make video"
   end
 
+  test "the player follows the setting to loop by default" do
+    get marker_path(@chase)
+    assert_select "#video-player[data-player-loop-markers-value=false]"
+
+    Setting.current.update!(loop_markers: true)
+    get marker_path(@chase)
+    assert_select "#video-player[data-player-loop-markers-value=true]"
+  end
+
   test "a spot plays for a few seconds, with nothing to loop" do
     get marker_path(@talk)
     assert_select "#video-player[data-player-start-value='20.5'][data-player-until-value='30.5']"

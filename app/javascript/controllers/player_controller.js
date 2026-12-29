@@ -15,6 +15,7 @@ export default class extends Controller {
     until: Number, // set on a marker's own page, where only start to until plays
     title: String,
     markers: { type: Array, default: [] },
+    loopMarkers: Boolean, // the "Loop markers by default" setting
   }
 
   static targets = ["overlay", "playBtn", "unavailable"]
@@ -214,7 +215,7 @@ export default class extends Controller {
       for (const press of ["mousedown", "touchstart"]) el.addEventListener(press, (e) => e.stopPropagation(), { passive: true })
       el.addEventListener("click", (e) => {
         e.stopPropagation()
-        this.player.currentTime(marker.seconds)
+        this._jumpTo(marker)
       })
       el.addEventListener("pointerenter", () => this._labelMarker(label, el, marker.title))
       el.addEventListener("pointerleave", () => { label.hidden = true })
@@ -274,6 +275,20 @@ export default class extends Controller {
     this.player.play()
   }
 
+  // From the list of markers
+  goToMarker({ detail: { id } }) {
+    const marker = this.markersValue.find((m) => m.id === id)
+    if (!this.player || !marker) return
+
+    this._jumpTo(marker)
+    this.player.play()
+  }
+
+  _jumpTo(marker) {
+    if (this.loopMarkersValue && marker.end_seconds != null) this._setLoop(marker.id)
+    this._goTo(marker.seconds)
+  }
+
   _setLoop(id) {
     this._loopId = id
     this.element.dataset.looping = id || ""
@@ -309,7 +324,11 @@ export default class extends Controller {
     player.on("seeked", () => this._checkSeek())
     player.on("ended", () => this._endStretch()) // for one that runs to the end of the video
 
-    if (this.hasUntilValue) this._addMarkerSeekBar()
+    if (this.hasUntilValue) {
+      this._addMarkerSeekBar()
+      const [marker] = this.markersValue
+      if (this.loopMarkersValue && marker.end_seconds != null) this._setLoop(marker.id)
+    }
   }
 
   _checkStretch() {

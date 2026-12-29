@@ -7,7 +7,7 @@
   <% markers.each do |marker| %>
     <div class="rounded hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-sm">
       <div class="group flex items-start">
-        <button type="button" data-action="markers#seek" data-markers-seconds-param="<%= marker.seconds.to_f %>"
+        <button type="button" data-action="markers#seek" data-markers-id-param="<%= marker.id %>"
                 class="flex-1 min-w-0 flex items-start gap-2 p-2 text-left">
           <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" style="background-color: <%= marker_color(marker) %>"></span>
           <span class="min-w-0">
