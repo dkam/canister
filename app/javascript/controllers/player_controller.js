@@ -10,6 +10,7 @@ export default class extends Controller {
     vtt: String,
     spriteVtt: String,
     videoId: String,
+    start: Number,
     title: String,
     markers: { type: Array, default: [] },
   }
@@ -106,11 +107,11 @@ export default class extends Controller {
       this._vttThumbnails = vttThumbnails(this.player, { src: this.spriteVttValue })
     }
 
-    // Restore saved position
-    const savedTime = sessionStorage.getItem(`canister-video-${this.videoIdValue}`)
-    if (savedTime) {
+    // Go where the link said to, or carry on from last time
+    const startAt = this.hasStartValue ? this.startValue : sessionStorage.getItem(`canister-video-${this.videoIdValue}`)
+    if (startAt) {
       this.player.one("loadedmetadata", () => {
-        this.player.currentTime(parseFloat(savedTime))
+        this.player.currentTime(parseFloat(startAt))
       })
     }
 

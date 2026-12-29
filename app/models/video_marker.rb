@@ -1,18 +1,39 @@
 # A spot in a video worth jumping to, or a stretch of one if it has an end.
 # Only the time is required, so a marker can be dropped now and described later.
 class VideoMarker < ApplicationRecord
+  include Filterable
   include Taggable
 
   TIME = /\A(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)\z/
 
   belongs_to :video, touch: true
   has_and_belongs_to_many :people
+  has_one_attached :clip
 
-  scoped_search on: [:title, :video_id]
-  scoped_search relation: :video, on: :title
+  # Every tag, and every person, not just any of them
+  scope :tags, ->(tag_ids) {
+    tag_ids.inject(all) { |markers, id| markers.where(id: Tagging.where(taggable_type: "VideoMarker", tag_id: id).select(:taggable_id)) }
+  }
+  scope :filter_people, ->(person_ids) {
+    person_ids.inject(all) { |markers, id| markers.where(id: unscoped.joins(:people).where(people: {id: id}).select(:id)) }
+  }
+
+  # Each word has to be in the marker's title, its video's, or the name of a tag or person
+  scope :matching, ->(query) {
+    query.split.inject(all) do |markers, word|
+      like = "%#{sanitize_sql_like(word)}%"
+      markers.where(id: unscoped.left_joins(:video, :tags, :people).where(<<~SQL, like: like).select(:id))
+        video_markers.title LIKE :like ESCAPE '\\' OR media_items.title LIKE :like ESCAPE '\\'
+        OR tags.name LIKE :like ESCAPE '\\' OR people.name LIKE :like ESCAPE '\\'
+      SQL
+    end
+  }
 
   validates :seconds, numericality: {greater_than_or_equal_to: 0}
   validates :end_seconds, numericality: {greater_than: :seconds, message: "must be after the start"}, allow_nil: true, if: :seconds
+
+  after_commit -> { GenerateMarkerClipJob.perform_later(id) }, on: [:create, :update],
+    if: -> { saved_change_to_seconds? || saved_change_to_end_seconds? }
 
   # What to call it when there's no title
   def label
@@ -34,14 +55,6 @@ class VideoMarker < ApplicationRecord
 
   def end_time=(text)
     self.end_seconds = parse_time(text)
-  end
-
-  def stream_file_path
-    File.join(Canister::STASH_MARKERS_DIRECTORY, video.checksum, "#{seconds.to_i}.mp4")
-  end
-
-  def stream_preview_path
-    File.join(Canister::STASH_MARKERS_DIRECTORY, video.checksum, "#{seconds.to_i}.webp")
   end
 
   private

@@ -121,7 +121,7 @@ A `.env.example` is provided as a reference for available environment variables.
 |---|---|---|
 | `VIDEO_PATH` | `/videos` | Default library path (used by `db:seed`) |
 | `TRANSCODE_PATH` | `./transcodes` | Directory for transcoded video files |
-| `STASH_PATH` | `./metadata` | Metadata directory (screenshots, VTT, markers, JSON exports) |
+| `STASH_PATH` | `./metadata` | Metadata directory (screenshots, VTT, JSON exports) |
 | `RAILS_ENV` | `development` | Set to `production` for Docker/deployment |
 | `RAILS_LOG_TO_STDOUT` | — | Enable for Docker (logs go to stdout instead of files) |
 | `SECRET_KEY_BASE` | made on first run in Docker | Signs sessions and links |
