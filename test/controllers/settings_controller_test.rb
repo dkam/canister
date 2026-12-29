@@ -20,13 +20,13 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][name='setting[loop_markers]'][checked]"
   end
 
-  test "general settings, libraries, jobs and sign-in are tabs of one settings area" do
-    {settings_path => "General", libraries_path => "Libraries", jobs_path => "Jobs", settings_sign_in_path => "Sign-in"}.each do |path, name|
+  test "general settings, libraries, jobs, sign-in and devices are tabs of one settings area" do
+    {settings_path => "General", libraries_path => "Libraries", jobs_path => "Jobs", settings_sign_in_path => "Sign-in", settings_devices_path => "Devices"}.each do |path, name|
       get path
       assert_response :success
       assert_select "h1", text: "Settings", count: 1
       assert_select "nav[aria-label=Settings]" do
-        assert_select "a", count: 4
+        assert_select "a", count: 5
         assert_select "a[aria-current=page]", count: 1, text: name
       end
     end

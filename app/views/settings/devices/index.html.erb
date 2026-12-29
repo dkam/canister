@@ -1,0 +1,44 @@
+<% content_for :title, "Devices" %>
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "settings/tabs" %>
+
+  <div class="max-w-lg space-y-8">
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Connect an app</h2>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        Watch on a TV with <a href="https://apps.apple.com/app/rivulet-player/id6756892857" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Rivulet</a> on Apple TV.
+        In its settings, add a Jellyfin server with this address and choose Quick Connect. Then enter the code it shows here.
+      </p>
+      <p><code class="font-mono text-sm break-all rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 inline-block"><%= request.base_url %>/jellyfin</code></p>
+
+      <%= form_with url: settings_devices_path, class: "flex items-end gap-3" do |f| %>
+        <div>
+          <%= f.label :code, "Code", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+          <%= f.text_field :code, required: true, inputmode: "numeric", autocomplete: "off", maxlength: 10,
+                class: "w-36 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono tracking-widest focus:ring-indigo-500 focus:border-indigo-500" %>
+        </div>
+        <%= f.submit "Connect", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+      <% end %>
+      <p class="text-xs text-gray-500 dark:text-gray-400">Only enter a code from your own device. It will be able to browse and play everything here, and to save your place in what you watch.</p>
+    </section>
+
+    <% if @devices.any? %>
+      <section>
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Connected</h2>
+        <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700">
+          <% @devices.each do |device| %>
+            <li class="flex items-center justify-between gap-4 py-3">
+              <div>
+                <p class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= device.label %></p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Last used <%= time_ago_in_words(device.last_seen_at) %> ago</p>
+              </div>
+              <%= button_to "Disconnect", settings_device_path(device), method: :delete,
+                    aria: {label: "Disconnect #{device.label}"}, data: {turbo_confirm: "Disconnect #{device.label}? It will need a new code to connect again."},
+                    class: "border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+</div>

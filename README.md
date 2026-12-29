@@ -14,6 +14,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Multiple library backends (local filesystem, WebDAV — more planned)
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
+- Watch on an Apple TV with [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), through a Jellyfin-compatible API
 - Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
 
 ## Requirements
@@ -130,6 +131,18 @@ Your provider decides who gets in, and everyone it lets in can do everything. In
 You can change the provider later under Settings. If nobody can sign in any more, or you forget the password, `bin/rails canister:reset_login` forgets the provider and opens setup again. Your library isn't touched.
 
 Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, or the redirect URI will be wrong.
+
+## Watching on a TV
+
+Canister answers apps made for Jellyfin. It has been built for [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), a free app for Apple TV, iPhone and iPad:
+
+1. In Rivulet's settings, add a Jellyfin server with the address shown in Canister under **Settings > Devices**, such as `https://your-canister/jellyfin`.
+2. Choose Quick Connect. Rivulet shows a code.
+3. Enter the code under **Settings > Devices**.
+
+Your place in a video is shared with the website. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
+
+Canister isn't affiliated with Jellyfin.
 
 ## Configuration
 
