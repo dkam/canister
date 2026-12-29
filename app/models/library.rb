@@ -1,9 +1,8 @@
 class Library < ApplicationRecord
   broadcasts_refreshes
 
-  has_many :media_items, dependent: :destroy
-  has_many :videos
-  has_many :images
+  before_destroy :forget_files
+  has_many :media_files
 
   # Where videos made from this library's markers go. Nil is the Clips library.
   belongs_to :clips_library, class_name: "Library", optional: true
@@ -56,6 +55,18 @@ class Library < ApplicationRecord
 
   def self.clips
     find_or_create_by!(path: CLIPS_PATH) { |library| library.assign_attributes(name: "Clips", kind: "local") }
+  end
+
+  # Everything with a copy here, which may have other copies elsewhere
+  def media_items = MediaItem.library_id(id)
+
+  def videos = Video.library_id(id)
+
+  def images = Image.library_id(id)
+
+  # Items with a copy in another library stay
+  def forget_files
+    media_files.includes(:media_item).find_each(batch_size: 100) { |file| file.media_item.remove_file(file) }
   end
 
   def clips?

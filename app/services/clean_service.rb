@@ -30,7 +30,9 @@ class CleanService
   def remove_deleted
     Rails.logger.info("Removing metadata for deleted media")
 
-    MediaItem.where(library_id: nil).find_each { |item| remove_if_missing(item) }
+    MediaItem.where(library_id: nil).find_each do |item|
+      remove_if_missing(item, item.media_status) { item.destroy }
+    end
 
     Library.find_each do |library|
       unless populated?(library)
@@ -38,7 +40,9 @@ class CleanService
         next
       end
 
-      library.media_items.find_each { |item| remove_if_missing(item) }
+      library.media_files.includes(:media_item).find_each do |file|
+        remove_if_missing(file, file.status) { file.media_item.remove_file(file) }
+      end
     end
   end
 
@@ -50,14 +54,14 @@ class CleanService
   end
 
   # Destroying a record loses its tags, markers and ratings, so only do it when
-  # the storage positively says the file is gone.
-  def remove_if_missing(item)
-    case item.media_status
+  # the storage positively says the file is gone. An item with another copy stays.
+  def remove_if_missing(file, status)
+    case status
     when :missing
-      Rails.logger.info("#{item.class} #{item.path} no longer exists.")
-      item.destroy
+      Rails.logger.info("#{file.path} no longer exists.")
+      yield
     when :unknown
-      Rails.logger.warn("Could not tell whether #{item.path} exists.  Keeping it.")
+      Rails.logger.warn("Could not tell whether #{file.path} exists.  Keeping it.")
     end
   end
 end

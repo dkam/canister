@@ -63,9 +63,11 @@ class ScanService
   def start
     @klass = path_class
 
-    item = find_by_path
+    # Media items are identified by library and path; galleries have no library
+    @file = MediaFile.find_by(library: @library, path: @path) unless @klass == Gallery
+    item = @file ? @file.media_item : (Gallery.find_by(path: @path) if @klass == Gallery)
     if item
-      repair_failed_checksum(item)
+      repair_failed_checksum(@file || item)
       generate_missing_thumbnail(item)
       return nil
     end
@@ -74,32 +76,116 @@ class ScanService
       calculate_checksum
     end
 
-    existing_item = Checksum.where(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.polymorphic_name)
-      .filter_map(&:hashable).find { |hashable| hashable.is_a?(@klass) }
+    matches = items_with(checksum)
 
-    if existing_item
-      # Same content under another path. It only moved if the old file is gone:
-      # if that is still there this is a copy, and if we can't tell, leave it be.
-      # Imported items have no library until a scan finds their file.
-      if existing_item.is_a?(MediaItem) && existing_item.library && (status = existing_item.media_status) != :missing
-        Rails.logger.info("#{@path} matches #{existing_item.path} (#{status}).  Skipping...")
-        return nil
-      end
+    if @klass == Gallery
+      return create_item(checksum, matches) if matches.empty?
 
       Rails.logger.info("#{@path} already exists.  Updating path...")
-      existing_item.path = @path
-      existing_item.library = @library if existing_item.is_a?(MediaItem)
-      existing_item.save!
-      generate_missing_thumbnail(existing_item)
+      matches.first.update!(path: @path)
       return nil
     end
 
-    Rails.logger.info("#{@path} doesn't exist.  Creating new item...")
+    case (item = match(matches))
+    when nil
+      create_item(checksum, matches)
+    when :unsure
+      # Leave it for a later scan. Guessing could mix up two files, or lose the tags
+      # of one that moved.
+      Rails.logger.info("#{@path} looks like a file that can't be read right now.  Skipping...")
+      nil
+    else
+      record_copy(item, checksum)
+      generate_missing_thumbnail(item)
+      nil
+    end
+  end
+
+  private
+
+  def items_with(checksum)
+    Checksum.where(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.polymorphic_name)
+      .filter_map(&:hashable).uniq.grep(@klass)
+  end
+
+  # Which of the items with this file's checksum it belongs to, nil if it's something
+  # new, or :unsure if the files that would tell can't be read.
+  def match(items)
+    answers = items.map { |item| [item, compare(item)] }
+
+    [:same, :moved].each do |answer|
+      item, = answers.find { |_, a| a == answer }
+      return item if item
+    end
+    :unsure if answers.any? { |_, a| a == :unsure }
+  end
+
+  # :same if this is another copy of the item's file, :moved if the item's file is gone
+  # and nothing says it was different, :different or :unsure
+  def compare(item)
+    # Imported items have no files until a scan finds them
+    results = item.media_files.includes(:library).map { |file| compare_file(file) }
+    return :moved if results.all?(:moved)
+
+    [:same, :different].find { |result| results.include?(result) } || :unsure
+  end
+
+  def compare_file(file)
+    status = file.status
+    known = file.checksums.exists?(checksum_type: FileSampler::TYPE)
+    return status == :missing ? :moved : :unsure unless known || status == :present
+
+    FileSampler.fingerprint(file) == sampler.fingerprint ? :same : :different
+  rescue FileSampler::Unreadable, SystemCallError => e
+    Rails.logger.warn("Could not compare #{@path} with #{file.path}: #{e.message}")
+    :unsure
+  end
+
+  def sampler
+    @sampler ||= FileSampler.new(@backend, @path)
+  end
+
+  # Adds this file to the item's copies, and forgets those that are gone: if they all
+  # are, the file has moved here.
+  def record_copy(item, checksum)
+    gone = item.media_files.includes(:library).select { |file| file.status == :missing }
+    main = gone.find { |file| item.main_file?(file) }
+
+    MediaItem.transaction do
+      if main || item.library.nil?
+        Rails.logger.info("#{@path} already exists.  Updating path...")
+        # The main copy's record follows the file. See MediaItem#record_main_file.
+        item.update!(path: @path, library: @library)
+      else
+        Rails.logger.info("#{@path} is another copy of #{item.path}.")
+        item.media_files.create!(path: @path, library: @library)
+      end
+      (gone - [main]).each { |file| item.remove_file(file) }
+
+      file = MediaFile.find_by!(path: @path, library: @library)
+      file.update_columns(size: @size)
+      file.record_checksum(:opensubtitles, checksum)
+      file.record_checksum(FileSampler::TYPE, @sampler.fingerprint) if @sampler
+    end
+  end
+
+  # known: the items with this checksum that this file turned out not to be
+  def create_item(checksum, known)
     item = @klass.new(path: @path)
     item.library = @library if item.is_a?(MediaItem)
-
     item.checksums.build(checksum_type: :opensubtitles, hash_value: checksum)
-    item.save!
+
+    # Another library's scan may have added the same file while this one was reading it
+    added = @klass.transaction do
+      next if (items_with(checksum) - known).any?
+
+      item.save!
+      item.media_files.update_all(size: @size) if item.is_a?(MediaItem)
+      true
+    end
+    return start unless added
+
+    Rails.logger.info("#{@path} doesn't exist.  Created new item.")
 
     case item
     when Video
@@ -112,15 +198,6 @@ class ScanService
     @path
   end
 
-  private
-
-  # Media items are identified by library and path; galleries have no library.
-  def find_by_path
-    return Gallery.find_by(path: @path) if @klass == Gallery
-
-    @klass.find_by(path: @path, library: @library)
-  end
-
   def generate_missing_thumbnail(item)
     case item
     when Video then GenerateScreenshotJob.perform_later(item.id) if item.screenshots.none?
@@ -129,8 +206,8 @@ class ScanService
   end
 
   # Failed remote reads used to be stored as an all-zero hash.
-  def repair_failed_checksum(item)
-    checksum = item.checksums.find_by(checksum_type: :opensubtitles, hash_value: FAILED_CHECKSUM)
+  def repair_failed_checksum(owner)
+    checksum = owner.checksums.find_by(checksum_type: :opensubtitles, hash_value: FAILED_CHECKSUM)
     checksum&.update!(hash_value: calculate_checksum)
   end
 
@@ -149,6 +226,7 @@ class ScanService
     absolute_path = @backend&.absolute_path(@path) || @path
 
     if @backend&.local? || @backend.nil?
+      @size = File.size?(absolute_path)
       OpenSubtitlesHash.compute_hash(absolute_path).downcase
     else
       calculate_remote_opensubtitles_hash
@@ -156,7 +234,7 @@ class ScanService
   end
 
   def calculate_remote_opensubtitles_hash
-    file_size = @backend.file_size(@path)
+    file_size = @size = @backend.file_size(@path)
     raise OpenSubtitlesHash::Error, "could not read size of #{@path}" unless file_size
     raise OpenSubtitlesHash::Error, "#{@path} is empty" if file_size.zero?
 

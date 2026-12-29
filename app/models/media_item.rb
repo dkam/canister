@@ -12,11 +12,16 @@ class MediaItem < ApplicationRecord
   search_scope :title, :details, :path
 
   validates :path, presence: true, uniqueness: {scope: :library_id}
-  validates :checksums, presence: true
 
+  # Every copy of this item's file, wherever it is. An imported item has none until a
+  # scan finds its file.
+  has_many :media_files, dependent: :destroy
   has_many :checksums, as: :hashable, dependent: :destroy
   belongs_to :library, optional: true, touch: true
   belongs_to :studio, optional: true, touch: true
+
+  # Declared after the checksums, so that they've been saved by now
+  after_save :record_main_file, if: -> { library_id? && (saved_change_to_library_id? || saved_change_to_path?) }
 
   # What the mixed grid can be narrowed to. A GIF is any image that moves.
   MEDIA_TYPES = {
@@ -31,7 +36,8 @@ class MediaItem < ApplicationRecord
   }
   scope :untagged, ->(_value = nil) { where.missing(:taggings) }
   scope :rating, ->(rating) { where("rating >= ?", Array(rating).first.to_i) }
-  scope :library_id, ->(library_id) { where library_id: library_id }
+  # Everything with a copy in the library, even if its main copy is in another
+  scope :library_id, ->(library_id) { where(id: MediaFile.where(library_id: library_id).select(:media_item_id)) }
   scope :studio_id, ->(studio_id) { where studio_id: studio_id }
   # Only videos have people, so this leaves out every image
   scope :filter_people, ->(person_ids) { where(id: Video.joins(:people).where(people: {id: person_ids}).select(:id)) }
@@ -50,14 +56,54 @@ class MediaItem < ApplicationRecord
     title.presence || File.basename(path, ".*")
   end
 
+  # The copy to read or play: the main one, or a local copy ahead of a remote one.
+  # Copies that can't be reached are passed over. It's chosen once for each time the
+  # item is loaded, so that its path and library always belong together.
+  #
+  # Anything that changes or deletes a file must use the item's own library and path.
+  def source
+    @source = nil if @source_for != [library_id, path]
+    @source_for = [library_id, path]
+    @source ||= choose_source
+  end
+
+  def source_path
+    source.path
+  end
+
+  def reload(...)
+    @source = nil
+    super
+  end
+
+  def main_file?(file)
+    file.library_id == library_id && file.path == path
+  end
+
+  # Forgets a copy that is gone. The item goes with its last one.
+  def remove_file(file)
+    transaction do
+      others = media_files.where.not(id: file.id).includes(:library).to_a
+      next destroy! if others.empty?
+
+      main = main_file?(file)
+      file.destroy!
+      next unless main
+
+      # Canister may delete or move a clip it made, but not somebody's copy of it
+      heir = MediaFile.local_first(others).first
+      update!(library: heir.library, path: heir.path, made_from_marker: false)
+    end
+  end
+
   def media_exists?
-    library ? backend.file_exists?(path) : File.exist?(path)
+    library ? backend.file_exists?(source_path) : File.exist?(path)
   end
 
   # :present, :missing or :unknown. Unlike media_exists?, this never reports a
   # file as gone just because its storage couldn't be reached.
   def media_status
-    return backend.file_status(path) if library
+    return backend.file_status(source_path) if library
     return :unknown unless path.start_with?("/")
     return :present if File.exist?(path)
 
@@ -69,19 +115,19 @@ class MediaItem < ApplicationRecord
 
   def absolute_path
     return path unless library
-    backend.absolute_path(path)
+    backend.absolute_path(source_path)
   end
 
   def backend
-    library&.backend
+    source.library&.backend
   end
 
   def local?
-    library.nil? || library.local?
+    library.nil? || source.library.local?
   end
 
   def remote?
-    library&.remote? || false
+    !local?
   end
 
   # Whether this item's storage backend is currently reachable.
@@ -115,5 +161,31 @@ class MediaItem < ApplicationRecord
 
   def checksums_by_type
     checksums.group_by(&:checksum_type)
+  end
+
+  private
+
+  def choose_source
+    main = MediaFile.new(library: library, path: path)
+    copies = library_id? ? media_files.includes(:library).to_a : []
+    return main unless copies.many?
+
+    copies = MediaFile.local_first(copies.partition { |file| main_file?(file) }.flatten)
+    copies.find(&:readable?) || main
+  end
+
+  # Changing an item's library or path means that its main copy moved there, or that
+  # another of its copies is now the main one.
+  def record_main_file
+    was = media_files.find_by(library_id: library_id_before_last_save, path: path_before_last_save)
+    file = media_files.find_by(library_id: library_id, path: path)
+
+    if file.nil?
+      file = was || media_files.build
+      file.update!(library: library, path: path)
+    elsif was && was != file
+      was.destroy!
+    end
+    checksums.where(media_file_id: nil).update_all(media_file_id: file.id)
   end
 end

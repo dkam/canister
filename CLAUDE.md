@@ -121,6 +121,10 @@ Videos and images share the `media_items` table through single-table inheritance
 - Shared fields and behaviour (title, rating, tags, checksums, library, search) belong in `MediaItem`. Playback, people, markers and faces are in `Video`.
 - Polymorphic columns store `"MediaItem"`, not the subclass. In raw SQL the table is `media_items`, but foreign keys to a video are still named `video_id`.
 - Polymorphic id columns must be `:uuid`. Ids stored as strings never match in a SQL join. `active_storage_attachments.record_id` is still a string, so look those ids up in Ruby.
+- Identical files are one item. `MediaFile` is a copy of an item's file: a library and a path. The item's own `library_id` and `path` are its main copy, and changing them updates that copy's record. `MediaItem.library_id(id)` finds everything with a copy in a library.
+- Read or play a file through `source`, which picks a copy that can be reached, local first. Anything that moves or deletes a file uses the item's own `library` and `path`.
+- When a copy is gone, call `item.remove_file(file)`, not `destroy`. The item only goes with its last copy.
+- A copy can have any number of `Checksum`s, one per type, or none. A scan looks for the OpenSubtitles hash, then compares samples from the whole file (`FileSampler`) before it calls two files the same. If neither says, it leaves the file for a later scan.
 - GIFs and animated WebPs are images with `animated: true`. Browsers show the original file, and only a WebP thumbnail is generated.
 - `/media` (`MediaController`, also the home page) is the mixed grid. A new media type needs an entry in `MediaItem::MEDIA_TYPES`, a radio button in the filter sidebar and a `shared/_<type>_card` partial.
 - Tag several items with `MediaItem.where(...).tag_all(tag)` and `untag_all`, not a loop: they skip per-record callbacks and broadcasts.

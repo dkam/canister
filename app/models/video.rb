@@ -69,7 +69,7 @@ class Video < MediaItem
   def needs_remux?
     !File.exist?(transcode_path) &&
       Canister::VALID_HTML5_CODECS.include?(video_codec) &&
-      !Canister::STREAMABLE_EXTENSIONS.include?(File.extname(path).downcase)
+      !Canister::STREAMABLE_EXTENSIONS.include?(File.extname(source_path).downcase)
   end
 
   def needs_transcode?
@@ -92,11 +92,11 @@ class Video < MediaItem
 
   # See Library::Backend#direct_url. A local transcode always wins.
   def direct_url
-    backend.direct_url(path) if library && !transcoded?
+    backend.direct_url(source_path) if library && !transcoded?
   end
 
   def stream_file_size
-    return backend.file_size(path) if library && !transcoded?
+    return backend.file_size(source_path) if library && !transcoded?
 
     File.size?(stream_file_path)
   end
@@ -106,7 +106,7 @@ class Video < MediaItem
     return enum_for(:each_stream_chunk, range) unless block
 
     if library && !transcoded?
-      backend.stream_range(path, range, &block)
+      backend.stream_range(source_path, range, &block)
     else
       Library::LocalBackend.stream_file(stream_file_path, range, &block)
     end
@@ -114,14 +114,14 @@ class Video < MediaItem
 
   def ffmpeg_input
     return path unless library
-    backend.ffmpeg_input(path)
+    backend.ffmpeg_input(source_path)
   end
 
   # Remote inputs carry a password or a signature in the URL. Swap in the plain
   # path before logging. The caller passes the input it used, because a signed URL
   # differs each time it's generated.
   def redact_ffmpeg_input(text, input:)
-    text.gsub(input, path)
+    text.gsub(input, source_path)
   end
 
   def transcode_path
@@ -180,7 +180,7 @@ class Video < MediaItem
 
     metadata = ProbeVideoJob.ffprobe(ffmpeg_input)
     update!(
-      size: metadata[:size] || (backend ? backend.file_size(path) : File.size(ffmpeg_input)),
+      size: metadata[:size] || (backend ? backend.file_size(source_path) : File.size(ffmpeg_input)),
       duration: metadata[:duration],
       video_codec: metadata[:video_codec],
       audio_codec: metadata[:audio_codec],

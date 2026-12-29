@@ -18,7 +18,7 @@ module Faces
     Keyframe = Struct.new(:at, :size, :position)
 
     # Whether this is the kind of file that has an index to share
-    def self.for?(video) = EXTENSIONS.include?(File.extname(video.path).downcase)
+    def self.for?(video) = EXTENSIONS.include?(File.extname(video.source_path).downcase)
 
     # nil if the video isn't an MP4, or its index can't be used
     def self.open(video, moments)
@@ -36,9 +36,9 @@ module Faces
     # moments: the times in seconds that will be asked for
     def initialize(video, moments)
       @backend = video.backend
-      @path = video.path
+      @path = video.source_path
       @moments = moments
-      @film = Tempfile.create(["film", File.extname(video.path)], binmode: true)
+      @film = Tempfile.create(["film", File.extname(video.source_path)], binmode: true)
     end
 
     def prepare

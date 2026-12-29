@@ -32,7 +32,7 @@ class ExportService
       @mappings[:videos].push(id: video.id, path: video.path)
 
       json = {}
-      json[:checksums] = video.checksums.map { |c| {type: c.checksum_type, value: c.hash_value} }
+      json[:checksums] = video.checksums.map { |c| {type: c.checksum_type, value: c.hash_value} }.uniq
       json[:title] = video.title if video.title
       json[:studio] = video.studio.name if video.studio && video.studio.name
       json[:url] = video.url if video.url
@@ -84,7 +84,7 @@ class ExportService
       @mappings[:images].push(id: image.id, path: image.path)
 
       json = {
-        checksums: image.checksums.map { |c| {type: c.checksum_type, value: c.hash_value} },
+        checksums: image.checksums.map { |c| {type: c.checksum_type, value: c.hash_value} }.uniq,
         title: image.title,
         studio: image.studio&.name,
         url: image.url,
