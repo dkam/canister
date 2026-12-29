@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_090001) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -68,6 +68,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
     t.index ["secret_digest"], name: "index_devices_on_secret_digest", unique: true
     t.index ["token_digest"], name: "index_devices_on_token_digest", unique: true
     t.index ["user_id"], name: "index_devices_on_user_id"
+  end
+
+  create_table "error_reports", id: :uuid, force: :cascade do |t|
+    t.string "fingerprint", null: false
+    t.string "error_class", null: false
+    t.text "message"
+    t.string "source"
+    t.string "location"
+    t.json "context"
+    t.uuid "media_item_id"
+    t.integer "occurrences", default: 1, null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fingerprint"], name: "index_error_reports_on_fingerprint", unique: true
+    t.index ["last_seen_at"], name: "index_error_reports_on_last_seen_at"
+    t.index ["media_item_id"], name: "index_error_reports_on_media_item_id"
   end
 
   create_table "face_groups", id: :uuid, force: :cascade do |t|
@@ -180,6 +197,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
     t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true
     t.index ["status"], name: "index_libraries_on_status"
+  end
+
+  create_table "mcp_connections", id: :uuid, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "client_id", null: false
+    t.string "name", null: false
+    t.string "code_digest"
+    t.string "code_challenge"
+    t.string "redirect_uri"
+    t.string "token_digest"
+    t.datetime "token_expires_at"
+    t.string "refresh_digest"
+    t.string "previous_refresh_digest"
+    t.datetime "refreshed_at"
+    t.datetime "last_seen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code_digest"], name: "index_mcp_connections_on_code_digest", unique: true
+    t.index ["previous_refresh_digest"], name: "index_mcp_connections_on_previous_refresh_digest", unique: true
+    t.index ["refresh_digest"], name: "index_mcp_connections_on_refresh_digest", unique: true
+    t.index ["token_digest"], name: "index_mcp_connections_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_mcp_connections_on_user_id"
   end
 
   create_table "media_files", id: :uuid, force: :cascade do |t|
@@ -443,6 +482,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
   add_foreign_key "file_copies", "media_files", column: "source_file_id", on_delete: :nullify
   add_foreign_key "file_copies", "media_items"
   add_foreign_key "libraries", "jellyfin_servers"
+  add_foreign_key "mcp_connections", "users"
   add_foreign_key "media_items", "libraries"
   add_foreign_key "media_items", "studios"
   add_foreign_key "people_video_markers", "people"

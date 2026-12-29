@@ -22,20 +22,24 @@
       <p class="text-xs text-gray-500 dark:text-gray-400">Only enter a code from your own device. It will be able to browse and play everything here, and to save your place in what you watch.</p>
     </section>
 
-    <% if @devices.any? %>
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Claude</h2>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        Let Claude check on scans, jobs and errors here, and find out why a video won’t play. It can’t change anything.
+        In Claude, <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">add a custom connector</a> with this address, then allow it here when it asks.
+      </p>
+      <p><code class="font-mono text-sm break-all rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 inline-block"><%= mcp_url %></code></p>
+    </section>
+
+    <% if @devices.any? || @mcp_connections.any? %>
       <section>
         <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Connected</h2>
         <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700">
           <% @devices.each do |device| %>
-            <li class="flex items-center justify-between gap-4 py-3">
-              <div>
-                <p class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= device.label %></p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Last used <%= time_ago_in_words(device.last_seen_at) %> ago</p>
-              </div>
-              <%= button_to "Disconnect", settings_device_path(device), method: :delete,
-                    aria: {label: "Disconnect #{device.label}"}, data: {turbo_confirm: "Disconnect #{device.label}? It will need a new code to connect again."},
-                    class: "border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
-            </li>
+            <%= render "connected", app: device, path: settings_device_path(device), again: "It will need a new code to connect again." %>
+          <% end %>
+          <% @mcp_connections.each do |connection| %>
+            <%= render "connected", app: connection, path: settings_mcp_connection_path(connection), again: "You’ll have to allow it again to connect." %>
           <% end %>
         </ul>
       </section>

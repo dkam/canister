@@ -95,6 +95,7 @@ Canister can show libraries from other people's Jellyfin servers, signed in as a
 - `config/initializers/sentry.rb` reports errors to Splat (a Sentry clone) when `SENTRY_DSN` is set, and does nothing otherwise. Tests blank it.
 - Unhandled errors in requests and jobs are reported for you. An error that's rescued and only logged isn't, so add `Rails.error.report` if somebody should look at it. Leave it out for what's expected, such as a library being offline.
 - Library addresses can hold passwords and signatures. `ErrorScrubber` removes them from every report's messages.
+- `ErrorReport` keeps the last 500 distinct errors in the database, whether or not `SENTRY_DSN` is set. It subscribes to `Rails.error` in both the web server and the worker, so Claude can read either's errors through `/mcp`.
 
 ## People and Faces
 
@@ -131,6 +132,17 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 - Resume has what's part-way through and Next Up the episode after the last finished, both from `ContinueWatching`. Versions of an episode are one item with several `MediaSources`.
 - Progress goes to the same `Watch` as the website.
 - Parameter names are matched in any case. `rivulet_test.rb` makes the requests that Rivulet makes.
+
+## Claude
+
+Claude can ask about this Canister through `/mcp` (`McpController`, with the `mcp` gem). It only reads: how libraries, scans and jobs are doing, recent errors, and why a video won't play.
+
+- **Tools** are classes in `app/services/mcp_tools/`, listed in `McpTools.all`. Each has an `#answer` that returns a hash. They must not change anything, or return a token, key, setting or anything about a session.
+- `SafeText` goes over every answer: it removes the secrets Canister has stored, and whatever looks like one. A new column that holds a secret belongs in it. Titles, paths and messages come from other people, so the server's instructions tell Claude to treat them as data.
+- **Signing in** is OAuth (`Oauth`, `app/controllers/oauth/`): Claude sends the browser to `/oauth/authorize`, where someone signed in presses Allow. `Oauth::Client` accepts only Claude's own published client ids, so there's no registration and Canister never fetches an address a stranger chose.
+- `McpConnection` is one approval, and keeps only digests of its tokens. Access tokens last an hour. Refresh tokens work once, and using an old one again removes the connection. Settings > Devices lists and removes them.
+- `/mcp` never takes a browser's cookie, and nothing else takes its token.
+- `PlaybackCheck` works out why a video won't play, without reading the file. `JobQueue` has the counts that the Jobs page shows as well.
 
 ## TV Shows
 
@@ -266,7 +278,7 @@ Implement enough of the Jellyfin REST API that existing Jellyfin clients (Infuse
 
 ### MCP Endpoint
 
-Expose an MCP endpoint (`/mcp`) using Streamable HTTP transport so LLMs (Claude Code, Claude Desktop, etc.) can manage the library — renaming, tagging, categorising media. Bearer token auth, JSON-RPC protocol.
+Expose an MCP endpoint (`/mcp`) using Streamable HTTP transport so LLMs (Claude Code, Claude Desktop, etc.) can manage the library — renaming, tagging, categorising media. Bearer token auth, JSON-RPC protocol. Started, for reading only: see "Claude" above.
 
 ### Bonjour / mDNS Discovery
 

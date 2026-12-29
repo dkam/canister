@@ -1,8 +1,9 @@
-# The apps connected through the Jellyfin API, and connecting another
+# The apps connected through the Jellyfin API, and connecting another. Claude is here too.
 class Settings::DevicesController < ApplicationController
   # GET /settings/devices
   def index
     @devices = Current.user.devices.connected.order(created_at: :desc)
+    @mcp_connections = Current.user.mcp_connections.connected.order(created_at: :desc)
   end
 
   # POST /settings/devices

@@ -1,0 +1,22 @@
+<% content_for :title, "Connect #{@client.name}" %>
+<h1 class="text-2xl font-bold">Connect <%= @client.name %>?</h1>
+<div class="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+  <p><strong><%= URI(@client.id).host %></strong> is asking to check on this Canister as <strong><%= Current.user.label %></strong>. It will be able to see:</p>
+  <ul class="list-disc pl-5 space-y-1">
+    <li>your libraries, and the titles and file names in them</li>
+    <li>scans, jobs and recent errors</li>
+    <li>how a video is stored, and why it might not play</li>
+  </ul>
+  <p>It can’t change anything or play your videos, and it never sees passwords or keys. You can disconnect it at any time under Settings &gt; Devices.</p>
+  <p>You’ll be sent back to <strong><%= URI(@redirect_uri).host %></strong>.</p>
+</div>
+<% if Oauth::Client.loopback?(@redirect_uri) %>
+  <p role="note" class="bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 px-4 py-3 rounded-lg text-sm">That’s an app on this computer. Only allow it if you’ve just asked Claude Code to connect.</p>
+<% end %>
+<%= form_with url: oauth_authorize_path, class: "flex gap-3" do |f| %>
+  <% %i[client_id redirect_uri response_type code_challenge code_challenge_method resource state].each do |name| %>
+    <%= f.hidden_field name, value: params[name], id: nil if params[name].is_a?(String) %>
+  <% end %>
+  <%= f.button "Allow", name: "decision", value: "allow", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+  <%= f.button "Cancel", name: "decision", value: "deny", class: "border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+<% end %>

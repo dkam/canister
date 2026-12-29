@@ -101,16 +101,8 @@ module ApplicationHelper
     "hsl(#{hue}, 65%, 55%)"
   end
 
-  # Counts surfaced in the nav queue badge. `pending` covers anything not yet
-  # finished (ready to run + scheduled for the future + blocked on a concurrency
-  # group); `running` is jobs a worker has claimed.
-  def queue_counts
-    {
-      pending: SolidQueue::ReadyExecution.count + SolidQueue::ScheduledExecution.count + SolidQueue::BlockedExecution.count,
-      running: SolidQueue::ClaimedExecution.count,
-      failed: SolidQueue::FailedExecution.count
-    }
-  end
+  # For the badge in the navigation
+  def queue_counts = JobQueue.counts
 
   # How a library's last scan ended
   def scan_result(scan)

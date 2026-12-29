@@ -19,6 +19,8 @@ gem 'bcrypt', '~> 3.1.7'
 gem 'jwt', '~> 3.1'
 # Reports errors to Splat, or anything else that speaks Sentry's protocol
 gem 'sentry-rails', '~> 7.3'
+# Speaks the Model Context Protocol, so that Claude can check on Canister at /mcp
+gem 'mcp', '~> 1.15'
 
 # Reduces boot times through caching; required in config/boot.rb
 #gem 'bootsnap', '>= 1.1.0', require: false

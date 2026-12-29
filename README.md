@@ -16,6 +16,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
 - Watch on an Apple TV with [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), through a Jellyfin-compatible API
+- Ask Claude how your libraries, scans and jobs are doing, or why a video won't play
 - Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
 
 ## Requirements
@@ -147,6 +148,22 @@ Canister answers apps made for Jellyfin. It has been built for [Rivulet](https:/
 Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
 
 Canister isn't affiliated with Jellyfin.
+
+## Asking Claude
+
+Claude can connect to Canister to look at libraries, scans, jobs, recent errors, and why a video won't play. It can't change anything.
+
+1. In Claude, open [Settings > Connectors](https://claude.ai/customize/connectors) and add a custom connector.
+2. Enter the address shown in Canister under **Settings > Devices**, such as `https://your-canister/mcp`. Choose OAuth with Claude's own published client if it asks, and leave any client ID and secret empty.
+3. Press Connect, sign in to Canister if you need to, and press **Allow**.
+
+For Claude Code, run `claude mcp add --transport http canister https://your-canister/mcp`, then `/mcp` to sign in.
+
+Claude connects from Anthropic's servers, so Canister needs HTTPS and an address that can be reached from the internet. Claude Code connects from your own computer, so it works on a private network too. If a proxy in front of Canister has its own sign-in, leave `/mcp`, `/oauth/token` and `/.well-known/` out of it.
+
+Claude sees titles, file names, paths and error messages. Passwords, keys and tokens are taken out. Remove a connection at any time under **Settings > Devices**.
+
+To have something to show, Canister keeps the last 500 different errors in its database, on your own server.
 
 ## Configuration
 
