@@ -174,6 +174,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
     t.uuid "clips_library_id"
     t.uuid "jellyfin_server_id"
     t.boolean "seek_previews"
+    t.boolean "direct_links", default: false, null: false
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
     t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true

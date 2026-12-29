@@ -65,8 +65,8 @@ Direct streaming (`/stream`) uses byte-range requests for seeking.
 
 `Videos::DirectStreamsController` answers these itself, since Rails' `send_file` ignores the `Range` header. An open-ended range gets at most 8 MB per response, so a paused tab doesn't hold a Puma thread. For remote libraries:
 
-- If the backend's `direct_url` returns a URL (a signed bucket URL, say), the browser is redirected and fetches the bytes itself.
-- Otherwise (WebDAV, whose credentials can't go to the browser, or S3 through a loopback endpoint such as `silo forward`, which the browser can't reach) Canister relays the range through the backend's `stream_range`.
+- Canister normally relays the range through the backend's `stream_range`, so the browser never needs to reach the library's server.
+- If the backend's `direct_url` returns a URL, the browser is redirected and fetches the bytes itself. Only S3 has one, a signed bucket URL, and only for a library with `direct_links` on ("Let browsers load files straight from the bucket"). It's off by default, because the browser may not reach the bucket and the URL works without signing in.
 
 Progressive streaming (`/stream.mp4`) requires a `?start=<seconds>` parameter — the FFmpeg process restarts at that offset.
 

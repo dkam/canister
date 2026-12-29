@@ -5,7 +5,7 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
 
   setup do
     @library = Library.new(name: "Bucket", path: "s3://media/tv", kind: "s3", endpoint: ENDPOINT,
-      username: "key", password: "secret")
+      username: "key", password: "secret", direct_links: true)
     @backend = @library.backend
   end
 
@@ -116,21 +116,13 @@ class Library::S3BackendTest < ActiveSupport::TestCaseWithoutFixtures
     assert_equal "image/gif", query["response-content-type"]
   end
 
-  test "direct_url is nil for a loopback endpoint, which FFmpeg can still use" do
-    %w[http://127.0.0.1:8083 http://127.0.1.1:8083 http://localhost:8083 http://[::1]:8083].each do |endpoint|
-      @library.endpoint = endpoint
-      backend = Library::S3Backend.new(@library)
+  test "direct_url is nil unless the library allows direct links, but FFmpeg still gets a URL" do
+    refute Library.new.direct_links?
 
-      assert_nil backend.direct_url("a.mp4"), endpoint
-      assert backend.ffmpeg_input("a.mp4").start_with?("#{endpoint}/media/tv/a.mp4?"), endpoint
-    end
-  end
+    @library.direct_links = false
 
-  test "direct_url is given for endpoints on other machines" do
-    %w[http://192.168.1.10:9000 https://localhost.example.com http://silo:8082].each do |endpoint|
-      @library.endpoint = endpoint
-      assert Library::S3Backend.new(@library).direct_url("a.mp4").start_with?(endpoint), endpoint
-    end
+    assert_nil @backend.direct_url("a.mp4")
+    assert @backend.ffmpeg_input("a.mp4").start_with?("#{ENDPOINT}/media/tv/a.mp4?")
   end
 
   test "stream_range asks the service for exactly the range" do

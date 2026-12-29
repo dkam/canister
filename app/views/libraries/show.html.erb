@@ -57,6 +57,7 @@
            "Endpoint" => @library.endpoint,
            "Region" => @library.region,
            "Username" => @library.username,
+           "Browsers load files from" => (@library.direct_links? ? "The bucket" : "Canister" if @library.kind_s3?),
            "Read only" => @library.read_only? ? "Yes" : "No",
            "Scans images and GIFs" => @library.scan_images? ? "Yes" : "No",
            "Builds seek-bar previews" => @library.seek_previews ? "Yes" : "No",
