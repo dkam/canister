@@ -118,6 +118,16 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - Those files go to the film's `Library#clips_destination`: the built-in Clips library (`Library.clips`, in `storage/clips`), or a writable local library's `clips/` folder. "Move to…" on a clip's page moves one (`ClipMover`). Canister only ever moves or deletes files it made.
 - `/videos/:id?t=12.5` opens a video at that time.
 
+## Copying Between Libraries
+
+"Copy to…" on a video's page copies its file to a writable local library, where it becomes another `MediaFile` of the same video. A `FileCopy` is a copy that isn't finished: `CopyFileJob` runs `FileCopier`, and the row goes once the file is recorded. The Jobs page lists them all.
+
+- The bytes go to a hidden `.canister-<id>.part` beside the final file, which gets its real name only after `FileSampler` has compared it with the source. An existing file is never replaced.
+- `bytes_copied` is saved after each flush to the disk, so a copy resumes from the lower of it and the partial file's size. A source with a new size or `Library::Backend#file_version` starts again.
+- After a failure it tries again by itself (`FileCopy::RETRY_DELAYS`), then pauses until someone resumes it. Whichever job claimed the copy last is the one working on it, so starting another is harmless.
+- `Library::Backend#copyable?` says whether a library's files may be copied. Pages ask while rendering, so it mustn't make a request.
+- Copies have their own queue in `config/queue.yml`, so they never hold up thumbnails.
+
 ## Related Projects (in `tmp/`)
 
 - `tmp/StashFrontend` — the original React frontend (being replaced)

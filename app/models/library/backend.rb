@@ -43,6 +43,17 @@ class Library::Backend
     raise NotImplementedError
   end
 
+  # Something that changes when the file does, such as an ETag. Nil if it isn't known.
+  def file_version(relative_path)
+    nil
+  end
+
+  # Whether files here may be copied to another library. Override it for a server that
+  # can refuse downloads. Pages ask while they render, so it mustn't make a request.
+  def copyable?
+    true
+  end
+
   # A URL the browser can fetch the file from by itself, such as a signed bucket
   # URL. nil means Canister has to relay the bytes.
   def direct_url(relative_path)

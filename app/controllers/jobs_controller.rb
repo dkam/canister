@@ -9,6 +9,7 @@ class JobsController < ApplicationController
     @counts  = helpers.queue_counts
     @running = SolidQueue::ClaimedExecution.includes(:job).order(:created_at).to_a
     @pending_by_class = pending_by_class
+    @copies  = FileCopy.includes(:media_item, :library, source_file: :library).order(:created_at)
     @buckets = FailedJob.grouped
     @total   = @buckets.sum(&:count)
   end

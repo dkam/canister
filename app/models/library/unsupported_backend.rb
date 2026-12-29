@@ -8,6 +8,10 @@ class Library::UnsupportedBackend < Library::Backend
     false
   end
 
+  def copyable?
+    false
+  end
+
   def available?
     false
   end

@@ -34,6 +34,12 @@ class Library::LocalBackend < Library::Backend
     nil
   end
 
+  def file_version(relative_path)
+    File.mtime(absolute_path(relative_path)).to_r.to_s
+  rescue SystemCallError
+    nil
+  end
+
   def read_range(relative_path, range)
     File.open(absolute_path(relative_path), "rb") do |f|
       if range.is_a?(Range)

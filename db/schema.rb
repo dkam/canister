@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -78,6 +78,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
     t.index ["face_group_id"], name: "index_faces_on_face_group_id"
     t.index ["person_id"], name: "index_faces_on_person_id"
     t.index ["video_id"], name: "index_faces_on_video_id"
+  end
+
+  create_table "file_copies", id: :uuid, force: :cascade do |t|
+    t.uuid "media_item_id", null: false
+    t.uuid "library_id", null: false
+    t.string "path", null: false
+    t.uuid "source_file_id"
+    t.bigint "size"
+    t.string "source_version"
+    t.string "status", default: "waiting", null: false
+    t.string "problem"
+    t.bigint "bytes_copied", default: 0, null: false
+    t.integer "failures", default: 0, null: false
+    t.string "run"
+    t.datetime "active_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id", "path"], name: "index_file_copies_on_library_id_and_path", unique: true
+    t.index ["media_item_id", "library_id"], name: "index_file_copies_on_media_item_id_and_library_id", unique: true
+    t.index ["source_file_id"], name: "index_file_copies_on_source_file_id"
   end
 
   create_table "galleries", id: :uuid, force: :cascade do |t|
@@ -331,6 +351,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
   add_foreign_key "faces", "face_groups"
   add_foreign_key "faces", "media_items", column: "video_id"
   add_foreign_key "faces", "people"
+  add_foreign_key "file_copies", "libraries"
+  add_foreign_key "file_copies", "media_files", column: "source_file_id", on_delete: :nullify
+  add_foreign_key "file_copies", "media_items"
   add_foreign_key "media_items", "libraries"
   add_foreign_key "media_items", "studios"
   add_foreign_key "people_video_markers", "people"
