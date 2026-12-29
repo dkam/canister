@@ -4,6 +4,7 @@ class LibrariesController < ApplicationController
   def index
     @libraries = Library.visible.order(:name)
     @pagy, @libraries = pagy(@libraries)
+    @jellyfin_servers = JellyfinServer.order(:name)
   end
 
   def show
@@ -65,6 +66,8 @@ class LibrariesController < ApplicationController
   def library_params
     permitted = params.require(:library).permit(:name, :path, :bucket, :folder, :kind, :read_only, :scan_images, :clips_library_id, :default_video_kind, :username, :password, :endpoint, :region)
     permitted.delete(:password) if permitted[:password].blank?
+    # Where a Jellyfin library is comes from its server, and it can't become another kind
+    permitted = permitted.slice(:name, :default_video_kind) if @library&.kind_jellyfin?
 
     bucket, folder = permitted.delete(:bucket), permitted.delete(:folder)
     permitted[:path] = Library.s3_path(bucket, folder) if bucket

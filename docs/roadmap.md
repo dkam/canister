@@ -9,7 +9,7 @@ Canister aggregates media from multiple sources into a single library. Each back
 | Local filesystem | Done | Direct filesystem access |
 | WebDAV | Done | Read-write capable |
 | S3-compatible | Done | AWS S3, MinIO, Backblaze B2, Wasabi |
-| Jellyfin (as source) | Planned | Browse and stream from existing Jellyfin servers |
+| Jellyfin (as source) | Working | Browse and stream from existing Jellyfin servers |
 | Plex (as source) | Planned | REST API with `X-Plex-Token` auth |
 
 ## Jellyfin API Compatibility

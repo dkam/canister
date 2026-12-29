@@ -87,6 +87,14 @@ Rails.application.routes.draw do
 
   resources :studios, only: [:index, :show]
 
+  # Before the libraries, because it's under the same address
+  resources :jellyfin_servers, path: "libraries/jellyfin", only: [:new, :create, :show, :update, :destroy] do
+    member do
+      post :sign_in
+      post :quick_connect, action: :quick_connect_step
+    end
+  end
+
   resources :libraries do
     member do
       post :scan

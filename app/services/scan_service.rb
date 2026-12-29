@@ -50,6 +50,8 @@ class ScanService
 
   def self.generate_pictures(video)
     GenerateScreenshotJob.perform_later(video.id)
+    return unless video.generates_previews?
+
     GeneratePreviewJob.perform_later(video.id)
     GenerateSpriteJob.perform_later(video.id)
   end
@@ -64,7 +66,7 @@ class ScanService
     @klass = path_class
 
     # Media items are identified by library and path; galleries have no library
-    @file = MediaFile.find_by(library: @library, path: @path) unless @klass == Gallery
+    @file = find_file unless @klass == Gallery
     item = @file ? @file.media_item : (Gallery.find_by(path: @path) if @klass == Gallery)
     if item
       repair_failed_checksum(@file || item)
@@ -102,6 +104,29 @@ class ScanService
   end
 
   private
+
+  def find_file
+    file = MediaFile.find_by(library: @library, path: @path)
+    return file unless external_id
+
+    known = MediaFile.find_by(library: @library, external_id: external_id)
+    return file if file && file == known
+
+    if file
+      known&.update_columns(external_id: nil)
+      file.update_columns(external_id: external_id)
+      file
+    elsif known
+      # The server has the same file under another path
+      item = known.media_item
+      item.main_file?(known) ? item.update!(path: @path) : known.update!(path: @path)
+      known.reload
+    end
+  end
+
+  def external_id
+    @external_id ||= @backend&.external_id(@path)
+  end
 
   def items_with(checksum)
     Checksum.where(hash_value: checksum, checksum_type: :opensubtitles, hashable_type: @klass.polymorphic_name)
@@ -163,7 +188,7 @@ class ScanService
       (gone - [main]).each { |file| item.remove_file(file) }
 
       file = MediaFile.find_by!(path: @path, library: @library)
-      file.update_columns(size: @size)
+      file.update_columns(size: @size, external_id: external_id)
       file.record_checksum(:opensubtitles, checksum)
       file.record_checksum(FileSampler::TYPE, @sampler.fingerprint) if @sampler
     end
@@ -172,7 +197,10 @@ class ScanService
   # known: the items with this checksum that this file turned out not to be
   def create_item(checksum, known)
     item = @klass.new(path: @path)
-    item.library = @library if item.is_a?(MediaItem)
+    if item.is_a?(MediaItem)
+      item.library = @library
+      item.assign_attributes(@backend.details(@path)) if @backend
+    end
     item.checksums.build(checksum_type: :opensubtitles, hash_value: checksum)
 
     # Another library's scan may have added the same file while this one was reading it
@@ -180,7 +208,7 @@ class ScanService
       next if (items_with(checksum) - known).any?
 
       item.save!
-      item.media_files.update_all(size: @size) if item.is_a?(MediaItem)
+      item.media_files.update_all(size: @size, external_id: external_id) if item.is_a?(MediaItem)
       true
     end
     return start unless added

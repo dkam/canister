@@ -8,7 +8,7 @@ class GeneratePreviewService
   end
 
   def start
-    return if @video.preview_clip.attached?
+    return if @video.preview_clip.attached? || !@video.generates_previews?
 
     Rails.logger.info("Generating preview for #{@video.path}")
 

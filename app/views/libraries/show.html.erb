@@ -11,7 +11,7 @@
           <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 break-words"><%= @library.name %></h2>
           <%= render "status", status: @library.backend.status, label: @library.backend.status_label %>
         </div>
-        <p class="mt-1 text-sm font-mono text-gray-500 dark:text-gray-400 break-all"><%= @library.path %></p>
+        <p class="mt-1 text-sm font-mono text-gray-500 dark:text-gray-400 break-all"><%= @library.location %></p>
       </div>
 
       <div class="flex items-center gap-2">
@@ -23,6 +23,13 @@
         <% end %>
       </div>
     </div>
+
+    <% if @library.kind_jellyfin? %>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        From the Jellyfin server <%= link_to @library.jellyfin_server.name, jellyfin_server_path(@library.jellyfin_server), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>.
+        <% unless @library.jellyfin_server.signed_in? %>It no longer accepts Canister’s sign-in, so sign in again there.<% end %>
+      </p>
+    <% end %>
 
     <% unless @library.backend_supported? %>
       <p class="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300">

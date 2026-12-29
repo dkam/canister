@@ -77,6 +77,16 @@ rails metadata:cleanup           # remove orphaned generated files
 - A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
 - `loop_markers` ("Loop markers by default") starts off.
 
+## Jellyfin Servers
+
+Canister can show libraries from other people's Jellyfin servers, signed in as an ordinary user. It only reads from them.
+
+- `JellyfinServer` holds the address and the sign-in (`/libraries/jellyfin`), by password or Quick Connect. Only the token is kept, and it's nil once the server stops accepting it. Each library picked from it is a `Library` with `kind: "jellyfin"`.
+- `Jellyfin::Client` is the API and `Library::JellyfinBackend` reads the files. A file is fetched by `MediaFile#external_id`. Jellyfin makes that from the file's path, so it changes when the file moves.
+- Files come from `/Videos/:id/stream?static=true`, which needs no permission to download. `copyable?` says whether the account has that permission.
+- These may be on a home connection. A scan takes details and pictures from the server and reads only what the hashes need. `generates_previews?` is false, because a sprite reads the whole film.
+- Ids come from someone else's server and end up in FFmpeg command lines, so check them against `Jellyfin::Client::ID`.
+
 ## Error Reporting
 
 - `config/initializers/sentry.rb` reports errors to Splat (a Sentry clone) when `SENTRY_DSN` is set, and does nothing otherwise. Tests blank it.

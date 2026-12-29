@@ -114,6 +114,11 @@ class Video < MediaItem
     end
   end
 
+  # See Library::Backend#generates_previews?
+  def generates_previews?
+    library.nil? || backend.generates_previews?
+  end
+
   def ffmpeg_input
     return path unless library
     backend.ffmpeg_input(source_path)

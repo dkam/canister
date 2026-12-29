@@ -4,6 +4,9 @@ require "vips"
 class ScreenshotService
   # Generate a screenshot and attach it to a Screenshot model via ActiveStorage
   def self.generate(video, seconds: nil, width: nil)
+    picture = video.backend.picture(video.source_path) if seconds.nil? && video.library
+    return attach(video, StringIO.new(picture), "picture.jpg") if picture
+
     video.probe! unless video.probed?
     return unless video.duration
 
@@ -18,15 +21,17 @@ class ScreenshotService
       options = { screenshot: true, quality: 2, custom: %W[-vf scale=#{width}:-1] }
       movie.transcode(tmp.path, options, transcoder_options)
 
-      screenshot = video.screenshots.build(timecode: seconds)
-      screenshot.image.attach(
-        io: File.open(tmp.path),
-        filename: "screenshot_#{(seconds * 1000).to_i}ms.jpg",
-        content_type: "image/jpeg"
-      )
-      screenshot.save!
+      attach(video, File.open(tmp.path), "screenshot_#{(seconds * 1000).to_i}ms.jpg", timecode: seconds)
     end
   end
+
+  # timecode: nil for a picture that isn't known to be from the video
+  def self.attach(video, io, filename, timecode: nil)
+    screenshot = video.screenshots.build(timecode: timecode)
+    screenshot.image.attach(io: io, filename: filename, content_type: "image/jpeg")
+    screenshot.save!
+  end
+  private_class_method :attach
 
   # Return raw JPEG bytes for on-demand streaming
   def self.generate_bytes(path:, seconds: nil, width: nil)

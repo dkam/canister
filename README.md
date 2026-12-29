@@ -246,7 +246,7 @@ The Settings page shows the version and the commit the image was built from. `bi
 | Local filesystem | Working |
 | WebDAV | Working |
 | S3-compatible | Working |
-| Jellyfin (as source) | Planned |
+| Jellyfin (as source) | Working |
 | Plex (as source) | Planned |
 
 See [docs/roadmap.md](docs/roadmap.md) for future plans.
