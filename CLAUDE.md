@@ -116,6 +116,10 @@ People are named by hand; nothing creates a `Person` automatically.
 
 Detection and embedding run in-process from the models in `vendor/models` (`bin/fetch-face-models`).
 
+## Player Size
+
+The player is as wide as the window and never taller than it, with black bars where the video's shape doesn't fit. `#video-player .video-js` in the stylesheet sizes it from `--video-shape`, which the page sets from the database and the player corrects once the video loads. Video.js's own `fluid` sizing has no limit on height, so leave it off.
+
 ## Page Refreshes
 
 A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements. Anything else a script builds on a page that refreshes needs the same care.

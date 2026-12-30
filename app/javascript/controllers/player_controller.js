@@ -104,7 +104,7 @@ export default class extends Controller {
       controls: true,
       autoplay: shouldAutoplay,
       preload: shouldAutoplay ? "auto" : "metadata",
-      fluid: true,
+      fill: true, // the stylesheet sizes it, by --video-shape
       responsive: true,
       poster: this.posterValue,
       sources: [{ src: first.url, type: first.mime_type }],
@@ -112,7 +112,10 @@ export default class extends Controller {
     })
 
     this.player.on("error", () => this._tryNextSource())
-    this.player.on("loadedmetadata", () => this._checkVideoDecoded())
+    this.player.on("loadedmetadata", () => {
+      this._shapePlayer()
+      this._checkVideoDecoded()
+    })
     this._attachSeekHandler(first)
 
     // Picking up partway through, or seeking before pressing play, would otherwise
@@ -180,6 +183,13 @@ export default class extends Controller {
 
     // Let companion controllers (scrubber, etc.) hook into this player instance
     this._announcePlayer()
+  }
+
+  // The page starts with the shape in the database, which can be missing, or sideways
+  // for a video that was filmed on a phone
+  _shapePlayer() {
+    const [width, height] = [this.player.videoWidth(), this.player.videoHeight()]
+    if (width && height) this.element.style.setProperty("--video-shape", `${width} / ${height}`)
   }
 
   // The previews can be built while the video is open

@@ -98,15 +98,16 @@
   line-height: 1;
 }
 
-/* A video with no playable stream never gets a Video.js player, so nothing sizes
-   the bare <video>. Give it the shape of the player, so the "unavailable" notice
-   has room. Video.js moves this class to its own wrapper once it starts. */
-video.video-js {
+/* The player is as wide as the window and the shape of its video, but never taller
+   than the window, so a 4:3 or portrait video gets black bars at the sides. The header
+   scrolls away, so it isn't allowed for. This sizes the bare <video> as well, which is
+   what's left when there's no playable stream. The id outranks Video.js's own sizes. */
+#video-player .video-js {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 75vh;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--video-shape, 16 / 9);
+  max-height: 100svh;
 }
 
 /* Show control bar on hover even before playback starts */
