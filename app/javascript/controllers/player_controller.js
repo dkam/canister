@@ -15,6 +15,7 @@ export default class extends Controller {
     spriteVtt: String,
     videoId: String,
     start: Number,
+    problemUrl: String, // where to report a stream that stops
     watchUrl: String, // where to save the position. Not set on a marker's own page.
     resume: Number, // where they stopped last time, or 0
     until: Number, // set on a marker's own page, where only start to until plays
@@ -713,6 +714,7 @@ export default class extends Controller {
     const arm = () => {
       clearTimeout(this._stallTimeout)
       if (this.player.paused() || this.player.ended()) return
+      this._stallArmedAt = this.player.currentTime()
       this._stallTimeout = setTimeout(() => this._recoverStall(), 8000)
     }
 
@@ -727,26 +729,61 @@ export default class extends Controller {
 
   _recoverStall() {
     if (!this.player || this.player.paused() || this.player.ended()) return
-    // A direct stream reports "stalled" for a quiet network even while it plays
-    // happily from its buffer
-    if (this._stallSource.play_type && this.player.readyState() >= 3) return
+    // "stalled" only means that nothing is arriving, which is normal with plenty
+    // buffered, and "playing" never follows it if the video didn't stop
+    const source = this._stallSource
+    if (this.player.readyState() >= 3 && (source.play_type || this.player.currentTime() !== this._stallArmedAt)) return
     if (this._stallAttempts >= 3) {
       console.warn("Player stall: giving up after 3 recovery attempts")
+      this._reportProblem("gave_up", source)
       return
     }
     this._stallAttempts += 1
 
-    const resumeAt = this.player.currentTime()
-    const source = this._stallSource
+    // A rebuilt source that never loaded says 0, so go by where the first one stopped
+    const resumeAt = this._time() || (this._stallAttempts > 1 ? this._stallResumeAt : 0)
+    this._stallResumeAt = resumeAt
     console.warn(`Player stall at ${resumeAt.toFixed(1)}s — rebuilding source (attempt ${this._stallAttempts})`)
+    this._reportProblem("stalled", source, { position: resumeAt })
+
+    if (source.seek_mode === "timestamp") return this._startStreamAt(source.url, resumeAt)
 
     this.player.off("seeking")
     this.player.src([{ src: source.url, type: source.mime_type }])
     this._attachSeekHandler(source)
-    this.player.one("loadedmetadata", () => {
-      this.player.currentTime(resumeAt)
-      this.player.play()
-    })
+    this.player.one("loadedmetadata", () => this.player.currentTime(resumeAt))
+    // Straight away: Video.js puts the thumbnail back if a source loads while paused
+    this.player.play()
+  }
+
+  // Only the browser knows that a stream stopped, so tell the server, which reports it
+  // with its own errors. No addresses: they can be signed.
+  _reportProblem(kind, source, details = {}) {
+    if (!this.hasProblemUrlValue) return
+
+    const time = this.player.currentTime()
+    const buffered = this.player.buffered()
+    let ahead = 0
+    for (let i = 0; i < buffered.length; i++) {
+      if (time >= buffered.start(i) && time <= buffered.end(i)) ahead = buffered.end(i) - time
+    }
+    fetch(this.problemUrlValue, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content,
+      },
+      body: JSON.stringify({
+        kind,
+        stream: source.label,
+        position: this._time(),
+        buffered: ahead,
+        ready_state: this.player.readyState(),
+        attempt: this._stallAttempts,
+        ...details,
+      }),
+      keepalive: true,
+    }).catch(() => {}) // the connection may be what's wrong
   }
 
   playNext() {
@@ -894,15 +931,20 @@ export default class extends Controller {
 
   _tryNextSource() {
     const streams = this._streams
+    const failed = streams[this._sourceIndex || 0]
+    const code = this.player.error()?.code
     this._sourceIndex = (this._sourceIndex || 0) + 1
 
     if (this._sourceIndex >= streams.length) {
       console.error("All stream sources exhausted")
+      if (failed) this._reportProblem("gave_up", failed, { code })
       return
     }
 
     const next = streams[this._sourceIndex]
     console.log(`Stream failed, trying: ${next.label}`)
+    // Before it plays, this is only a browser that can't play the format
+    if (this._watched) this._reportProblem("failed", failed, { code })
 
     // Carry on from where the failed source stopped, playing only if it was
     const time = this.player.currentTime()

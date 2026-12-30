@@ -31,7 +31,7 @@ class ErrorReport < ApplicationRecord
       media_item_id = media_item_id_in(context)
       fingerprint = Digest::SHA256.hexdigest([error.class.name, where, location, media_item_id].join("\n"))
       latest = {message: safe.clean(error.message.to_s, limit: MESSAGE_LIMIT), last_seen_at: Time.current,
-                context: safe.clean(context.slice(:library, :path, :segment).compact)}
+                context: safe.clean(context.slice(:library, :path, :segment, :playback).compact)}
 
       report = create_with(error_class: error.class.name, source: where, location: location, media_item_id: media_item_id, **latest)
         .create_or_find_by!(fingerprint: fingerprint)

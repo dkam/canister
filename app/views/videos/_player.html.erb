@@ -15,6 +15,7 @@
      data-player-streams-value="<%= streams.to_json %>"
      data-player-poster-value="<%= screenshot_video_path(video) %>"
      data-player-vtt-value="<%= chapter_vtt_video_path(video) %>"
+     data-player-problem-url-value="<%= video_playback_problem_path(video) %>"
      data-player-video-id-value="<%= video.id %>"
      data-player-title-value="<%= j(video.full_title) %>"
      <%= "data-player-start-value=\"#{start}\"".html_safe if start %>
