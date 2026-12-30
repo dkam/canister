@@ -33,7 +33,7 @@
     </div>
     <div>
       <dt class="text-gray-500 dark:text-gray-400">Failed at</dt>
-      <dd class="text-gray-900 dark:text-gray-100"><%= @failed_job.created_at.to_fs(:short) %></dd>
+      <dd class="text-gray-900 dark:text-gray-100"><%= time_ago_tag(@failed_job.created_at) %> (<%= exact_time(@failed_job.created_at) %>)</dd>
     </div>
     <div>
       <dt class="text-gray-500 dark:text-gray-400">Active Job ID</dt>

@@ -16,6 +16,7 @@ class McpTools::Jobs < McpTools::Base
       waiting: JobQueue.pending_by_class.to_h,
       failed: failed.first(LIMIT).map { |bucket|
         {job: bucket.class_name, error: bucket.exception_class, message: bucket.sample_message, times: bucket.count, kind: bucket.category,
+         first_failed_at: bucket.first_failed_at, last_failed_at: bucket.last_failed_at,
          for: bucket.media_items.first(LIMIT).map { |item| {id: item.id, title: item.full_title} }.presence}.compact
       },
       other_failures: (failed.size - LIMIT if failed.size > LIMIT)
