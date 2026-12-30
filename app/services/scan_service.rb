@@ -75,7 +75,7 @@ class ScanService
     item = @file ? @file.media_item : (Gallery.find_by(path: @path) if @klass == Gallery)
     if item
       repair_failed_checksum(@file || item)
-      file_episode(item)
+      file_video(item)
       generate_missing_thumbnail(item)
       return nil
     end
@@ -104,7 +104,7 @@ class ScanService
       nil
     else
       record_copy(item, checksum)
-      file_episode(item)
+      file_video(item)
       generate_missing_thumbnail(item)
       generate_missing_seek_previews(item)
       nil
@@ -208,6 +208,7 @@ class ScanService
     if item.is_a?(MediaItem)
       item.library = @library
       item.assign_attributes(@backend.details(@path)) if @backend
+      item.source_kind = @backend&.video_kind(@path) if item.is_a?(Video)
     end
     item.checksums.build(checksum_type: :opensubtitles, hash_value: checksum)
 
@@ -222,7 +223,7 @@ class ScanService
     return start unless added
 
     Rails.logger.info("#{@path} doesn't exist.  Created new item.")
-    file_episode(item)
+    file_video(item)
 
     case item
     when Video
@@ -235,8 +236,13 @@ class ScanService
     @path
   end
 
-  def file_episode(item)
-    @filer.file(item, @path) if item.is_a?(Video)
+  # Says which episode it is, and what its server calls it
+  def file_video(item)
+    return unless item.is_a?(Video)
+
+    main = item.library_id == @library&.id && item.path == @path
+    item.update!(source_kind: @backend&.video_kind(@path)) if main
+    @filer.file(item, @path)
   end
 
   def generate_missing_thumbnail(item)

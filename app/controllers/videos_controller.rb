@@ -3,11 +3,13 @@ class VideosController < ApplicationController
 
   before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt]
 
-  # GET /videos
+  # GET /videos, /movies, /tv and /music-videos
   def index
+    # The page of one kind, if this is one. Its routes say which.
+    @kind = request.path_parameters[:video_kind]
     @pagy, @cards = grid_page(Video, video_filter_params)
 
-    @filters_active = video_filter_params.any? || params[:q].present? || params[:sort].present?
+    @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)
     @studios = Studio.order(:name)
     @people = Person.where.not(name: [nil, ""]).order(:name)
@@ -109,7 +111,7 @@ class VideosController < ApplicationController
   end
 
   def video_filter_params
-    params.permit(:rating, :resolution, :studio_id, :library_id, :has_markers, :q, :sort, :direction,
+    params.permit(:video_kind, :rating, :resolution, :studio_id, :library_id, :has_markers, :q, :sort, :direction,
       tags: [], filter_people: [])
       .to_h
       .reject { |k, v| %w[q sort direction].include?(k) || v.blank? }

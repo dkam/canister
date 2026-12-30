@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -185,7 +185,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
 
   create_table "libraries", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.string "default_video_kind", default: "video", null: false
+    t.string "default_video_kind"
     t.string "kind", default: "local", null: false
     t.string "name", null: false
     t.string "password"
@@ -204,6 +204,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
     t.boolean "seek_previews"
     t.boolean "direct_links", default: false, null: false
     t.boolean "find_shows", default: true, null: false
+    t.json "folder_kinds", default: {}, null: false
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
     t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true
@@ -277,7 +278,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
     t.uuid "season_id"
     t.integer "episode_number"
     t.integer "last_episode_number"
+    t.string "kind"
+    t.boolean "kind_chosen", default: false, null: false
+    t.string "source_kind"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
+    t.index ["kind", "created_at"], name: "index_media_items_on_kind_and_created_at"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
     t.index ["season_id", "episode_number"], name: "index_media_items_on_season_id_and_episode_number"
     t.index ["studio_id"], name: "index_media_items_on_studio_id"

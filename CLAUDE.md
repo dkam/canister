@@ -163,6 +163,16 @@ An episode is a `Video` with a `season`, an `episode_number` and, for a file tha
 - A season goes with its last episode, and a show with its last season. Exports don't include shows.
 - `FetchShowPicturesJob` gets a show's poster and backdrop. A show without one uses a picture from its newest episode (`Show#stand_in`).
 
+## Video Types
+
+Every video has a `kind`, shown as its Type: `movie`, `tv`, `music_video`, `extra` or `other`. (`media_type` is something else: it tells videos from GIFs and images.)
+
+- `VideoKind` works it out from the path and what's known, never from the file: an episode is `tv`, then `Library#folder_kinds`, what a Jellyfin server says (`source_kind`), a folder named after a type ("MusicVideos"), and `Library#default_video_kind`, which goes by the library's name when nil. The nearest folder wins.
+- `Video` sets it before saving, and changing a library's types sorts its videos at once (`Library#sort_videos`). The main copy decides.
+- `Video#choose_kind` is somebody's correction. `kind_chosen` keeps scans off it, and an episode that's no longer TV leaves its show.
+- `/movies`, `/tv` and `/music-videos` are the Videos page with `video_kind` set by the route, across all libraries.
+- Trailers, samples and featurettes are extras. `FilmExtras` matches them with their film by folder, each time it's asked. A film's page lists them, and Jellyfin apps aren't shown them.
+
 ## Markers
 
 A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it has `end_seconds`. Only the time is required. It can have a title, tags and people, and is named after those when it has no title (`#label`).
@@ -282,9 +292,7 @@ VideoCollection (join table)
 
 ### Video `kind` enum
 
-Two values only: `:video` (default) and `:music_video`.
-
-Music video is the one content type that's categorically distinct — different UI (artist/song vs cast/studio), different browse/filter behaviour. Everything else (movies, episodes, clips) is inferable from collection membership + duration and doesn't need explicit typing.
+Done, with more values than first planned: see "Video Types" above.
 
 No STI for `kind` — subclassing is overkill for a single enum field. (Videos and images do use STI, because they behave differently. Audio files would be a third subclass.) No separate `Song` or `Album` models for now — music videos get optional `song_title` on the Video model; artist is covered by the existing `Person` association. Album-as-Collection breaks down because Collection groups Videos, not Songs. Defer if a real use case emerges.
 

@@ -7,7 +7,7 @@ class McpTools::FindVideos < McpTools::Base
   def answer(query:, limit: 20)
     found = Video.full_search(query)
     {total: found.count, videos: found.includes(:library, season: :show).order(created_at: :desc).limit(limit).map { |video|
-      {id: video.id, title: video.full_title, library: video.library&.name, path: video.path, video_codec: video.video_codec,
+      {id: video.id, title: video.full_title, type: video.kind_name, library: video.library&.name, path: video.path, video_codec: video.video_codec,
        duration_seconds: video.duration, added: video.created_at}.compact
     }}
   end

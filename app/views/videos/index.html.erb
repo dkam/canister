@@ -1,4 +1,5 @@
-<% content_for :title, "Videos" %>
+<% title, page = video_kind_page(@kind) %>
+<% content_for :title, title %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
   <div class="flex gap-6">
@@ -6,7 +7,7 @@
     <%# Sidebar filters (desktop) %>
     <aside class="hidden lg:block w-56 xl:w-64 shrink-0">
       <div class="sticky top-20 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-        <%= render "shared/filter_sidebar", url: videos_path, frame: "videos", sorts: video_sort_options %>
+        <%= render "shared/filter_sidebar", url: page, frame: "videos", sorts: video_sort_options %>
       </div>
     </aside>
 
@@ -107,9 +108,9 @@
 
       <% if @cards.empty? %>
         <div class="text-center py-16 text-gray-400 dark:text-gray-500">
-          <p class="text-lg">No videos found.</p>
+          <p class="text-lg"><%= @kind ? "No #{title.sub(/\A[MV]/, &:downcase)} found." : "No videos found." %></p>
           <% if @filters_active %>
-            <%= link_to "Clear filters", videos_path, class: "text-indigo-600 dark:text-indigo-400 hover:underline text-sm mt-2 inline-block" %>
+            <%= link_to "Clear filters", page, class: "text-indigo-600 dark:text-indigo-400 hover:underline text-sm mt-2 inline-block" %>
           <% end %>
         </div>
       <% end %>

@@ -124,9 +124,26 @@
   <% end %>
 
   <div>
-    <%= f.label :default_video_kind, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
-    <%= f.select :default_video_kind, Library.default_video_kinds.keys.map { |k| [k.titleize, k] },
-          {}, class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    <% kinds = Library.default_video_kinds.keys.map { |kind| [Video::KIND_NAMES[kind], kind] } %>
+    <%= f.label :default_video_kind, "Its videos are", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+    <%= f.select :default_video_kind, [["Go by its name", ""], *kinds], {},
+          class: "w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Which of Movies, TV and Music Videos they’re listed under. By its name, a library called Films holds movies, and one that doesn’t say is Other. Episodes are always TV, and trailers, samples and featurettes are extras of their film. You can correct any video on its page.</p>
+  </div>
+
+  <div data-controller="folder-kinds">
+    <p class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Folders that differ</p>
+    <%# Sent even when every row has been removed %>
+    <%= hidden_field_tag "library[folder_kinds][][path]", "", id: nil %>
+    <div class="space-y-2" data-folder-kinds-target="rows">
+      <% library.folder_kinds.each do |folder, kind| %>
+        <%= render "libraries/folder_kind", folder: folder, kind: kind, kinds: kinds %>
+      <% end %>
+    </div>
+    <template data-folder-kinds-target="template"><%= render "libraries/folder_kind", folder: nil, kind: nil, kinds: kinds %></template>
+    <button type="button" data-action="folder-kinds#add" class="mt-2 text-sm text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Add a folder</button>
+    <datalist id="library-folders"><% (library.persisted? ? library.folders : []).each do |folder| %><option value="<%= folder %>"></option><% end %></datalist>
+    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Paths start inside the library. A folder called Movies, TV Shows or Music Videos is recognised without adding it here.</p>
   </div>
 
   <% unless library.kind_jellyfin? %>

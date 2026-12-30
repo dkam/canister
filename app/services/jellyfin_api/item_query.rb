@@ -50,6 +50,10 @@ class JellyfinApi::ItemQuery
     Video.where(library_id: nil).or(Video.where(library_id: Library.visible.select(:id)))
   end
 
+  # Films and whatever else isn't an episode. Extras would be among the films, so they're
+  # only there for an app that has their id.
+  def self.films(videos) = videos.where(season_id: nil).where("media_items.kind IS NOT 'extra'")
+
   def initialize(params, user:)
     @params = params
     @user = user
@@ -134,7 +138,7 @@ class JellyfinApi::ItemQuery
 
   def everything(kind)
     case kind
-    when "movie" then videos.where(season_id: nil)
+    when "movie" then @params["ids"].present? ? videos.where(season_id: nil) : self.class.films(videos)
     when "episode" then videos.where.not(season_id: nil)
     when "season" then Season.where(id: videos.select(:season_id))
     when "series" then shows_with(videos)

@@ -77,7 +77,12 @@
            "Read only" => @library.read_only? ? "Yes" : "No",
            "Scans images and GIFs" => @library.scan_images? ? "Yes" : "No",
            "Builds seek-bar previews" => @library.seek_previews ? "Yes" : "No",
-           "Default video kind" => (@library.default_video_kind || "video").humanize
+           "Its videos are" => "#{Video::KIND_NAMES[VideoKind.of_library(@library)]}#{", going by its name" unless @library.default_video_kind}",
+           "Folders that differ" => safe_join(@library.folder_kinds.map { |folder, kind| "#{folder}: #{Video::KIND_NAMES[kind]}" }, tag.br),
+           "Types found" => safe_join(@library.videos.group(:kind).count.sort_by { |_, count| -count }.map { |kind, count|
+             link_to "#{Video::KIND_NAMES[kind]} (#{number_with_delimiter(count)})", videos_path(video_kind: kind, library_id: @library.id),
+               class: "text-indigo-600 dark:text-indigo-400 hover:underline"
+           }, ", ")
          }.each do |label, value| %>
         <% next if value.blank? %>
         <div class="px-4 py-3 sm:grid sm:grid-cols-3 sm:gap-4">

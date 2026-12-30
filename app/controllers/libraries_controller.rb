@@ -70,10 +70,14 @@ class LibrariesController < ApplicationController
   end
 
   def library_params
-    permitted = params.require(:library).permit(:name, :path, :bucket, :folder, :kind, :read_only, :scan_images, :find_shows, :seek_previews, :clips_library_id, :default_video_kind, :username, :password, :endpoint, :region, :direct_links)
+    permitted = params.require(:library).permit(:name, :path, :bucket, :folder, :kind, :read_only, :scan_images, :find_shows, :seek_previews, :clips_library_id, :default_video_kind, :username, :password, :endpoint, :region, :direct_links, folder_kinds: [:path, :kind])
     permitted.delete(:password) if permitted[:password].blank?
     # Where a Jellyfin library is comes from its server, and it can't become another kind
-    permitted = permitted.slice(:name, :seek_previews, :default_video_kind) if @library&.kind_jellyfin?
+    permitted = permitted.slice(:name, :seek_previews, :default_video_kind, :folder_kinds) if @library&.kind_jellyfin?
+
+    if (folders = permitted.delete(:folder_kinds))
+      permitted[:folder_kinds] = folders.reject { |row| row[:path].blank? }.to_h { |row| [row[:path], row[:kind].to_s] }
+    end
 
     bucket, folder = permitted.delete(:bucket), permitted.delete(:folder)
     permitted[:path] = Library.s3_path(bucket, folder) if bucket

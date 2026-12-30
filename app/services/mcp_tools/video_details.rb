@@ -12,7 +12,7 @@ class McpTools::VideoDetails < McpTools::Base
     check = PlaybackCheck.new(video)
     copies = check.copies
     {
-      id: video.id, title: video.full_title, added: video.created_at,
+      id: video.id, title: video.full_title, type: video.kind_name, added: video.created_at,
       video_codec: video.video_codec, audio_codec: video.audio_codec, width: video.width, height: video.height,
       framerate: video.framerate, bitrate: video.bitrate, duration_seconds: video.duration,
       copies: copies,

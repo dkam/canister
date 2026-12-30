@@ -76,7 +76,12 @@ class Library::Backend
 
   # What a file says about the episode it is. Nil for anything else.
   def episode(relative_path)
-    EpisodeName.parse(relative_path, library_name: library.name) unless library.default_video_kind == "music_video"
+    EpisodeName.parse(relative_path, library_name: library.name)
+  end
+
+  # What kind of video the server says it is, as one of Video.kinds. Nil if it doesn't say.
+  def video_kind(relative_path)
+    nil
   end
 
   # A JPEG to stand for the video, if the server has one. Otherwise a frame is used.
