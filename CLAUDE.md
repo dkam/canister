@@ -183,6 +183,14 @@ Every video has a `kind`, shown as its Type: `movie`, `tv`, `music_video`, `extr
 - `/movies`, `/tv` and `/music-videos` are the Videos page with `video_kind` set by the route, across all libraries.
 - Trailers, samples and featurettes are extras. `FilmExtras` matches them with their film by folder, each time it's asked. A film's page lists them, and Jellyfin apps aren't shown them.
 
+## Titles
+
+What a card shows is `MediaItem#display_title`: `title`, which somebody typed or a media server gave, then `parsed_title`, then the file's name. Use it instead of `title` for anything people read. `DISPLAY_TITLE_SQL` is the same for sorting.
+
+- `FileTitle` makes `parsed_title` from the path: "2.Guns.2013.1080p.x264" is "2 Guns (2013)", with the cut after it ("Director's Cut"). It cuts only at a year in brackets or a release tag, because an ugly name is better than a wrong one. The film's folder can add the year or the cut if it has the same title.
+- Music videos only lose their YouTube id and "(Official Video)". Episodes, clips and images have no `parsed_title`.
+- `Video` sets it before saving, whenever the path or kind changes. Code that changes those without saving calls `Video.parse_titles`. Changing `FileTitle`'s rules needs a migration that does the same for the videos already there.
+
 ## Markers
 
 A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it has `end_seconds`. Only the time is required. It can have a title, tags and people, and is named after those when it has no title (`#label`).

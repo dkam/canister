@@ -39,6 +39,9 @@ export default class extends Controller {
 
   save() {
     const value = this.inputTarget.value
+    // Otherwise a name that only comes from the file would become the title
+    if (value === (this.inputTarget.dataset.originalValue ?? this.inputTarget.defaultValue)) return this.cancel()
+
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
 
     fetch(this.urlValue, {
@@ -69,6 +72,10 @@ export default class extends Controller {
   updateDisplay(value, data) {
     if (this.fieldValue === "date" && data.date_display) {
       this.displayTarget.textContent = data.date_display
+    } else if (this.fieldValue === "title" && data.title_display) {
+      // Without a title, it's named after its file
+      this.displayTarget.textContent = value = data.title_display
+      this.inputTarget.value = value
     } else {
       this.displayTarget.textContent = value || this.displayTarget.dataset.placeholder || "—"
     }

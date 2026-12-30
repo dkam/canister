@@ -1,4 +1,4 @@
-<% content_for :title, @video.season ? @video.full_title : @video.title.presence || "Video" %>
+<% content_for :title, @video.full_title %>
 <%= turbo_stream_from @video %>
 
 <%= render "player", video: @video %>

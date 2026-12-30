@@ -29,6 +29,7 @@ class VideoMarker < ApplicationRecord
       like = "%#{sanitize_sql_like(word)}%"
       markers.where(id: unscoped.left_joins(:video, :tags, :people).where(<<~SQL, like: like).select(:id))
         video_markers.title LIKE :like ESCAPE '\\' OR media_items.title LIKE :like ESCAPE '\\'
+        OR media_items.parsed_title LIKE :like ESCAPE '\\'
         OR tags.name LIKE :like ESCAPE '\\' OR people.name LIKE :like ESCAPE '\\'
         OR people.id IN (SELECT person_id FROM person_aliases WHERE name LIKE :like ESCAPE '\\')
       SQL
@@ -40,6 +41,17 @@ class VideoMarker < ApplicationRecord
 
   after_commit -> { GenerateMarkerClipJob.perform_later(id) }, on: [:create, :update],
     if: -> { saved_change_to_seconds? || saved_change_to_end_seconds? }
+
+  # The same as label, for sorting
+  LABEL_SQL = <<~SQL.squish
+    COALESCE(NULLIF(TRIM(video_markers.title), ''), (SELECT GROUP_CONCAT(name, ', ') FROM (
+      SELECT people.name FROM people JOIN people_video_markers ON people_video_markers.person_id = people.id
+        WHERE people_video_markers.video_marker_id = video_markers.id
+      UNION ALL
+      SELECT tags.name FROM tags JOIN taggings ON taggings.tag_id = tags.id
+        WHERE taggings.taggable_type = 'VideoMarker' AND taggings.taggable_id = video_markers.id
+    )), 'Marker')
+  SQL
 
   # What to call it when there's no title
   def label

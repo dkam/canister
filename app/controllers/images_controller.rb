@@ -23,6 +23,7 @@ class ImagesController < ApplicationController
     if @image.update(params.require(:image).permit(:title, :details, :date, :rating, tag_ids: []))
       render json: {
         success: true,
+        title_display: @image.display_title,
         date_display: @image.date&.strftime("%b %-d, %Y"),
         rating: @image.rating
       }

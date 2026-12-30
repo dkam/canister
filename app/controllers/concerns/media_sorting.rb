@@ -11,7 +11,7 @@ module MediaSorting
 
   # Sorts any MediaItem scope by the sort and direction params. The id breaks ties,
   # so items that share a rating or a date don't move between pages.
-  def apply_sort(scope, column: ->(sort) { "media_items.#{sort}" })
+  def apply_sort(scope, column: MediaItem.method(:sort_column))
     sort = params[:sort].presence || "created_at"
     direction = params[:direction] == "asc" ? "asc" : "desc"
 
@@ -20,7 +20,9 @@ module MediaSorting
       scope.reorder(Arel.sql("RANDOM()"))
     when "size"
       scope.reorder(Arel.sql("CAST(media_items.size AS INTEGER) #{direction}, media_items.id #{direction}"))
-    when *%w[created_at title date rating duration path]
+    when "title"
+      scope.reorder(Arel.sql("(#{column.call(sort)}) COLLATE NOCASE #{direction}, media_items.id #{direction}"))
+    when *%w[created_at date rating duration path]
       scope.reorder(Arel.sql("#{column.call(sort)} #{direction}, media_items.id #{direction}"))
     else
       scope.reorder("media_items.created_at #{direction}, media_items.id #{direction}")

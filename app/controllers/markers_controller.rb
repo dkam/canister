@@ -25,7 +25,7 @@ class MarkersController < ApplicationController
 
     case params[:sort]
     when "random" then markers.reorder(Arel.sql("RANDOM()"))
-    when "title" then markers.reorder(title: direction, id: direction)
+    when "title" then markers.reorder(Arel.sql("#{VideoMarker::LABEL_SQL} COLLATE NOCASE #{direction}, video_markers.id #{direction}"))
     else markers.reorder(created_at: direction, id: direction)
     end
   end

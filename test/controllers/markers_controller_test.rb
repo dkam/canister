@@ -66,13 +66,25 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
       {q: "person"} => [@talk],
       {q: "video title"} => [@talk, @chase],
       {q: "100%"} => [],
-      {sort: "title", direction: "desc"} => [@chase, @talk],
+      {sort: "title", direction: "asc"} => [@chase, @talk],
       {direction: "asc"} => [@chase, @talk]
     }.each do |query, expected|
       get markers_path(query)
       assert_response :success
       assert_equal expected, shown, query.inspect
     end
+  end
+
+  test "sorts by the name on the card, for markers without a title as well" do
+    @talk.update!(title: nil)
+    @chase.update!(title: "zoo")
+    plain = @talk.video.video_markers.create!(seconds: 1)
+    expected = [@talk, @chase, plain].sort_by { |marker| marker.label.downcase }
+
+    get markers_path(sort: "title", direction: "asc")
+    assert_equal expected, shown
+    get markers_path(sort: "title", direction: "desc")
+    assert_equal expected.reverse, shown
   end
 
   test "tags and people link to their markers" do
