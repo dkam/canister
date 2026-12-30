@@ -58,6 +58,7 @@ Rails.application.routes.draw do
     resource :location, only: :update, controller: "videos/locations"
     resources :copies, only: [:create, :update, :destroy], controller: "videos/copies"
     resource :watch, only: [:update, :destroy], controller: "videos/watches"
+    resource :playback_problem, only: :create, controller: "videos/playback_problems"
     resource :seek_previews, only: :create, controller: "videos/seek_previews"
     resource :cast_check, only: :create, controller: "videos/cast_checks"
     resources :video_markers, only: [:create, :edit, :update, :destroy] do

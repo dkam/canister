@@ -96,6 +96,7 @@ Canister can show libraries from other people's Jellyfin servers, signed in as a
 - Unhandled errors in requests and jobs are reported for you. An error that's rescued and only logged isn't, so add `Rails.error.report` if somebody should look at it. Leave it out for what's expected, such as a library being offline.
 - Library addresses can hold passwords and signatures. `ErrorScrubber` removes them from every report's messages, and from the queries and addresses in timings.
 - `TraceSampler` decides what's timed. A new route that streams, polls or serves pictures, or a job queued once per file, needs adding to its lists, or it drowns out the rest. Jobs don't continue the trace of what queued them.
+- The browser has no Sentry of its own. The player tells `Videos::PlaybackProblemsController` when a stream stalls, fails partway or gives up, and that reports a `PlaybackProblem`.
 - `ErrorReport` keeps the last 500 distinct errors in the database, whether or not `SENTRY_DSN` is set. It subscribes to `Rails.error` in both the web server and the worker, so Claude can read either's errors through `/mcp`.
 
 ## People and Faces
