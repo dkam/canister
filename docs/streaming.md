@@ -199,6 +199,8 @@ After stream checks:
 
 The buffer limit prevents FFmpeg from encoding the entire file when the player is watching sequentially. Once `MAX_SEGMENT_BUFFER` (15) segments exist on disk ahead of the last requested segment, FFmpeg is stopped. When the player catches up and requests a segment that doesn't exist, FFmpeg restarts from that point.
 
+The last requested segment only moves forward, and only within what the current run is making (`TranscodeProcess#touch`). A player that reloads a stuck stream asks for segment 0 again, and must not stop the run that's making the segment it needs.
+
 This is checked against `last_requested_segment` (what the player is watching), not `highest_generated` (what FFmpeg has produced). The distinction matters — without it, FFmpeg never stops because the check looks ahead of its own output rather than ahead of playback.
 
 ### Segment Reuse
