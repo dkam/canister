@@ -2,7 +2,7 @@ class FailedJob
   CATEGORIES = %i[worker_died remote_unreachable app_bug other].freeze
 
   Bucket = Struct.new(:class_name, :exception_class, :sample_message,
-                      :count, :category, :ids, :sample_id, keyword_init: true)
+                      :count, :category, :ids, :sample_id, :media_items, keyword_init: true)
 
   def self.all
     SolidQueue::FailedExecution.includes(:job).order(created_at: :desc).map { |fe| new(fe) }
@@ -13,7 +13,9 @@ class FailedJob
   end
 
   def self.grouped
-    all.group_by(&:bucket_key).map { |_key, members|
+    failed = all
+    media_items = MediaItem.where(id: failed.filter_map(&:media_item_id).uniq).index_by(&:id)
+    failed.group_by(&:bucket_key).map { |_key, members|
       sample = members.first
       Bucket.new(
         class_name:      sample.class_name,
@@ -22,7 +24,8 @@ class FailedJob
         count:           members.size,
         category:        sample.category,
         ids:             members.map(&:id),
-        sample_id:       sample.id
+        sample_id:       sample.id,
+        media_items:     members.filter_map { |fj| media_items[fj.media_item_id] }.uniq
       )
     }.sort_by { |b| [-b.count, b.class_name.to_s] }
   end
@@ -66,6 +69,14 @@ class FailedJob
   def exception_class = error["exception_class"]
   def message         = error["message"].to_s
   def backtrace       = Array(error["backtrace"])
+
+  # Most jobs start with one. nil if it isn't an id, and it can be the id of something else.
+  def media_item_id
+    id = Array(arguments.is_a?(Hash) ? arguments["arguments"] : arguments).first
+    id if id.is_a?(String)
+  end
+
+  def media_item = MediaItem.find_by(id: media_item_id)
 
   def app_backtrace
     root = Rails.root.to_s

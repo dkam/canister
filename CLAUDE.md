@@ -181,6 +181,16 @@ A `Scan` is a library's latest scan: how far it has got, and how it ended. `Libr
 - Stopping leaves the picture jobs of the videos already found in the queue.
 - `rails metadata:scan` runs without a `Scan`, so it shows no progress. Ctrl-C stops it.
 
+## Job Order
+
+`config/queue.yml` gives work on media files three threads. Two take `media` (quick jobs) and then `long`, and one takes only `media`, so a picture never waits for a whole film to be read. Don't add threads: the files can be on a friend's home connection.
+
+- A new job on media files goes in `long` if it can take more than a few seconds. Priorities in there are 0 for what somebody asked for, 10 for hover previews, 20 for transcodes and 30 for seek-bar previews.
+- Jobs keep the queue and priority they were added with, so changing a class's needs a migration for those that are waiting (`PutLongJobsLast`).
+- Opening a video's page moves its waiting jobs to the front (`JobQueue.hurry`), and adds none.
+- A restart puts running jobs back in the queue, and they start again. Seek-bar previews of anything over 20 minutes decode only keyframes, so that costs little.
+- Run ffmpeg through `FfmpegCommand` or `VideoCutter`, whose errors include what it said.
+
 ## Copying Between Libraries
 
 "Copy to…" on a video's page copies its file to a writable local library, where it becomes another `MediaFile` of the same video. A `FileCopy` is a copy that isn't finished: `CopyFileJob` runs `FileCopier`, and the row goes once the file is recorded. The Jobs page lists them all.

@@ -182,7 +182,7 @@ class Video < MediaItem
     return if sprite_vtt.attached? || building_seek_previews?
 
     update_columns(seek_previews_build: "waiting", seek_previews_asked_at: Time.current)
-    GenerateSpriteJob.perform_later(id)
+    GenerateSpriteJob.set(priority: 0).perform_later(id)
   end
 
   # A build whose worker was killed never reports back, so it can be asked for again

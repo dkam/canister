@@ -17,6 +17,12 @@
   </div>
 
   <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+    <% if (item = @failed_job.media_item) %>
+      <div>
+        <dt class="text-gray-500 dark:text-gray-400"><%= item.class.model_name.human %></dt>
+        <dd><%= link_to item.full_title, item, class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></dd>
+      </div>
+    <% end %>
     <div>
       <dt class="text-gray-500 dark:text-gray-400">Exception</dt>
       <dd class="font-mono text-gray-900 dark:text-gray-100"><%= @failed_job.exception_class %></dd>

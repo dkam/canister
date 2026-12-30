@@ -1,5 +1,6 @@
 class TranscodeJob < ApplicationJob
-  queue_as :media
+  queue_as :long
+  queue_with_priority(20)
 
   def perform(video_id)
     video = Video.find(video_id)

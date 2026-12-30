@@ -63,10 +63,17 @@ class SeekPreviewsTest < ActionDispatch::IntegrationTest
     assert_select "#seek-previews form", count: 0
   end
 
+  test "opening the video's page hurries what's waiting for it" do
+    waiting = SolidQueue::Job.enqueue(GenerateSpriteJob.new(@video.id))
+    get video_path(@video)
+    assert_response :success
+    assert_operator waiting.ready_execution.reload.priority, :<, JobQueue::HURRIED_PRIORITY
+  end
+
   test "says when it didn't work, and can be tried again" do
     FileUtils.rm("#{@dir}/film.mp4")
     post video_seek_previews_path(@video)
-    assert_raises(RuntimeError) { perform_enqueued_jobs(only: GenerateSpriteJob) }
+    assert_raises(FfmpegCommand::Error) { perform_enqueued_jobs(only: GenerateSpriteJob) }
 
     get video_path(@video)
     assert_select "#seek-previews", /Couldn’t build/

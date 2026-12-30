@@ -8,8 +8,16 @@ default: &default
       threads: 2
       processes: 1
       polling_interval: 0.1
+    # Pictures and other quick work on media files go to "media", and what can take
+    # minutes or hours to "long". One thread never takes a long job, so there's always
+    # room for a quick one. Three threads in all, because the files can be on somebody's
+    # home connection.
+    - queues: ["media", "long"]
+      threads: 2
+      processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
+      polling_interval: 0.1
     - queues: "media"
-      threads: 3
+      threads: 1
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
       polling_interval: 0.1
 

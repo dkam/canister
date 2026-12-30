@@ -29,9 +29,9 @@ The scan loop does the minimum work needed to create a database record:
 
 - **Episodes** — If a Jellyfin server says that a video is an episode, or a file's name does (`EpisodeName`), it's put in its show and season, whether it's new or already known. A Jellyfin show's poster and backdrop are fetched by `FetchShowPicturesJob`.
 
-## Background Jobs (SolidQueue, `:media` queue)
+## Background Jobs (SolidQueue, `:media` and `:long` queues)
 
-All heavy work runs asynchronously. Jobs are idempotent and can run in any order.
+All heavy work runs asynchronously. Jobs are idempotent and can run in any order. Screenshots and thumbnails are in `media` and go first. Hover previews and then seek-bar previews are in `long`, which never gets all of the threads. See `config/queue.yml`.
 
 ### ProbeVideoJob
 

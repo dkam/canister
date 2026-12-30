@@ -62,6 +62,9 @@ class MediaItem < ApplicationRecord
     title.presence || File.basename(path, ".*")
   end
 
+  # Video adds the show's, for an episode
+  def full_title = display_title
+
   # The copy to read or play: the main one, or a local copy ahead of a remote one.
   # Copies that can't be reached are passed over. It's chosen once for each time the
   # item is loaded, so that its path and library always belong together.

@@ -3,7 +3,39 @@ module JobQueue
   # Ready to run, scheduled for later, or held up by another job
   PENDING = [SolidQueue::ReadyExecution, SolidQueue::ScheduledExecution, SolidQueue::BlockedExecution].freeze
 
+  # What a video's page shows, and the queue to hurry it in. A hover preview is short
+  # enough for the thread that's kept for quick work. Seek-bar previews aren't.
+  HURRIED = {"ProbeVideoJob" => "media", "GenerateScreenshotJob" => "media", "GeneratePreviewJob" => "media",
+    "GenerateSpriteJob" => "long"}.freeze
+  # Ahead of any priority that a job class has
+  HURRIED_PRIORITY = -20
+
   module_function
+
+  # Moves the jobs that are waiting for a video to the front, ahead of any moved before.
+  # It adds none. The page still opens if the queue is too busy to change.
+  def hurry(video)
+    waiting = SolidQueue::ReadyExecution.joins(:job)
+      .where(solid_queue_jobs: {class_name: HURRIED.keys})
+      .where("json_extract(solid_queue_jobs.arguments, '$.arguments[0]') = ?", video.id)
+      .pluck(:job_id, "solid_queue_jobs.class_name")
+    return if waiting.empty?
+
+    priority = [SolidQueue::ReadyExecution.minimum(:priority).to_i, HURRIED_PRIORITY].min - 1
+    waiting.group_by { |_id, name| HURRIED[name] }.each do |queue, jobs|
+      move(jobs.map(&:first), queue_name: queue, priority: priority)
+    end
+  rescue ActiveRecord::ActiveRecordError => e
+    Rails.error.report(e, handled: true, context: {video_id: video.id})
+  end
+
+  # On the job as well, which is where they're read from if it's interrupted
+  def move(job_ids, **place)
+    SolidQueue::Job.transaction do
+      SolidQueue::Job.where(id: job_ids).update_all(place)
+      SolidQueue::ReadyExecution.where(job_id: job_ids).update_all(place)
+    end
+  end
 
   def counts
     {

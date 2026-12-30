@@ -16,6 +16,7 @@ class VideosController < ApplicationController
 
   # GET /videos/:id
   def show
+    JobQueue.hurry(@video)
   end
 
   # PATCH /videos/:id

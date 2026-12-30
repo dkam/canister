@@ -1,5 +1,5 @@
 class PromoteMarkerJob < ApplicationJob
-  queue_as :media
+  queue_as :long
 
   def perform(marker_id)
     marker = VideoMarker.find(marker_id)

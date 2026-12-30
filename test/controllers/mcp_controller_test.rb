@@ -55,6 +55,23 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["Films", 28, 412], jobs["scans"].sole.values_at("library", "files_done", "files_total")
   end
 
+  test "failed jobs name the videos they were for" do
+    signed_in_server(access_token: "jellyfin-token")
+    video = videos(:video)
+    [video.id, video.id, "gone"].each do |id|
+      SolidQueue::Job.enqueue(GeneratePreviewJob.new(id)).failed_with(RuntimeError.new("ffmpeg can't read jellyfin-token"))
+    end
+
+    jobs, = use_tool(@token, "list_jobs")
+    failed = jobs["failed"].sole
+    assert_equal [3, [{"id" => video.id, "title" => "Video Title"}], "ffmpeg can't read [FILTERED]"], failed.values_at("times", "for", "message")
+
+    get jobs_path
+    assert_select "a[href=?]", video_path(video), "Video Title"
+    get job_path(FailedJob.all.last.id)
+    assert_response :success
+  end
+
   test "libraries, without their passwords" do
     signed_in_server(access_token: "jellyfin-token").add_library(VIEW_ID, "Movies")
     Library.create!(name: "Share", kind: "webdav", path: "https://dan:hunter2222@files.test/films", username: "dan", password: "hunter2222")
