@@ -3,7 +3,7 @@
 <div id="<%= dom_id(face) %>" class="relative w-20 text-center">
   <%= link_to video_path(face.video) do %>
     <% if face.crop.attached? %>
-      <%= image_tag picture_path(face.crop), alt: "From #{face.video.title.presence || File.basename(face.video.path, ".*")}", loading: "lazy",
+      <%= image_tag picture_path(face.crop), alt: "From #{face.video.display_title}", loading: "lazy",
             class: class_names("w-20 h-20 object-cover rounded", "ring-2 ring-indigo-500": primary) %>
     <% end %>
   <% end %>

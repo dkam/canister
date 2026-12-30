@@ -97,6 +97,8 @@ class Library < ApplicationRecord
     }.each do |kind, videos|
       ids = videos.filter_map { |id, was| id if was != kind }
       ids.each_slice(500) { |some| Video.where(id: some).update_all(kind: kind) }
+      # A music video's file is named differently from a film's
+      Video.parse_titles(ids)
     end
   end
 

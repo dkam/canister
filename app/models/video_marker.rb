@@ -29,6 +29,7 @@ class VideoMarker < ApplicationRecord
       like = "%#{sanitize_sql_like(word)}%"
       markers.where(id: unscoped.left_joins(:video, :tags, :people).where(<<~SQL, like: like).select(:id))
         video_markers.title LIKE :like ESCAPE '\\' OR media_items.title LIKE :like ESCAPE '\\'
+        OR media_items.parsed_title LIKE :like ESCAPE '\\'
         OR tags.name LIKE :like ESCAPE '\\' OR people.name LIKE :like ESCAPE '\\'
         OR people.id IN (SELECT person_id FROM person_aliases WHERE name LIKE :like ESCAPE '\\')
       SQL

@@ -36,6 +36,7 @@ class VideosController < ApplicationController
       @video.tag_ids = tag_ids.map(&:to_s) if tag_ids
       render json: {
         success: true,
+        title_display: @video.display_title,
         date_display: @video.date&.strftime("%b %-d, %Y"),
         rating: @video.rating
       }

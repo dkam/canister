@@ -45,11 +45,12 @@ class MediaControllerTest < ActionDispatch::IntegrationTest
     MediaItem.destroy_all
     named = {
       "films/zebra.mkv" => "alien", "a.dir/Alien.3.mkv" => nil, "z/Alien 2.mkv" => "", "Brazil" => nil,
-      "a/casablanca.mkv" => nil, "Dune.mkv" => nil, "b/Dune 2.mkv" => nil, ".hidden" => nil
+      "a/casablanca.mkv" => nil, "Dune.mkv" => nil, "b/Dune 2.mkv" => nil, ".hidden" => nil,
+      "A.Few.Good.Men.1992.1080p.mkv" => nil, "A Man Escaped (1956) (1080p x265).mkv" => nil
     }
     videos = named.map { |path, title| create(Video, path, title: title) }
     expected = videos.sort_by { |video| video.display_title.downcase }
-    assert_equal [".hidden", "alien", "Alien 2", "Alien.3", "Brazil", "casablanca", "Dune", "Dune 2"], expected.map(&:display_title)
+    assert_equal [".hidden", "A Few Good Men (1992)", "A Man Escaped (1956)", "alien", "Alien 2", "Alien.3", "Brazil", "casablanca", "Dune", "Dune 2"], expected.map(&:display_title)
 
     [media_path(sort: "title", direction: "asc"), videos_path(sort: "title", direction: "asc")].each do |path|
       get path

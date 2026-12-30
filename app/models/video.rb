@@ -33,13 +33,19 @@ class Video < MediaItem
   KIND_CLUES = %w[path library_id season_id made_from_marker source_kind kind_chosen].freeze
   before_save -> { self.kind = VideoKind.of(self) }, if: -> { !kind_chosen? && (new_record? || KIND_CLUES.intersect?(changed)) }
 
+  # What its title depends on when nobody has given it one
+  TITLE_CLUES = %w[path kind season_id made_from_marker].freeze
+  # Runs after the kind is set
+  before_save -> { self.parsed_title = Video.parsed_title_for(path: path, kind: kind, season_id: season_id, made_from_marker: made_from_marker) },
+    if: -> { new_record? || TITLE_CLUES.intersect?(changed) }
+
   # Where the look for who else is in this video has got to. Nil if never asked.
   enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
 
   # A build of the seek-bar previews that was asked for, or that didn't work
   enum :seek_previews_build, {waiting: "waiting", failed: "failed"}, prefix: true
 
-  scoped_search on: [:title, :details, :path]
+  scoped_search on: [:title, :parsed_title, :details, :path]
   scoped_search relation: :checksums, on: :hash_value
   scoped_search relation: :video_markers, on: :title
 
@@ -88,6 +94,20 @@ class Video < MediaItem
   scope :needing_processing, -> {
     where.not(video_codec: Canister::VALID_HTML5_CODECS)
   }
+
+  # An episode's title comes from EpisodeName, and Canister named its own clips
+  def self.parsed_title_for(path:, kind:, season_id: nil, made_from_marker: false)
+    FileTitle.parse(path, kind: kind) unless season_id || made_from_marker || path.blank?
+  end
+
+  # For videos whose kind was changed without saving each of them
+  def self.parse_titles(ids)
+    changed = where(id: ids).select(:id, :type, *TITLE_CLUES, :parsed_title).filter_map do |video|
+      parsed = parsed_title_for(**video.slice(*TITLE_CLUES).symbolize_keys)
+      video.id if parsed != video.parsed_title && video.update_columns(parsed_title: parsed)
+    end
+    rebuild_search_index(*changed) if changed.any?
+  end
 
   def show = season&.show
 
