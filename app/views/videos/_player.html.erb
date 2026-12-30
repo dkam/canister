@@ -30,9 +30,10 @@
      <% elsif video.sprite_vtt.attached? %>
      data-player-sprite-vtt-value="<%= sprite_vtt_video_path(video) %>"
      <% end %>
+     <%= tag.attributes(style: "--video-shape: #{video.width} / #{video.height}") if video.width.to_i.positive? && video.height.to_i.positive? %>
      class="group/player bg-black relative">
   <video id="video-player-element"
-          class="video-js vjs-default-skin vjs-big-play-centered w-full max-h-[75vh]"
+          class="video-js vjs-default-skin vjs-big-play-centered"
           controls
           preload="metadata">
   </video>
