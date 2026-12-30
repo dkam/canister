@@ -115,6 +115,10 @@ People are named by hand; nothing creates a `Person` automatically.
 
 Detection and embedding run in-process from the models in `vendor/models` (`bin/fetch-face-models`).
 
+## Page Refreshes
+
+A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements. Anything else a script builds on a page that refreshes needs the same care.
+
 ## Watch Progress
 
 A `Watch` is one user's place in one video: `position`, `play_count` and `last_watched_at`. It belongs to the video, not to a copy of its file.

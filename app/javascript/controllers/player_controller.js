@@ -42,8 +42,17 @@ export default class extends Controller {
     this._boundKeydown = this._handleKeydown.bind(this)
     document.addEventListener("keydown", this._boundKeydown)
 
-    this._boundBeforeVisit = () => { if (this.player) this.player.pause() }
+    // A page refreshing itself is a visit too, but nobody is leaving
+    this._boundBeforeVisit = ({ detail: { url } }) => {
+      if (this.player && url !== window.location.href) this.player.pause()
+    }
     document.addEventListener("turbo:before-visit", this._boundBeforeVisit)
+
+    // A new thumbnail refreshes the page in place. Video.js has wrapped the <video> in
+    // elements that the server knows nothing about, so the refresh would take out the
+    // one that's playing, and leave its sound with no picture.
+    this._boundBeforeMorph = (event) => this._keepPlayer(event)
+    this.element.addEventListener("turbo:before-morph-element", this._boundBeforeMorph)
 
     this._boundBeforeCache = () => this._teardown()
     document.addEventListener("turbo:before-cache", this._boundBeforeCache)
@@ -431,9 +440,17 @@ export default class extends Controller {
     else this.player.currentTime(time - offset)
   }
 
+  _keepPlayer(event) {
+    if (event.target !== this.element || !this.player) return
+
+    const { newElement } = event.detail
+    if (newElement?.dataset?.playerVideoIdValue === this.videoIdValue) event.preventDefault()
+  }
+
   disconnect() {
     document.removeEventListener("keydown", this._boundKeydown)
     document.removeEventListener("turbo:before-visit", this._boundBeforeVisit)
+    this.element.removeEventListener("turbo:before-morph-element", this._boundBeforeMorph)
     document.removeEventListener("turbo:before-cache", this._boundBeforeCache)
     window.removeEventListener("pagehide", this._boundPageHide)
     document.removeEventListener("visibilitychange", this._boundPageHide)
