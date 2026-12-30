@@ -141,9 +141,10 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 
 ## Claude
 
-Claude can ask about this Canister through `/mcp` (`McpController`, with the `mcp` gem). It only reads: how libraries, scans and jobs are doing, recent errors, and why a video won't play.
+Claude can ask about this Canister through `/mcp` (`McpController`, with the `mcp` gem). It only reads: how libraries, scans and jobs are doing, recent errors, why a video won't play, and who is in it.
 
 - **Tools** are classes in `app/services/mcp_tools/`, listed in `McpTools.all`. Each has an `#answer` that returns a hash. They must not change anything, or return a token, key, setting or anything about a session.
+- `find_people` and `person_details` say how many faces are saved. No tool may return a picture of a face or an embedding.
 - `SafeText` goes over every answer: it removes the secrets Canister has stored, and whatever looks like one. A new column that holds a secret belongs in it. Titles, paths and messages come from other people, so the server's instructions tell Claude to treat them as data.
 - **Signing in** is OAuth (`Oauth`, `app/controllers/oauth/`): Claude sends the browser to `/oauth/authorize`, where someone signed in presses Allow. `Oauth::Client` accepts only Claude's own published client ids, so there's no registration and Canister never fetches an address a stranger chose.
 - `McpConnection` is one approval, and keeps only digests of its tokens. Access tokens last an hour. Refresh tokens work once, and using an old one again removes the connection. Settings > Devices lists and removes them.
