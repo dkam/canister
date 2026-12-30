@@ -29,26 +29,52 @@ class GeneratedPreviewsTest < ActiveSupport::TestCase
     assert_match "matches no streams", error.message
   end
 
-  test "a long film's seek-bar previews come from its keyframes, and fill the sheet" do
+  test "a long film's seek-bar previews go straight to its keyframes, and fill the sheet" do
     # Keyframes 20 seconds apart, so there are fewer of them than tiles
-    video = film("-f", "lavfi", "-i", "testsrc=size=160x90:rate=1:duration=1300", "-pix_fmt", "yuv420p", "-g", "20", "-preset", "ultrafast")
+    video = long_film("-g", "20")
     commands = commands_of { GenerateSpriteService.new(video: video).start }
-    assert_includes commands.sole, "-skip_frame"
-
-    sheet = Vips::Image.new_from_buffer(video.sprite_image.download, "")
-    grid = sheet.width / 160
-    assert_equal 12, grid
-    # A tile that was never filled is black
-    last = sheet.crop((grid - 1) * 160, (grid - 1) * sheet.height / grid, 160, sheet.height / grid)
-    assert_operator last.avg, :>, 40
-    assert_equal grid * grid, video.sprite_vtt.download.scan("-->").size
+    assert_equal 144, commands.count { |command| command.include?("-noaccurate_seek") }
+    assert commands.none? { |command| command.include?("-skip_frame") }
+    assert_full_sheet video
   end
 
-  test "seek-bar previews use every frame if the keyframes aren't enough" do
-    video = film("-f", "lavfi", "-i", "testsrc=size=160x90:rate=1:duration=1300", "-pix_fmt", "yuv420p", "-preset", "ultrafast")
-    commands = commands_of(failing: "-skip_frame") { GenerateSpriteService.new(video: video).start }
-    assert_equal 2, commands.size
+  test "seek-bar previews are filled when the sound goes on after the picture" do
+    video = film("-f", "lavfi", "-i", "testsrc=size=160x90:rate=1:duration=1000", "-f", "lavfi", "-i", "anullsrc=r=8000:d=1300",
+      "-pix_fmt", "yuv420p", "-g", "20", "-preset", "ultrafast")
+    video.update_columns(duration: 1300)
+    GenerateSpriteService.new(video: video).start
+    assert_full_sheet video
+  end
+
+  test "seek-bar previews read the film once if finding keyframes is slow" do
+    video = long_film("-g", "20")
+    with_constant(GenerateSpriteService, :SLOW_START, -1000) do
+      commands = commands_of { GenerateSpriteService.new(video: video).start }
+      assert_includes commands.sole, "-skip_frame"
+    end
+    assert_full_sheet video
+  end
+
+  test "seek-bar previews of a remote film read it once" do
+    video = long_film("-g", "20")
+    video.define_singleton_method(:local?) { false }
+    commands = commands_of { GenerateSpriteService.new(video: video).start }
+    assert_includes commands.sole, "-skip_frame"
+  end
+
+  test "seek-bar previews use every frame if nothing else works" do
+    video = long_film
+    commands = commands_of(failing: %w[-noaccurate_seek -skip_frame]) { GenerateSpriteService.new(video: video).start }
+    assert_equal 3, commands.size
     assert_predicate video.sprite_vtt, :attached?
+  end
+
+  test "a command that takes too long is stopped" do
+    started = Time.current
+    assert_raises(FfmpegCommand::Error) do
+      FfmpegCommand.run("-re", "-f", "lavfi", "-i", "testsrc=duration=30", "-f", "null", "-", failure: "Slow", timeout: 0.5)
+    end
+    assert_operator Time.current - started, :<, 5
   end
 
   test "an error hides the address of the file" do
@@ -66,17 +92,37 @@ class GeneratedPreviewsTest < ActiveSupport::TestCase
     Video.create!(title: "Film", library: @library, path: "film.mkv").tap(&:probe!)
   end
 
+  def long_film(*options)
+    film("-f", "lavfi", "-i", "testsrc=size=160x90:rate=1:duration=1300", "-pix_fmt", "yuv420p", *options, "-preset", "ultrafast")
+  end
+
+  # A tile that was never filled is black
+  def assert_full_sheet(video)
+    sheet = Vips::Image.new_from_buffer(video.sprite_image.download, "")
+    assert_equal [12 * 160, 12 * 90], [sheet.width, sheet.height]
+    assert_operator sheet.crop(11 * 160, 11 * 90, 160, 90).avg, :>, 40
+    assert_equal 144, video.sprite_vtt.download.scan("-->").size
+  end
+
+  def with_constant(owner, name, value)
+    old = owner.const_get(name)
+    silence_warnings { owner.const_set(name, value) }
+    yield
+  ensure
+    silence_warnings { owner.const_set(name, old) }
+  end
+
   def probe(attachment, entries)
     attachment.open { |file| IO.popen(["ffprobe", "-v", "error", "-show_entries", entries, "-of", "csv=p=0", file.path], &:read).strip }
   end
 
-  # The ffmpeg commands that were run. One with the failing option isn't, and fails.
-  def commands_of(failing: nil)
+  # The ffmpeg commands that were run. One with a failing option isn't, and fails.
+  def commands_of(failing: [])
     commands = []
     run = FfmpegCommand.method(:run)
     FfmpegCommand.define_singleton_method(:run) do |*arguments, **options|
       commands << arguments
-      raise FfmpegCommand::Error, "No" if arguments.include?(failing)
+      raise FfmpegCommand::Error, "No" if arguments.intersect?(failing)
 
       run.call(*arguments, **options)
     end

@@ -11,10 +11,17 @@ class GenerateSpriteService
   MIN_SPRITES = 81   # legacy default (9x9)
   MAX_SPRITES = 400  # cap sheet size (<=20x20)
 
-  # From this many seconds, only keyframes are decoded. That's many times faster, so a
+  # From this many seconds, the pictures are keyframes. That's many times faster, so a
   # restart costs little although the job starts again. A picture can be a few seconds
   # early, which would show in a shorter video.
   KEYFRAMES_FROM = 20 * 60
+
+  # Going straight to a keyframe takes a fraction of a second, even over a network. A
+  # file with no index has to be read up to it each time, and then reading the whole
+  # film once is quicker. So stop when they take longer than this many seconds each,
+  # after allowing for a slow start.
+  SECONDS_PER_SEEK = 2
+  SLOW_START = 20
 
   def initialize(video:)
     @video = video
@@ -80,19 +87,62 @@ class GenerateSpriteService
     Math.sqrt(available).floor
   end
 
-  # Single ffmpeg pass: sample one frame per interval, scale to thumb width, tile
-  # into a grid x grid sheet. No frame store, no ImageMagick.
+  # Tries the ways to make the sheet, the one that reads least first
   def generate_sprite_sheet(output_path, interval, grid)
-    return tile_frames(output_path, interval, grid) if @video.duration < KEYFRAMES_FROM
+    ways = [-> { tile_frames(output_path, interval, grid) }]
+    if @video.duration >= KEYFRAMES_FROM
+      ways.unshift(-> { tile_frames(output_path, interval, grid, only: %w[-skip_frame nokey]) })
+      # Opening a remote file hundreds of times would download its start each time. The
+      # system remembers that of a local file, or one on a network share.
+      ways.unshift(-> { tile_seeks(output_path, interval, grid) }) if @video.local?
+    end
 
     begin
-      tile_frames(output_path, interval, grid, only: %w[-skip_frame nokey])
+      ways.shift.call
     rescue FfmpegCommand::Error => e
-      Rails.logger.warn("#{e.message}. Trying again with every frame...")
-      tile_frames(output_path, interval, grid)
+      raise if ways.empty?
+
+      Rails.logger.warn("#{e.message}. Trying another way...")
+      retry
     end
   end
 
+  # Goes straight to the keyframe before the middle of each tile's time, so most of the
+  # film is never read. That's what takes the time when it's on a network share.
+  def tile_seeks(output_path, interval, grid)
+    count = grid * grid
+    started = now
+    Dir.mktmpdir("canister_tiles") do |dir|
+      count.times do |i|
+        left = SLOW_START + (i + 1) * SECONDS_PER_SEEK - (now - started)
+        raise FfmpegCommand::Error, "Finding keyframes in #{@video.path} is slow" unless left.positive?
+
+        tile = File.join(dir, "#{i}.jpg")
+        grab_keyframe(tile, (i + 0.5) * interval, timeout: left)
+        next if File.size?(tile)
+        raise FfmpegCommand::Error, "No keyframes at the start of #{@video.path}" if i.zero?
+
+        # Such as when the sound goes on after the picture
+        FileUtils.cp(File.join(dir, "#{i - 1}.jpg"), tile)
+      end
+
+      FfmpegCommand.run("-start_number", "0", "-i", File.join(dir, "%d.jpg"), "-vf", "tile=#{grid}x#{grid}",
+        "-frames:v", "1", "-qscale:v", "5", output_path, failure: "Couldn't put together the seek-bar previews of #{@video.path}")
+    end
+  end
+
+  # One thread, because each extra one reads another frame before it gives the first
+  def grab_keyframe(path, at, timeout:)
+    FfmpegCommand.run("-threads", "1", "-noaccurate_seek", "-ss", at.to_s, "-i", @video.ffmpeg_input, "-map", "0:V:0",
+      "-frames:v", "1", "-fps_mode", "passthrough", "-vf", "scale=#{THUMB_WIDTH}:-2", "-qscale:v", "2", path,
+      failure: "Couldn't read #{@video.path} at #{at.round}s", timeout: timeout)
+  end
+
+  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+  # Single ffmpeg pass: sample one frame per interval, scale to thumb width, tile
+  # into a grid x grid sheet. No frame store, no ImageMagick.
+  #
   # tpad repeats the last frame, for a tile after the last keyframe
   def tile_frames(output_path, interval, grid, only: [])
     input = @video.ffmpeg_input
