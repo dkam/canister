@@ -62,7 +62,7 @@
 
         <%# List view %>
         <div data-view-mode-target="listContainer" class="hidden">
-          <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+          <div class="<%= "hidden" if @cards.empty? %> bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
             <% @cards.each do |card| %>
               <% next concat(render("shows/row", card: card)) if card.is_a?(MediaGrid::Card) %>
               <% video = card %>
