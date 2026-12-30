@@ -179,6 +179,7 @@ To have something to show, Canister keeps the last 500 different errors in its d
 | `SECRET_KEY_BASE` | made on first run in Docker | Signs sessions and links |
 | `RAILS_MASTER_KEY` | — | Required in production if using encrypted credentials |
 | `SENTRY_DSN` | — | Where to report errors (see [Error Reporting](#error-reporting)) |
+| `SENTRY_TRACES_SAMPLE_RATE` | `1` | Share of timings to send with the errors, from `0` to `1` |
 | `PORT` | `3000` | Puma listen port |
 | `RAILS_MAX_THREADS` | `5` | Puma threads per worker |
 | `WEB_CONCURRENCY` | `2` | Puma worker processes |
@@ -188,6 +189,8 @@ To have something to show, Canister keeps the last 500 different errors in its d
 Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set it as `SENTRY_DSN` for both the web server and the worker. In `compose.yml`, uncomment the line for it. Without it, nothing is sent.
 
 Reports cover failed requests and jobs, files that a scan couldn't read, and videos that wouldn't play. They can contain file names and library addresses, but not cookies, form contents, passwords in addresses or S3 signatures.
+
+Splat also gets timings, so you can see which pages, jobs, queries and calls to remote libraries are slow. Every page and most jobs are timed, and one in twenty of what comes in floods: pictures, clips and the jobs a scan queues for each file. Video streams and polling aren't timed. Set `SENTRY_TRACES_SAMPLE_RATE` to send a smaller share of all of that, such as `0.2`, or `0` to send only errors. Queries are sent without the values in them, so not what you searched for.
 
 ### Database
 
