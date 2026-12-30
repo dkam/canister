@@ -233,7 +233,7 @@ A `Scan` is a library's latest scan: how far it has got, and how it ended. `Libr
 - Jobs keep the queue and priority they were added with, so changing a class's needs a migration for those that are waiting (`PutLongJobsLast`).
 - Opening a video's page moves its waiting jobs to the front (`JobQueue.hurry`), and adds none.
 - A restart puts running jobs back in the queue, and they start again. Seek-bar previews of anything over 20 minutes use keyframes, and for a file on a disk or a network share they go straight to each one instead of reading the film (`GenerateSpriteService#tile_seeks`), so that costs little.
-- Run ffmpeg through `FfmpegCommand` or `VideoCutter`, whose errors include what it said.
+- Run ffmpeg through `FfmpegCommand` or `VideoCutter`, whose errors include what it said. Give it a `timeout` where it seeks: in a damaged film, or one with no index, finding a moment can mean reading all of it.
 
 ## Paused Jobs
 

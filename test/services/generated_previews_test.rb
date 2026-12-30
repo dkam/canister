@@ -29,6 +29,32 @@ class GeneratedPreviewsTest < ActiveSupport::TestCase
     assert_match "matches no streams", error.message
   end
 
+  test "a hover preview gives up on a film that takes too long to read" do
+    video = film("-f", "lavfi", "-i", "testsrc=size=160x90:rate=25:duration=12", "-pix_fmt", "yuv420p")
+    with_constant(GeneratePreviewService, :SECONDS_ALLOWED, 0) do
+      error = assert_raises(VideoCutter::Error) { GeneratePreviewService.new(video: video).start }
+      assert_match "stopped after 0s", error.message
+    end
+    refute_predicate video.preview_clip, :attached?
+  end
+
+  test "a film that was only partly copied gets a picture from its start" do
+    video = film("-f", "lavfi", "-i", "testsrc2=size=160x90:rate=25:duration=60", "-pix_fmt", "yuv420p")
+    File.truncate("#{@dir}/film.mkv", File.size("#{@dir}/film.mkv") / 10)
+    ScreenshotService.generate(video)
+    assert_equal 3, video.screenshots.sole.timecode.to_f
+
+    error = assert_raises(FfmpegCommand::Error) { ScreenshotService.generate(video, seconds: 50) }
+    assert_match "film.mkv at 50s: there's no frame there", error.message
+  end
+
+  test "a picture is the film's full size" do
+    video = film("-f", "lavfi", "-i", "testsrc2=size=160x90:rate=25:duration=5", "-pix_fmt", "yuv420p")
+    ScreenshotService.generate(video)
+    picture = Vips::Image.new_from_buffer(video.screenshots.sole.image.download, "")
+    assert_equal [160, 90, 1], [picture.width, picture.height, video.screenshots.sole.timecode.to_f]
+  end
+
   test "a long film's seek-bar previews go straight to its keyframes, and fill the sheet" do
     # Keyframes 20 seconds apart, so there are fewer of them than tiles
     video = long_film("-g", "20")
