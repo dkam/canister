@@ -158,7 +158,7 @@
                    <%= "checked" if Array(params[:filter_people]).include?(person.id.to_s) %>
                    class="text-indigo-600 rounded focus:ring-indigo-500 dark:focus:ring-indigo-400"
                    data-action="change->filter#submit">
-            <span class="text-sm text-gray-700 dark:text-gray-300 truncate"><%= person.name %></span>
+            <span class="text-sm text-gray-700 dark:text-gray-300 truncate"><%= person.label %></span>
           </label>
         <% end %>
       </div>

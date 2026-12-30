@@ -22,13 +22,15 @@ class VideoMarker < ApplicationRecord
     person_ids.inject(all) { |markers, id| markers.where(id: unscoped.joins(:people).where(people: {id: id}).select(:id)) }
   }
 
-  # Each word has to be in the marker's title, its video's, or the name of a tag or person
+  # Each word has to be in the marker's title, its video's, or the name of a tag or person,
+  # whichever of their names it is
   scope :matching, ->(query) {
     query.split.inject(all) do |markers, word|
       like = "%#{sanitize_sql_like(word)}%"
       markers.where(id: unscoped.left_joins(:video, :tags, :people).where(<<~SQL, like: like).select(:id))
         video_markers.title LIKE :like ESCAPE '\\' OR media_items.title LIKE :like ESCAPE '\\'
         OR tags.name LIKE :like ESCAPE '\\' OR people.name LIKE :like ESCAPE '\\'
+        OR people.id IN (SELECT person_id FROM person_aliases WHERE name LIKE :like ESCAPE '\\')
       SQL
     end
   }

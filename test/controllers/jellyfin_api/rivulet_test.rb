@@ -344,13 +344,14 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
   test "finds videos and people" do
     film("Brazil")
     person = people(:person)
-    person.update_columns(name: "Sigourney Weaver")
+    person.update!(name: "Sigourney Weaver", alias_names: "Susan Weaver")
     @film.people << person
     assert_equal ["Alien"], titles(searchTerm: "ali", recursive: true, includeItemTypes: "Movie,Series,Episode,MusicVideo", limit: 50, fields: FIELDS)
 
     found = api(:get, "Persons", params: {searchTerm: "weaver", limit: 50})["Items"].sole
     assert_equal ["Alien"], titles(personIds: found["Id"], includeItemTypes: "Movie,Series", recursive: true, sortBy: "ProductionYear,SortName", sortOrder: "Descending,Ascending")
     assert_equal "Sigourney Weaver", api(:get, "Items/#{found["Id"]}")["Name"]
+    assert_equal [found], api(:get, "Persons", params: {searchTerm: "susan", limit: 50})["Items"]
   end
 
   test "shows a video with its people and markers" do
@@ -358,12 +359,19 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
     @film.video_markers.create!(seconds: 90.5, title: "The egg")
     item = api(:get, "Items/#{guid(@film)}")
 
-    assert_equal ["Person"], item["People"].map { |person| person["Name"] }
+    assert_equal [["Person", "Actor", ""]], item["People"].map { |person| person.values_at("Name", "Type", "Role") }
     assert_equal [{"Name" => "The egg", "StartPositionTicks" => 905_000_000}], item["Chapters"]
     source = item["MediaSources"].sole
     assert_equal ["mkv", true, %w[hevc eac3]], [source["Container"], source["SupportsDirectPlay"], source["MediaStreams"].map { |stream| stream["Codec"] }]
     api(:get, "Items/#{"0" * 32}")
     assert_response :not_found
+  end
+
+  test "says what people did in a video" do
+    Contribution.set_kinds(%w[actor director musician], person: people(:person), video: @film)
+
+    assert_equal [["Director", ""], ["Actor", "Musician"]],
+      api(:get, "Items/#{guid(@film)}")["People"].map { |person| person.values_at("Type", "Role") }
   end
 
   test "suggests the videos with the most tags in common" do

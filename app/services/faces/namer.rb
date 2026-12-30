@@ -2,16 +2,32 @@ module Faces
   # Records whose faces these are: they become faces the person is recognised by,
   # and the person is added to the video.
   class Namer
-    # The person for a form's person_id, or its name. A name already in use means
-    # that person, so typing it out doesn't make a second one.
-    def self.person_from(person_id: nil, name: nil)
+    # Several people go by the name, so somebody has to say which of them it is
+    class Ambiguous < StandardError
+      attr_reader :name, :people
+
+      def initialize(name, people)
+        @name = name
+        @people = people
+        super("#{people.size} people are called #{name}")
+      end
+    end
+
+    # The person for a form's person_id, a new one for its new_name, or whoever goes by
+    # its name. A name nobody has yet makes a new person.
+    def self.person_from(person_id: nil, new_name: nil, name: nil)
       return Person.find(person_id) if person_id.present?
 
-      name = name.to_s.squish
-      return if name.blank?
+      if new_name.blank?
+        name = name.to_s.squish
+        return if name.blank?
 
-      Person.where("LOWER(name) = ?", name.downcase).order(:created_at).first ||
-        Person.create!(name: name, skip_image_validation: true)
+        people = Person.called(name).order(:created_at).to_a
+        raise Ambiguous.new(name, people) if people.many?
+        return people.first if people.any?
+      end
+
+      Person.create!(name: new_name.presence || name)
     end
 
     def self.call(faces, person:, video:)

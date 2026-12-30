@@ -1,0 +1,50 @@
+<% content_for :title, "Edit #{@person.name_was.presence || "person"}" %>
+<% field = "w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+<% label = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+<% hint = "mt-1 text-xs text-gray-500 dark:text-gray-400" %>
+<% button = "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <div class="max-w-lg">
+    <%= form_with model: @person, class: "space-y-4" do |f| %>
+      <div>
+        <%= f.label :name, class: label %>
+        <%= f.text_field :name, required: true, autocomplete: "off", class: field %>
+        <% if @person.errors[:name].any? %>
+          <p role="alert" class="mt-1 text-xs text-red-700 dark:text-red-300">They need a name.</p>
+        <% end %>
+        <p class="<%= hint %>">The one they’re best known by.</p>
+      </div>
+      <div>
+        <%= f.label :alias_names, "Other names", class: label %>
+        <%= f.text_area :alias_names, rows: 4, class: field %>
+        <p class="<%= hint %>">One on each line, such as a birth name or another spelling. Searching for any of them finds this person.</p>
+      </div>
+      <div>
+        <%= f.label :note, class: label %>
+        <%= f.text_field :note, autocomplete: "off", placeholder: "Norwegian singer", class: field %>
+        <p class="<%= hint %>">Tells them apart from anyone with the same name. Only shown where you choose between people.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <%= f.submit "Save", class: button %>
+        <%= link_to "Cancel", @person, class: "text-sm text-gray-500 dark:text-gray-400 hover:underline" %>
+      </div>
+    <% end %>
+
+    <section class="mt-10">
+      <% name = @person.name_was.presence || "this person" %>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Merge someone into <%= name %></h2>
+      <p class="mt-1 mb-3 text-sm text-gray-600 dark:text-gray-400">
+        For when the same person is here twice. Their videos, faces and markers move here, and their name becomes one of the other names.
+      </p>
+      <%= form_with url: person_merge_path(@person), class: "flex gap-2",
+            data: {turbo_confirm: "Merge them into #{name}? This can’t be undone.", controller: "person-picker", person_picker_search_url_value: search_people_path(format: :json)} do |f| %>
+        <%= f.hidden_field :other_id, id: nil, data: {person_picker_target: "personId"} %>
+        <div class="min-w-0 flex-1">
+          <select data-person-picker-target="select" required aria-label="Person to merge" placeholder="Search people…"><option value=""></option></select>
+        </div>
+        <%= f.submit "Merge", class: "#{button} self-start" %>
+      <% end %>
+    </section>
+  </div>
+</div>

@@ -10,22 +10,24 @@
         <% else %>
           <span class="w-1 h-9"></span>
         <% end %>
-        <span class="font-medium"><%= match.person.name %></span>
+        <span class="font-medium"><%= match.person.label %></span>
         <span class="text-xs text-gray-500 dark:text-gray-400"><%= match.strong? ? "likely" : "maybe" %></span>
       <% end %>
     <% end %>
   </div>
 <% end %>
 
-<%= form_with url: form_url, method: :patch, class: "flex gap-2", data: {controller: "name-suggest", name_suggest_url_value: search_people_path(format: :json)} do |f| %>
-  <% list_id = dom_id(record, :names) %>
-  <%= f.text_field :name, id: dom_id(record, :name), required: true, autocomplete: "off", list: list_id,
-        placeholder: matches.any? ? "Someone else…" : "Who’s this?", "aria-label": "Name",
-        data: {action: "input->name-suggest#search", name_suggest_target: "input"},
-        class: "min-w-0 flex-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-1.5 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
-  <datalist id="<%= list_id %>" data-name-suggest-target="list"></datalist>
-  <%= f.button "Save", type: :submit, name: nil, class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium" %>
+<%= form_with url: form_url, method: :patch, class: "flex gap-2", data: {controller: "person-picker", person_picker_search_url_value: search_people_path(format: :json)} do |f| %>
+  <%= f.hidden_field :person_id, id: nil, data: {person_picker_target: "personId"} %>
+  <%= f.hidden_field :new_name, id: nil, data: {person_picker_target: "newName"} %>
+  <div class="min-w-0 flex-1">
+    <select data-person-picker-target="select" required aria-label="Name" placeholder="<%= matches.any? ? "Someone else…" : "Who’s this?" %>"><option value=""></option></select>
+  </div>
+  <%= f.button "Save", type: :submit, name: nil, class: "self-start bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium" %>
 <% end %>
+
+<%# Filled in when a name turns out to be several people's %>
+<div id="<%= dom_id(record, :which) %>"></div>
 
 <% if Setting.current.visage_enabled? %>
   <div id="<%= dom_id(record, :visage) %>" class="mt-2">

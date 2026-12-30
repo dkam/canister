@@ -53,7 +53,7 @@ export default class extends Controller {
     form.hidden = false
     button.setAttribute("aria-expanded", "true")
     this._placeForm(form, button)
-    form.querySelector("input[name=name]")?.focus({ preventScroll: true })
+    form.querySelector(".ts-control input")?.focus({ preventScroll: true })
   }
 
   async _look() {

@@ -61,6 +61,7 @@ Rails.application.routes.draw do
     resource :playback_problem, only: :create, controller: "videos/playback_problems"
     resource :seek_previews, only: :create, controller: "videos/seek_previews"
     resource :cast_check, only: :create, controller: "videos/cast_checks"
+    resources :contributions, only: :update, param: :person_id, controller: "videos/contributions"
     resources :video_markers, only: [:create, :edit, :update, :destroy] do
       resource :promotion, only: [:create, :destroy], controller: "video_markers/promotions"
     end
@@ -86,10 +87,11 @@ Rails.application.routes.draw do
   get "/scenes", to: redirect("/videos")
   get "/scenes/:id", to: redirect("/videos/%{id}")
 
-  resources :people, only: [:index, :show, :create] do
+  resources :people, only: [:index, :show, :create, :edit, :update] do
     collection do
       get :search
     end
+    resource :merge, only: :create, controller: "people/merges"
   end
 
   resources :faces, only: [:update, :destroy] do

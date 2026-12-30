@@ -12,5 +12,6 @@ pin "/npm/", to: "https://cdn.jsdelivr.net/npm/", preload: false
 pin "vtt_thumbnails", to: "vtt_thumbnails.js"
 pin "sprite_vtt", to: "sprite_vtt.js"
 pin "remote_select", to: "remote_select.js"
+pin "people_select", to: "people_select.js"
 pin "video_time", to: "video_time.js"
 pin_all_from "app/javascript/controllers", under: "controllers"

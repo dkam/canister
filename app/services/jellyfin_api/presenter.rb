@@ -82,13 +82,13 @@ class JellyfinApi::Presenter
     when Show
       items([record]).first.merge(
         Genres: genres(record),
-        People: people(Person.where(id: Person.joins(:videos).where(media_items: {id: record.episodes.select(:id)}).select(:id)).order(:name))
+        People: people(Contribution.where(video_id: record.episodes.select(:id)))
       )
     when Video
       items([record]).first.merge(
         Genres: genres(record),
         Studios: [record.studio].compact.map { |studio| {Name: studio.name, Id: guid(studio)} },
-        People: people(record.people),
+        People: people(record.contributions),
         Chapters: chapters(record),
         MediaSources: record.versions.map { |video| media_source(video) }
       )
@@ -347,9 +347,17 @@ class JellyfinApi::Presenter
 
   def genres(record) = record.tags.filter_map { |tag| tag.name.presence }
 
-  def people(people)
-    people.with_attached_image.map do |person|
-      {Name: person.name.to_s, Id: guid(person), Type: "Actor", Role: "", PrimaryImageTag: JellyfinApi::Picture.tag(person)}.compact
+  # Apps list actors as the cast, so everyone but a director is one. Someone who did
+  # both is there twice, which is how Jellyfin has it.
+  def people(contributions)
+    kinds = contributions.distinct.pluck(:person_id, :kind).group_by(&:first).transform_values { |rows| rows.map(&:last) }
+    Person.where(id: kinds.keys).with_attached_image.order(:name).flat_map do |person|
+      credits = kinds[person.id].partition { |kind| kind == "director" }
+      credits = {"Director" => credits.first, "Actor" => credits.last}.reject { |_type, kinds| kinds.empty? }
+      credits.map do |type, kinds|
+        role = kinds.include?("musician") ? "Musician" : ""
+        {Name: person.name.to_s, Id: guid(person), Type: type, Role: role, PrimaryImageTag: JellyfinApi::Picture.tag(person)}.compact
+      end
     end
   end
 

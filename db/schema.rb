@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -52,6 +52,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.index ["hashable_type", "hashable_id"], name: "index_checksums_on_hashable_type_and_hashable_id"
     t.index ["media_file_id", "checksum_type"], name: "index_checksums_unique_per_file", unique: true, where: "media_file_id IS NOT NULL"
     t.index ["media_file_id"], name: "index_checksums_on_media_file_id"
+  end
+
+  create_table "contributions", id: :uuid, force: :cascade do |t|
+    t.uuid "person_id", null: false
+    t.uuid "video_id", null: false
+    t.string "kind"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["person_id"], name: "index_contributions_on_person_id"
+    t.index ["video_id", "person_id", "kind"], name: "index_contributions_on_video_id_and_person_id_and_kind", unique: true
+    t.index ["video_id", "person_id"], name: "index_contributions_without_a_kind", unique: true, where: "kind IS NULL"
   end
 
   create_table "devices", id: :uuid, force: :cascade do |t|
@@ -274,7 +285,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   end
 
   create_table "people", id: :uuid, force: :cascade do |t|
-    t.string "aliases"
     t.date "birthdate"
     t.string "career_length"
     t.string "country"
@@ -293,6 +303,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.string "twitter"
     t.datetime "updated_at", null: false
     t.string "url"
+    t.string "note"
     t.index ["kind"], name: "index_people_on_kind"
     t.index ["name"], name: "index_people_on_name"
   end
@@ -304,11 +315,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.index ["video_marker_id"], name: "index_people_video_markers_on_video_marker_id"
   end
 
-  create_table "people_videos", id: false, force: :cascade do |t|
+  create_table "person_aliases", id: :uuid, force: :cascade do |t|
     t.uuid "person_id", null: false
-    t.uuid "video_id", null: false
-    t.index ["person_id"], name: "index_people_videos_on_person_id"
-    t.index ["video_id"], name: "index_people_videos_on_video_id"
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_person_aliases_on_name"
+    t.index ["person_id", "name"], name: "index_person_aliases_on_person_id_and_name", unique: true
   end
 
   create_table "scans", id: :uuid, force: :cascade do |t|
@@ -473,6 +486,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "contributions", "media_items", column: "video_id"
+  add_foreign_key "contributions", "people"
   add_foreign_key "devices", "users"
   add_foreign_key "face_groups", "media_items", column: "video_id"
   add_foreign_key "faces", "face_groups"
@@ -487,6 +502,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   add_foreign_key "media_items", "studios"
   add_foreign_key "people_video_markers", "people"
   add_foreign_key "people_video_markers", "video_markers"
+  add_foreign_key "person_aliases", "people"
   add_foreign_key "scans", "libraries"
   add_foreign_key "scraped_items", "studios"
   add_foreign_key "screenshots", "media_items", column: "video_id"
