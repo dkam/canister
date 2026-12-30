@@ -15,6 +15,7 @@ module FfmpegCommand
     hide.each { |address, name| output = output.gsub(address, name) }
     reason = output.scrub.strip.last(OUTPUT_LIMIT).presence || "ffmpeg said nothing"
     ended = status.signaled? ? "signal #{status.termsig}" : "exit #{status.exitstatus}"
+    ended = "stopped after #{timeout.round}s" if timeout && status.termsig == Signal.list["KILL"]
     raise Error, "#{failure} (#{ended}): #{reason}"
   end
 
