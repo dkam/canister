@@ -44,6 +44,31 @@ class VideoKindsControllerTest < ActionDispatch::IntegrationTest
     assert_empty shown
   end
 
+  test "the count and the message about finding nothing change with the filters" do
+    get videos_path
+    assert_select "turbo-frame#videos p", /4 items/
+
+    # What the browser asks for when a filter changes, which replaces only the frame
+    get videos_path(q: "nothing"), headers: {"Turbo-Frame" => "videos"}
+    assert_select "turbo-frame#videos" do
+      assert_select "p", "No items found"
+      assert_select "p", "No videos found."
+      assert_select "a[data-turbo-frame=_top][href=?]", videos_path, text: "Clear filters"
+    end
+  end
+
+  test "an empty Clips library says where clips come from" do
+    clips = Library.clips
+    get videos_path(library_id: clips.id)
+    assert_select "turbo-frame#videos p", "No clips yet."
+    assert_select "turbo-frame#videos a[data-turbo-frame=_top][href=?]", markers_path
+
+    create_item(Video, "a.mp4", library: clips)
+    get videos_path(library_id: clips.id, q: "nothing")
+    assert_select "p", text: "No clips yet.", count: 0
+    assert_select "p", "No videos found."
+  end
+
   test "a film's page lists its extras, and theirs lead back to it" do
     get video_path(@film)
     assert_select "#extras ##{dom_id(@extra)}"

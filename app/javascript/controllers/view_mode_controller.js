@@ -2,28 +2,42 @@ import { Controller } from "@hotwired/stimulus"
 
 const MODES = ["grid", "list", "wall"]
 
+// The buttons and lists are in a frame that filters replace, so each new one is set
+// as it arrives.
 export default class extends Controller {
   static values = { key: { type: String, default: "view-mode" } }
   static targets = ["gridContainer", "listContainer", "wallContainer", "gridBtn", "listBtn", "wallBtn"]
 
-  connect() {
-    const saved = localStorage.getItem(`canister-${this.keyValue}`) || "grid"
-    this._apply(saved)
+  gridContainerTargetConnected(element) { this._show(element, "grid") }
+  listContainerTargetConnected(element) { this._show(element, "list") }
+  wallContainerTargetConnected(element) { this._show(element, "wall") }
+  gridBtnTargetConnected(element) { this._mark(element, "grid") }
+  listBtnTargetConnected(element) { this._mark(element, "list") }
+  wallBtnTargetConnected(element) { this._mark(element, "wall") }
+
+  grid() { this._choose("grid") }
+  list() { this._choose("list") }
+  wall() { this._choose("wall") }
+
+  get _mode() {
+    return localStorage.getItem(`canister-${this.keyValue}`) || "grid"
   }
 
-  grid() { this._apply("grid") }
-  list() { this._apply("list") }
-  wall() { this._apply("wall") }
+  _choose(chosen) {
+    localStorage.setItem(`canister-${this.keyValue}`, chosen)
 
-  _apply(mode) {
-    localStorage.setItem(`canister-${this.keyValue}`, mode)
-
-    MODES.forEach(m => {
-      const container = this[`${m}ContainerTarget`]
-      const btn = this[`${m}BtnTarget`]
-      if (container) container.classList.toggle("hidden", m !== mode)
-      if (btn) btn.classList.toggle("bg-white", m === mode)
-      if (btn) btn.classList.toggle("text-gray-900", m === mode)
+    MODES.forEach(mode => {
+      this[`${mode}ContainerTargets`].forEach(element => this._show(element, mode))
+      this[`${mode}BtnTargets`].forEach(element => this._mark(element, mode))
     })
+  }
+
+  _show(container, mode) {
+    container.classList.toggle("hidden", mode !== this._mode)
+  }
+
+  _mark(button, mode) {
+    button.classList.toggle("bg-white", mode === this._mode)
+    button.classList.toggle("text-gray-900", mode === this._mode)
   }
 }

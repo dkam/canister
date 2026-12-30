@@ -11,6 +11,8 @@ class VideosController < ApplicationController
 
     @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)
+    library = @libraries.find { |library| library.id == params[:library_id] } if @cards.empty?
+    @no_clips = library&.clips? && library.videos.none?
     @studios = Studio.order(:name)
     @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
