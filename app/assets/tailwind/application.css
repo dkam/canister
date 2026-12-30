@@ -428,8 +428,10 @@
   z-index: 2;
 }
 
-/* TomSelect dark mode overrides */
-.dark .ts-wrapper .ts-control {
+/* TomSelect dark mode overrides. While someone types in a picker for one item, TomSelect
+   turns the box white with a longer selector, so the second one here is needed to win. */
+.dark .ts-wrapper .ts-control,
+.dark .ts-wrapper.single.input-active .ts-control {
   background-color: var(--color-gray-800);
   border-color: var(--color-gray-600);
   color: var(--color-gray-100);
