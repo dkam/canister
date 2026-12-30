@@ -5,7 +5,9 @@ class Video < MediaItem
   has_one_attached :sprite_image
   has_one_attached :sprite_vtt
 
-  has_and_belongs_to_many :people, join_table: :people_videos
+  has_many :contributions, dependent: :delete_all
+  # Someone who did two things in it has two contributions
+  has_many :people, -> { distinct }, through: :contributions
   has_one :gallery, as: :ownable, dependent: :nullify
   has_many :video_markers, -> { order(seconds: :asc) }, dependent: :destroy
   # For a video made from a marker. The marker outlives it.

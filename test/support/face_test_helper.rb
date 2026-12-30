@@ -30,7 +30,7 @@ module FaceTestHelper
     group
   end
 
-  def person_named(name) = Person.create!(name: name, skip_image_validation: true)
+  def person_named(name) = Person.create!(name: name)
 
   # Swaps a class method for the length of a block
   def with_method(object, name, replacement)

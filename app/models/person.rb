@@ -2,7 +2,11 @@ class Person < ApplicationRecord
   include Filterable
 
   has_one_attached :image
-  has_and_belongs_to_many :videos, join_table: :people_videos
+  has_many :contributions, dependent: :delete_all
+  # Someone who did two things in a video has two contributions to it
+  has_many :videos, -> { distinct }, through: :contributions
+  # Every other name they go by. Their main name is the one they're best known by.
+  has_many :aliases, -> { order(:name) }, class_name: "PersonAlias", dependent: :delete_all, autosave: true, inverse_of: :person
   has_and_belongs_to_many :galleries
   has_and_belongs_to_many :video_markers
 
@@ -24,12 +28,57 @@ class Person < ApplicationRecord
   # The faces this person is recognised by
   has_many :faces, dependent: :destroy
 
-  attr_accessor :skip_image_validation
-  validate :image_attached, unless: :skip_image_validation
+  validates :name, presence: true, if: :name_changed?
 
-  scoped_search on: [:name, :birthdate, :ethnicity]
+  normalizes :name, :note, with: ->(text) { text.squish.presence }
+
+  scoped_search on: [:name, :note, :birthdate, :ethnicity]
+  scoped_search relation: :aliases, on: :name
+
+  # Everyone who goes by exactly this name, whether or not it's their main one
+  scope :called, ->(name) {
+    where("LOWER(people.name) = :name OR people.id IN (SELECT person_id FROM person_aliases WHERE LOWER(name) = :name)",
+      name: name.to_s.squish.downcase)
+  }
+
+  # For picking someone while typing. Each word has to be in one of their names or their
+  # note, and whoever is called exactly that comes first.
+  scope :matching, ->(query) {
+    query = query.to_s.squish
+    people = query.split.inject(where.not(name: [nil, ""])) do |matches, word|
+      matches.where(<<~SQL, like: "%#{sanitize_sql_like(word)}%")
+        people.name LIKE :like ESCAPE '\\' OR people.note LIKE :like ESCAPE '\\'
+        OR people.id IN (SELECT person_id FROM person_aliases WHERE name LIKE :like ESCAPE '\\')
+      SQL
+    end
+    people.order(Arel.sql(sanitize_sql([<<~SQL, query: query.downcase])), :name, :created_at)
+      CASE WHEN LOWER(people.name) = :query THEN 0
+      WHEN people.id IN (SELECT person_id FROM person_aliases WHERE LOWER(name) = :query) THEN 1 ELSE 2 END
+    SQL
+  }
 
   scope :filter_favorites, ->(favorite) { where(favorite: favorite) }
+
+  # Their name, with the note that tells them apart from anyone who shares it. For where
+  # someone is choosing between people. Everywhere else the name is enough.
+  def label = note.present? ? "#{display_name} (#{note})" : display_name
+
+  def display_name = name.presence || "Unnamed"
+
+  # Their aliases as text, one to a line
+  def alias_names = aliases.reject(&:marked_for_destruction?).map(&:name).join("\n")
+
+  def alias_names=(text)
+    names = text.to_s.lines.map(&:squish).compact_blank.uniq(&:downcase)
+    aliases.each { |known| known.mark_for_destruction unless names.include?(known.name) }
+    add_aliases(names)
+  end
+
+  # Leaves out any they already go by
+  def add_aliases(names)
+    known = [name, *aliases.reject(&:marked_for_destruction?).map(&:name)].compact.map(&:downcase)
+    names.compact_blank.uniq(&:downcase).each { |other| aliases.build(name: other) unless known.include?(other.downcase) }
+  end
 
   def age(date: Date.today)
     a = date.year - birthdate.year
@@ -47,11 +96,5 @@ class Person < ApplicationRecord
   # The face their picture was copied from. They may have a picture from elsewhere.
   def primary_face?(face)
     image.attached? && face.crop.attached? && image.checksum == face.crop.checksum
-  end
-
-  private
-
-  def image_attached
-    errors.add(:image, "is empty") unless image.attached?
   end
 end

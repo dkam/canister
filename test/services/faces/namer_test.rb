@@ -14,6 +14,17 @@ class Faces::NamerTest < ActiveSupport::TestCase
     assert_nil Faces::Namer.person_from(name: " ")
   end
 
+  test "an alias finds its person, but a name that several have doesn't choose between them" do
+    annie = person_named("Annie")
+    annie.update!(alias_names: "Anne Strand")
+    assert_equal annie, Faces::Namer.person_from(name: "anne strand")
+
+    namesake = Faces::Namer.person_from(new_name: "Annie")
+    refute_equal annie, namesake
+    error = assert_raises(Faces::Namer::Ambiguous) { Faces::Namer.person_from(name: "annie") }
+    assert_equal [annie, namesake], error.people
+  end
+
   test "a new name makes a new person" do
     assert_difference("Person.count") { assert_equal "Robyn", Faces::Namer.person_from(name: "Robyn").name }
   end

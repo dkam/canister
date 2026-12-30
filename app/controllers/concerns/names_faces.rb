@@ -2,9 +2,10 @@
 module NamesFaces
   private
 
-  # Yields for the streams that show the faces as named
-  def name_faces(faces, video:)
-    person = Faces::Namer.person_from(person_id: params[:person_id], name: params[:name])
+  # Yields for the streams that show the faces as named. The record is the face or the
+  # group whose form this came from.
+  def name_faces(faces, record:, video:)
+    person = Faces::Namer.person_from(person_id: params[:person_id], new_name: params[:new_name], name: params[:name])
     return head :unprocessable_entity unless person
 
     # Keep where a new person was looked up
@@ -18,6 +19,9 @@ module NamesFaces
       turbo_stream.replace("person-cards", partial: "videos/person_cards", locals: {video: video}),
       turbo_stream.replace("cast-check", partial: "videos/cast_checks/panel", locals: {video: video})
     ]
+  rescue Faces::Namer::Ambiguous => e
+    render turbo_stream: turbo_stream.update(helpers.dom_id(record, :which), partial: "faces/which_person",
+      locals: {name: e.name, people: e.people, form_url: url_for(record), url: params[:url]})
   end
 
   def ask_visage_about(face, form_url:, target:)

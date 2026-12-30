@@ -1,4 +1,4 @@
-<% content_for :title, @person.name %>
+<% content_for :title, @person.display_name %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
   <div class="lg:flex lg:gap-8">
@@ -8,7 +8,13 @@
       <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
         <%= render "people/picture", person: @person %>
         <div class="p-4">
-          <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100"><%= @person.name %></h1>
+          <div class="flex items-start justify-between gap-3">
+            <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100 break-words min-w-0"><%= @person.display_name %></h1>
+            <%= link_to "Edit", edit_person_path(@person), class: "mt-1 text-sm text-indigo-600 dark:text-indigo-400 hover:underline" %>
+          </div>
+          <% if @person.note.present? %>
+            <p class="text-sm text-gray-500 dark:text-gray-400"><%= @person.note %></p>
+          <% end %>
           <% if @person.favorite %>
             <span class="text-amber-400 text-sm">★ Favorite</span>
           <% end %>
@@ -50,10 +56,12 @@
                 <dd class="font-medium text-gray-900 dark:text-gray-100"><%= @person.career_length %></dd>
               </div>
             <% end %>
-            <% if @person.aliases.present? %>
+            <% if @person.aliases.any? %>
               <div>
-                <dt class="text-gray-500 dark:text-gray-400 mb-1">Aliases</dt>
-                <dd class="font-medium text-gray-900 dark:text-gray-100 text-xs"><%= @person.aliases %></dd>
+                <dt class="text-gray-500 dark:text-gray-400 mb-1">Also known as</dt>
+                <% @person.aliases.each do |other| %>
+                  <dd class="font-medium text-gray-900 dark:text-gray-100 break-words"><%= other.name %></dd>
+                <% end %>
               </div>
             <% end %>
           </dl>

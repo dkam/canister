@@ -64,7 +64,9 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
   # GET /jellyfin/Persons
   def people
     people = Person.joins(:videos).distinct.where.not(name: [nil, ""]).with_attached_image
-    list named(people).map { |person| presenter.person(person) }
+    # By any of their names
+    people = people.where(id: Person.matching(query["searchterm"]).reorder(nil).select(:id)) if query["searchterm"].present?
+    list limited(people).map { |person| presenter.person(person) }
   end
 
   # GET /jellyfin/Items/Filters
@@ -90,6 +92,10 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
   def named(records)
     name = query["searchterm"].presence
     records = records.where("name LIKE ? ESCAPE '\\'", "%#{Video.sanitize_sql_like(name)}%") if name
+    limited(records)
+  end
+
+  def limited(records)
     records = records.limit(query["limit"].to_i.clamp(0..)) if query["limit"].present?
     records.order(:name, :id)
   end

@@ -1,0 +1,15 @@
+<%# Locals: video, person, kinds (what they did in it, often nothing) %>
+<details class="mt-1 text-xs">
+  <summary class="cursor-pointer text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400">
+    <%= kinds.map(&:humanize).to_sentence.presence || "Add role" %>
+  </summary>
+  <%= form_with url: video_contribution_path(video, person), method: :patch, class: "mt-1 space-y-1" do |f| %>
+    <% Contribution.kinds.each_key do |kind| %>
+      <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+        <%= check_box_tag "kinds[]", kind, kinds.include?(kind), id: nil, class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500" %>
+        <%= kind.humanize %>
+      </label>
+    <% end %>
+    <%= f.button "Save", type: :submit, name: nil, "aria-label": "Save what #{person.display_name} did", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded px-2 py-1 font-medium" %>
+  <% end %>
+</details>

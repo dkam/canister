@@ -41,6 +41,9 @@ class ExportService
       json[:details] = video.details if video.details
       json[:gallery_id] = video.gallery.id if video.gallery
       json[:people] = get_names(video.people) unless get_names(video.people).empty?
+      # Names alone can't tell two people who share one apart
+      contributions = video.contributions.map { |contribution| {person_id: contribution.person_id, kind: contribution.kind}.compact }
+      json[:contributions] = contributions if contributions.any?
       json[:tags] = get_names(video.tags) unless get_names(video.tags).empty?
 
       if video.video_markers.count > 0
@@ -51,7 +54,8 @@ class ExportService
             title: marker.title,
             seconds: marker.seconds,
             tags: get_names(marker.tags),
-            people: get_names(marker.people)
+            people: get_names(marker.people),
+            person_ids: marker.person_ids
           }
           marker_json[:end_seconds] = marker.end_seconds if marker.end_seconds.present?
           json[:markers].push(marker_json)
@@ -121,7 +125,8 @@ class ExportService
       json[:career_length] = person.career_length if person.career_length
       json[:tattoos] = person.tattoos if person.tattoos
       json[:piercings] = person.piercings if person.piercings
-      json[:aliases] = person.aliases if person.aliases
+      json[:note] = person.note if person.note
+      json[:aliases] = person.aliases.map(&:name) if person.aliases.any?
       json[:favorite] = person.favorite
       json[:image] = Base64.encode64(person.image.download) if person.image.attached?
 
@@ -163,6 +168,7 @@ class ExportService
       json = {}
       json[:title] = gallery.title if gallery.title
       json[:people] = get_names(gallery.people) unless get_names(gallery.people).empty?
+      json[:person_ids] = gallery.person_ids if gallery.person_ids.any?
 
       next if json.empty?
 

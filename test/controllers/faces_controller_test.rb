@@ -77,6 +77,21 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target='cast-check'] button", text: "Look for others in this video"
   end
 
+  test "asks which person it is when several have the name" do
+    face = Face.create_from!(found_face(1), video: @video)
+    annie = person_named("Annie")
+    annie.update!(note: "Norwegian singer")
+    person_named("Annie")
+
+    assert_no_difference("Person.count") { patch face_path(face), params: {name: "Annie"}, as: :turbo_stream }
+    assert_nil face.reload.person
+    assert_select "turbo-stream[target='which_face_#{face.id}'] button", 3
+    assert_select "button", text: "Annie (Norwegian singer) · 0 videos"
+
+    assert_difference("Person.count") { patch face_path(face), params: {person_id: "", new_name: "Annie"}, as: :turbo_stream }
+    refute_equal annie, face.reload.person
+  end
+
   test "a face can't be saved without a name" do
     face = Face.create_from!(found_face(1), video: @video)
     patch face_path(face), params: {name: ""}, as: :turbo_stream
@@ -139,10 +154,10 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
 
     get video_path(@video)
     assert_response :success
-    assert_select "#cast-check [id^=face_group_] input[name=name]", 2
+    assert_select "#cast-check [id^=face_group_] input[name=new_name]", 2
 
     patch face_group_path(named), params: {name: "Annie"}, as: :turbo_stream
-    assert_select "turbo-stream[target='cast-check'] [id^=face_group_] input[name=name]", 1
+    assert_select "turbo-stream[target='cast-check'] [id^=face_group_] input[name=new_name]", 1
 
     delete face_group_path(skipped), as: :turbo_stream
     assert_select "turbo-stream[target='cast-check']", text: /No one else to name/

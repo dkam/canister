@@ -45,6 +45,24 @@ class ImageExportImportTest < ActiveSupport::TestCase
       [copy.title, copy.seconds, copy.end_seconds, copy.tag_list, copy.people.map(&:name)]
   end
 
+  test "people who share a name come back as themselves, with their aliases and what they did" do
+    video = videos(:video)
+    video.checksums.create!(checksum_type: :opensubtitles, hash_value: "cd" * 8)
+    annie, namesake = 2.times.map { Person.create!(name: "Annie") }
+    annie.update!(note: "Norwegian singer", alias_names: "Anne, Strand\nAnne S")
+    Contribution.set_kinds(%w[director musician], person: annie, video: video)
+    video_markers(:marker).update!(people: [namesake])
+
+    ExportService.new.start
+    [MediaItem, Tag, Person, Studio].each(&:destroy_all)
+    ImportService.new.start
+
+    copy = Person.find(annie.id)
+    assert_equal ["Norwegian singer", ["Anne S", "Anne, Strand"]], [copy.note, copy.aliases.map(&:name)]
+    assert_equal [[annie.id, "director"], [annie.id, "musician"]], Video.find(video.id).contributions.pluck(:person_id, :kind).sort
+    assert_equal [namesake.id], VideoMarker.find(video_markers(:marker).id).person_ids
+  end
+
   private
 
   def redefine(name, value)

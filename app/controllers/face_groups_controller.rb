@@ -5,7 +5,7 @@ class FaceGroupsController < ApplicationController
 
   # PATCH /face_groups/:id
   def update
-    name_faces(@group.faces, video: @group.video) { [] }
+    name_faces(@group.faces, record: @group, video: @group.video) { [] }
   end
 
   # DELETE /face_groups/:id — not someone worth naming

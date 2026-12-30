@@ -5,7 +5,7 @@ class FacesController < ApplicationController
 
   # PATCH /faces/:id
   def update
-    name_faces([@face], video: @face.video) do |person|
+    name_faces([@face], record: @face, video: @face.video) do |person|
       [turbo_stream.replace(@face, partial: "videos/frame_faces/named", locals: {face: @face, person: person})]
     end
   end

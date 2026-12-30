@@ -22,6 +22,7 @@ class ImportService
   def import_people
     people = []
     images = {}
+    aliases = {}
 
     @mappings["people"].each.with_index(1) { |personJSON, index|
       id = personJSON["id"]
@@ -46,7 +47,10 @@ class ImportService
       person.career_length = json["career_length"]
       person.tattoos = json["tattoos"]
       person.piercings = json["piercings"]
-      person.aliases = json["aliases"]
+      person.note = json["note"]
+      # Exports from before aliases had rows of their own have them in one line of text
+      other_names = json["aliases"].is_a?(String) ? json["aliases"].split(/[,;\n]/) : json["aliases"].to_a
+      aliases[id] = other_names.map(&:squish) if other_names.any?
       person.favorite = json["favorite"]
 
       images[id] = json["image"] if json["image"].present?
@@ -55,6 +59,10 @@ class ImportService
 
     Rails.logger.info("Importing people...")
     Person.import(people, validate: false)
+    Person.where(id: aliases.keys).find_each do |person|
+      person.add_aliases(aliases[person.id])
+      person.save!(validate: false)
+    end
 
     Rails.logger.info("Attaching person images...")
     images.each do |id, base64_data|
@@ -135,7 +143,7 @@ class ImportService
       if json
         gallery.title = json["title"]
 
-        people = get_people(json["people"])
+        people = get_people(json["people"], json["person_ids"])
         if people
           gallery.people = people
         end
@@ -238,8 +246,10 @@ class ImportService
           end
         end
 
-        people = get_people(json["people"])
-        if people
+        contributions = get_contributions(json["contributions"])
+        if contributions.any?
+          video.contributions = contributions
+        elsif (people = get_people(json["people"]))
           video.people = people
         end
 
@@ -261,7 +271,7 @@ class ImportService
             marker_tags = get_tags([marker["primary_tag"], *marker["tags"]].compact.uniq)
             new_marker.tags = marker_tags if marker_tags
 
-            marker_people = get_people(marker["people"])
+            marker_people = get_people(marker["people"], marker["person_ids"])
             new_marker.people = marker_people if marker_people
 
             video.video_markers << new_marker
@@ -352,7 +362,9 @@ class ImportService
     tags
   end
 
-  def get_people(person_names)
+  # Exports from before people could share a name don't have the ids
+  def get_people(person_names, person_ids = nil)
+    return Person.where(id: person_ids) if person_ids.present?
     return nil if person_names.blank?
 
     people = Person.where(name: person_names)
@@ -363,6 +375,12 @@ class ImportService
     }
 
     people
+  end
+
+  def get_contributions(contributions)
+    known = Person.where(id: contributions.to_a.pluck("person_id")).ids.to_set
+    contributions.to_a.select { |json| known.include?(json["person_id"]) }
+      .map { |json| Contribution.new(person_id: json["person_id"], kind: json["kind"]) }
   end
 
   def detect_mime(data)

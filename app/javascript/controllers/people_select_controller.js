@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { remoteSelect } from "remote_select"
+import { peopleSelect } from "people_select"
 
 // TomSelect-based multi-select for people.
 // Values: url (PATCH video endpoint), searchUrl (GET /people/search.json), createUrl (POST /people)
@@ -9,7 +9,7 @@ export default class extends Controller {
   connect() {
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
 
-    this.ts = remoteSelect(this.element.querySelector("select"), {
+    this.ts = peopleSelect(this.element.querySelector("select"), {
       searchUrl: this.searchUrlValue,
       createUrl: this.createUrlValue,
       onChange: () => {
@@ -29,11 +29,6 @@ export default class extends Controller {
           }
         })
       },
-      render: {
-        option_create: (data, escape) => {
-          return `<div class="create">Add <strong>${escape(data.input)}</strong>&hellip;</div>`
-        }
-      }
     })
   }
 

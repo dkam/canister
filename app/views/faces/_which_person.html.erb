@@ -1,0 +1,11 @@
+<%# Locals: name, people (everyone who goes by it), form_url, url (where they were looked up, if they were) %>
+<div class="mt-2">
+  <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Which <%= name %>?</p>
+  <div class="flex flex-wrap gap-2">
+    <% style = "px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm hover:border-indigo-500" %>
+    <% people.each do |person| %>
+      <%= button_to "#{person.label} · #{pluralize(person.videos.count, "video")}", form_url, method: :patch, params: {person_id: person.id, url: url}.compact, class: style %>
+    <% end %>
+    <%= button_to "Someone new", form_url, method: :patch, params: {new_name: name, url: url}.compact, class: style %>
+  </div>
+</div>
