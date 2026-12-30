@@ -66,6 +66,18 @@ class ImageExportImportTest < ActiveSupport::TestCase
     assert_equal [namesake.id], VideoMarker.find(video_markers(:marker).id).person_ids
   end
 
+  test "a band comes back with its members" do
+    band = Person.create!(name: "Massive Attack", kind: :group, members: [people(:person)])
+
+    ExportService.new.start
+    [MediaItem, Tag, Person, Studio].each(&:destroy_all)
+    ImportService.new.start
+
+    copy = Person.find(band.id)
+    assert_predicate copy, :kind_group?
+    assert_equal ["Person"], copy.members.map(&:name)
+  end
+
   private
 
   def redefine(name, value)

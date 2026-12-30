@@ -22,7 +22,7 @@ class PeopleController < ApplicationController
 
   # PATCH /people/:id
   def update
-    if @person.update(params.require(:person).permit(:name, :note, :alias_names))
+    if @person.update(person_params)
       redirect_to @person
     else
       render :edit, status: :unprocessable_entity
@@ -54,5 +54,12 @@ class PeopleController < ApplicationController
 
   def set_person
     @person = Person.find(params[:id])
+  end
+
+  # The members are in the form even while they're hidden. Without this, new ones would
+  # be made for a group that isn't one.
+  def person_params
+    permitted = params.require(:person).permit(:name, :note, :alias_names, :kind, member_choices: [])
+    (permitted.fetch(:kind, @person.kind) == "group") ? permitted : permitted.except(:member_choices)
   end
 end

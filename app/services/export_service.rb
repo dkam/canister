@@ -129,6 +129,8 @@ class ExportService
       json[:note] = person.note if person.note
       json[:aliases] = person.aliases.map(&:name) if person.aliases.any?
       json[:favorite] = person.favorite
+      json[:kind] = person.kind if person.kind_group?
+      json[:member_ids] = person.member_ids if person.members.any?
       json[:image] = Base64.encode64(person.image.download) if person.image.attached?
 
       next if json.empty?
