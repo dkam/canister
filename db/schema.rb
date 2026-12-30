@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -400,6 +400,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
     t.boolean "loop_markers", default: false, null: false
   end
 
+  create_table "shares", id: :uuid, force: :cascade do |t|
+    t.uuid "video_id", null: false
+    t.string "token", null: false
+    t.string "title", null: false
+    t.datetime "expires_at"
+    t.string "state", default: "waiting", null: false
+    t.integer "play_count", default: 0, null: false
+    t.datetime "last_played_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_shares_on_expires_at"
+    t.index ["token"], name: "index_shares_on_token", unique: true
+    t.index ["video_id"], name: "index_shares_on_video_id"
+  end
+
   create_table "show_sources", id: :uuid, force: :cascade do |t|
     t.uuid "show_id", null: false
     t.uuid "jellyfin_server_id"
@@ -515,6 +530,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
   add_foreign_key "screenshots", "media_items", column: "video_id"
   add_foreign_key "seasons", "shows"
   add_foreign_key "sessions", "users"
+  add_foreign_key "shares", "media_items", column: "video_id"
   add_foreign_key "show_sources", "jellyfin_servers"
   add_foreign_key "show_sources", "shows"
   add_foreign_key "taggings", "tags"

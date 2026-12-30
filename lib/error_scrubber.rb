@@ -9,6 +9,9 @@ module ErrorScrubber
 
   JELLYFIN_TOKEN = /(?<=[?&]|&amp;)(ApiKey|api_key)=[^&\s"'<>]+/i
 
+  # A shared video's address opens it for anyone
+  SHARED_LINK = %r{(?<=/s/)[A-Za-z0-9]{32}}
+
   # In an Authorization header: Jellyfin's Token="…", or Basic and Bearer
   HEADER = /\b(Token=")[^"]+|\b((?:Basic|Bearer) )[\w\-.~+\/=]{15,}/i
 
@@ -16,6 +19,7 @@ module ErrorScrubber
   def self.call(event)
     event.message = scrub(event.message) if event.message
     event.exception&.values&.each { |error| error.value = scrub(error.value) }
+    scrub_request(event)
     event
   end
 
@@ -29,12 +33,17 @@ module ErrorScrubber
   # page's queries, but only the last 100 are kept, so leave it the spans.
   def self.transaction(event)
     event.breadcrumbs = nil
+    scrub_request(event)
     event.contexts = scrub_all(event.contexts)
     event.spans = event.spans.reject { |span| span[:op] == SIGNED_LINK }.map do |span|
       span = span.merge(description: span[:description].gsub(SQL_VALUE, "?")) if span[:op].to_s.start_with?("db.") && span[:description]
       scrub_all(span)
     end
     event
+  end
+
+  def self.scrub_request(event)
+    event.request.url = scrub(event.request.url) if event.request&.url
   end
 
   def self.scrub_all(value)
@@ -48,6 +57,6 @@ module ErrorScrubber
 
   def self.scrub(text)
     text.to_s.scrub.gsub(PASSWORD, "[FILTERED]@").gsub(SIGNATURE, '\1=[FILTERED]').gsub(JELLYFIN_TOKEN, '\1=[FILTERED]')
-      .gsub(HEADER, '\1\2[FILTERED]')
+      .gsub(SHARED_LINK, "[FILTERED]").gsub(HEADER, '\1\2[FILTERED]')
   end
 end

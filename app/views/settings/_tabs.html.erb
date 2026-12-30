@@ -6,7 +6,8 @@
        "Libraries" => libraries_path,
        "Jobs" => jobs_path,
        "Sign-in" => settings_sign_in_path,
-       "Devices" => settings_devices_path
+       "Devices" => settings_devices_path,
+       "Shared links" => settings_shares_path
      }.each do |name, path| %>
     <%# A tab stays marked on the pages beneath it, such as one library's %>
     <% current = request.path == path ? "page" : ("true" if path != settings_path && request.path.start_with?("#{path}/")) %>

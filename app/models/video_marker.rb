@@ -58,10 +58,12 @@ class VideoMarker < ApplicationRecord
     PromoteMarkerJob.perform_later(id)
   end
 
-  # For its own page, and the page of the video it's in
+  # For its own page, the page of the video it's in, and whoever is waiting to share it
   def broadcast_promotion
     broadcast_replace_to video, target: ActionView::RecordIdentifier.dom_id(self, :promotion),
       partial: "video_markers/promotion", locals: {marker: reload}
+    # The page that waits for it to be made, to share it
+    broadcast_refresh_to self, :share
   end
 
   # Times as people write them, such as 1:02:03.5

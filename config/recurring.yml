@@ -16,6 +16,10 @@ development:
   resume_paused_jobs:
     class: ResumePausedJobsJob
     schedule: every minute
+  # They stop working the moment they expire. This deletes the files made for them.
+  clear_expired_shares:
+    command: "Share.expired.destroy_all"
+    schedule: every hour at minute 42
 
 production:
   clear_solid_queue_finished_jobs:
@@ -27,3 +31,7 @@ production:
   resume_paused_jobs:
     class: ResumePausedJobsJob
     schedule: every minute
+  # They stop working the moment they expire. This deletes the files made for them.
+  clear_expired_shares:
+    command: "Share.expired.destroy_all"
+    schedule: every hour at minute 42

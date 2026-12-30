@@ -14,6 +14,12 @@
       <%= render "videos/episode", video: @video if @video.season %>
       <%= render "shared/item_heading", item: @video %>
       <%= render "clip_source", video: @video %>
+      <p class="mb-4 text-sm">
+        <%= link_to "Share", video_shares_path(@video), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        <% if (links = @video.shares.live.count).positive? %>
+          <span class="text-gray-500 dark:text-gray-400">· <%= pluralize(links, "link") %></span>
+        <% end %>
+      </p>
       <% if (film = @video.film) %>
         <p class="-mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">Extra from <%= link_to film.display_title, video_path(film), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
       <% end %>

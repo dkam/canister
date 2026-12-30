@@ -17,6 +17,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
 - Watch on an Apple TV with [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), through a Jellyfin-compatible API
+- Share a video, or a marked part of one, through a link that expires and needs no sign-in
 - Ask Claude how your libraries, scans and jobs are doing, or why a video won't play
 - Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
 
@@ -149,6 +150,14 @@ Canister answers apps made for Jellyfin. It has been built for [Rivulet](https:/
 Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
 
 Canister isn't affiliated with Jellyfin.
+
+## Sharing a Video
+
+Press **Share** on a video for a link that anyone can open without signing in. It leads to a page with the video, its title and a download button, and shows nothing else of your library. A link lasts 1, 7 or 30 days, or until you remove it. Sharing a marker that has an end makes that part into a video of its own first. **Settings > Shared links** lists every link that works, with how often it has been played.
+
+In Messages, Discord and other apps the link shows as a card with the title, a picture and a small copy of the video. Videos over two minutes show their first 30 seconds there. Apps keep the cards they've made, so a card can outlast its link, as does any copy that somebody has downloaded.
+
+For people outside your network, Canister needs an address that can be reached from the internet, with HTTPS for Discord. If a proxy in front of Canister has its own sign-in, leave `/s/` out of it. Someone who downloads a large file holds a web thread until it's done.
 
 ## Asking Claude
 

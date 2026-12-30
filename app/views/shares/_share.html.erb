@@ -1,0 +1,35 @@
+<%# Locals: share, with_video (optional) to say which video it's to. %>
+<li id="<%= dom_id(share) %>" class="py-4 space-y-2 text-sm">
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <p class="font-medium text-gray-900 dark:text-gray-100 break-words"><%= share.title %></p>
+      <% if local_assigns[:with_video] %>
+        <p class="truncate text-gray-500 dark:text-gray-400"><%= link_to share.video.full_title, video_path(share.video), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
+      <% end %>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        <%= share.expires_at ? tag.span("Expires in #{distance_of_time_in_words(Time.current, share.expires_at)}", title: exact_time(share.expires_at)) : "Never expires" %>
+        · <%= share.last_played_at ? "Played #{pluralize(share.play_count, "time")}, last #{time_ago_in_words(share.last_played_at)} ago" : "Not played yet" %>
+      </p>
+    </div>
+    <%= button_to "Remove", settings_share_path(share), method: :delete, aria: {label: "Remove the link to #{share.title}"},
+          data: {turbo_confirm: "Remove this link? Anyone who has it won’t be able to watch any more."},
+          class: "shrink-0 text-red-600 dark:text-red-400 hover:underline cursor-pointer" %>
+  </div>
+
+  <% if share.ready? %>
+    <div class="flex gap-2" data-controller="copy">
+      <input type="text" readonly value="<%= shared_video_url(share.token) %>" aria-label="Link" data-copy-target="field" data-action="focus->copy#copy"
+             class="min-w-0 flex-1 font-mono text-xs border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-3 py-2">
+      <button type="button" data-copy-target="button" data-action="copy#copy" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 font-medium cursor-pointer">Copy link</button>
+    </div>
+  <% elsif share.failed? %>
+    <div role="alert" class="flex flex-wrap items-center gap-3">
+      <p class="text-amber-700 dark:text-amber-300">Couldn’t get the video ready to share. The Jobs page says why.</p>
+      <%= button_to "Try again", settings_share_path(share), method: :patch, class: "text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer" %>
+    </div>
+  <% elsif share.video.library&.jobs_paused? %>
+    <p role="status" class="text-gray-500 dark:text-gray-400">Waiting for <%= share.video.library.name %>, which can’t be reached.</p>
+  <% else %>
+    <p role="status" class="text-gray-500 dark:text-gray-400">Getting it ready… The link will show up here.</p>
+  <% end %>
+</li>

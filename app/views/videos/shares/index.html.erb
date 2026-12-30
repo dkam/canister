@@ -1,0 +1,44 @@
+<% content_for :title, "Share #{@video.full_title}" %>
+<%= turbo_stream_from @video, :shares %>
+<% field = "border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+
+<div class="max-w-lg mx-auto px-4 sm:px-6 py-6 space-y-8">
+  <section class="space-y-4">
+    <div>
+      <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Share a video</h1>
+      <p class="mt-1 text-sm"><%= link_to @video.full_title, video_path(@video), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
+    </div>
+
+    <% if Share.allowed?(@video) %>
+      <% if @share.errors.any? %>
+        <p role="alert" class="text-sm text-red-700 dark:text-red-300"><%= @share.errors.full_messages.to_sentence %></p>
+      <% end %>
+      <%# The page refreshes when a link is ready, which leaves a permanent element alone %>
+      <div id="share-form" data-turbo-permanent>
+      <%= form_with model: @share, url: video_shares_path(@video), id: "new-share", class: "space-y-4" do |f| %>
+        <div>
+          <%= f.label :title, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+          <%= f.text_field :title, maxlength: 200, autocomplete: "off", class: "w-full #{field}" %>
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Shown on the page, and beside the link in messages. Changing it here doesn’t rename the video.</p>
+        </div>
+        <div>
+          <%= f.label :lasts, "Works for", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+          <%= f.select :lasts, options_for_select(Share::LASTS.map { |days| [pluralize(days, "day"), days] } + [["Until I remove it", ""]], Share::DEFAULT_LASTS), {}, class: field %>
+        </div>
+        <%= f.submit "Make a link", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+        <p class="text-xs text-gray-500 dark:text-gray-400">Anyone with the link can watch and download this video, without signing in. They can’t see anything else here. Copies they’ve saved stay with them after it expires.</p>
+      <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-amber-700 dark:text-amber-300">This video can’t be shared, because Canister isn’t allowed to download it from <%= @video.source.library.name %>.</p>
+    <% end %>
+  </section>
+
+  <% shares = @video.shares.live.where.not(id: nil).order(created_at: :desc) %>
+  <% if shares.any? %>
+    <section>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Links</h2>
+      <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700"><%= render partial: "shares/share", collection: shares, as: :share %></ul>
+    </section>
+  <% end %>
+</div>

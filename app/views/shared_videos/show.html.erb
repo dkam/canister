@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title><%= @share.title %></title>
+    <%# What messaging apps make their preview card from. Discord needs the type and the picture to play the video. %>
+    <% {
+         "og:title" => @share.title,
+         "og:type" => "video.other",
+         "og:url" => shared_video_url(@share.token),
+         "og:image" => shared_video_picture_url(@share.token),
+         "og:image:type" => "image/jpeg",
+         "og:video" => shared_video_preview_url(@share.token),
+         "og:video:secure_url" => (shared_video_preview_url(@share.token) if request.ssl?),
+         "og:video:type" => "video/mp4"
+       }.compact.each do |property, content| %>
+      <%= tag.meta(property: property, content: content) %>
+    <% end %>
+    <meta name="twitter:card" content="summary_large_image">
+    <%= render "style" %>
+  </head>
+  <body>
+    <video controls playsinline preload="metadata" src="<%= shared_video_file_path(@share.token) %>" poster="<%= shared_video_picture_path(@share.token) %>"></video>
+    <footer>
+      <h1><%= @share.title %></h1>
+      <a href="<%= shared_video_download_path(@share.token) %>" download>Download</a>
+    </footer>
+    <script>
+      document.querySelector("video").addEventListener("play", () => {
+        fetch("<%= j shared_video_play_path(@share.token) %>", { method: "POST", keepalive: true }).catch(() => {})
+      }, { once: true })
+    </script>
+  </body>
+</html>
