@@ -72,6 +72,28 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "failed jobs say when they failed" do
+    missing = Errno::ENOENT.new("the file '/app/videos/gone.mkv' does not exist")
+    [3.days.ago, 2.hours.ago].each do |time|
+      travel_to(time) { SolidQueue::Job.enqueue(GeneratePreviewJob.new("gone")).failed_with(missing) }
+    end
+    travel_to(5.minutes.ago) { SolidQueue::Job.enqueue(GenerateSpriteJob.new("gone")).failed_with(missing) }
+    travel_to(5.minutes.ago) { SolidQueue::Job.enqueue(ProbeVideoJob.new("gone")).failed_with(Errno::ENOENT.new("the URL 'https://x.test/a.mp4' does not exist or is not available")) }
+
+    get jobs_path
+    failed = css_select("p:has(time)").map { |line| line.text.squish }
+    assert_includes failed, "Last failed about 2 hours ago, first 3 days ago · View sample"
+    assert_includes failed, "Failed 5 minutes ago · View sample"
+    assert_select "time[title$=UTC]"
+
+    get job_path(FailedJob.all.last.id)
+    assert_select "dd time", "3 days ago"
+
+    failures = use_tool(@token, "list_jobs").first["failed"].index_by { |failure| failure["job"] }
+    assert_equal %w[file_missing file_missing remote_unreachable], failures.values_at("GeneratePreviewJob", "GenerateSpriteJob", "ProbeVideoJob").pluck("kind")
+    assert_operator failures["GeneratePreviewJob"]["first_failed_at"], :<, failures["GeneratePreviewJob"]["last_failed_at"]
+  end
+
   test "libraries, without their passwords" do
     signed_in_server(access_token: "jellyfin-token").add_library(VIEW_ID, "Movies")
     Library.create!(name: "Share", kind: "webdav", path: "https://dan:hunter2222@files.test/films", username: "dan", password: "hunter2222")

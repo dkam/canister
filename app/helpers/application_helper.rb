@@ -104,6 +104,19 @@ module ApplicationHelper
   # For the badge in the navigation
   def queue_counts = JobQueue.counts
 
+  def exact_time(time) = time.utc.strftime("%-d %b %Y, %H:%M UTC")
+
+  # "3 days ago", with the exact time on hover
+  def time_ago_tag(time) = time_tag(time, "#{time_ago_in_words(time)} ago", title: exact_time(time))
+
+  # When the jobs in a FailedJob::Bucket failed. The first is left out if it would read the same.
+  def failure_times(bucket)
+    first, last = bucket.first_failed_at, bucket.last_failed_at
+    return safe_join(["Failed ", time_ago_tag(last)]) if time_ago_in_words(first) == time_ago_in_words(last)
+
+    safe_join(["Last failed ", time_ago_tag(last), ", first ", time_ago_tag(first)])
+  end
+
   # How a library's last scan ended
   def scan_result(scan)
     count = "#{number_with_delimiter(scan.done)} of #{number_with_delimiter(scan.total)} files" if scan.total

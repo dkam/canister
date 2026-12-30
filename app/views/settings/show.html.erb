@@ -59,7 +59,7 @@
       <% end %>
       <% if built_at %>
         <dt class="text-gray-600 dark:text-gray-400">Built</dt>
-        <dd class="text-gray-900 dark:text-gray-100"><%= time_tag built_at, "#{time_ago_in_words(built_at)} ago (#{built_at.utc.strftime("%-d %b %Y, %H:%M")} UTC)" %></dd>
+        <dd class="text-gray-900 dark:text-gray-100"><%= time_tag built_at, "#{time_ago_in_words(built_at)} ago (#{exact_time(built_at)})" %></dd>
       <% end %>
     </dl>
   </section>

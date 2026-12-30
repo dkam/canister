@@ -1,8 +1,9 @@
 class FailedJob
-  CATEGORIES = %i[worker_died remote_unreachable app_bug other].freeze
+  CATEGORIES = %i[worker_died file_missing remote_unreachable app_bug other].freeze
 
   Bucket = Struct.new(:class_name, :exception_class, :sample_message,
-                      :count, :category, :ids, :sample_id, :media_items, keyword_init: true)
+                      :count, :category, :ids, :sample_id, :media_items,
+                      :first_failed_at, :last_failed_at, keyword_init: true)
 
   def self.all
     SolidQueue::FailedExecution.includes(:job).order(created_at: :desc).map { |fe| new(fe) }
@@ -12,6 +13,7 @@ class FailedJob
     new(SolidQueue::FailedExecution.includes(:job).find(id))
   end
 
+  # The sample is the latest, because all has the newest first
   def self.grouped
     failed = all
     media_items = MediaItem.where(id: failed.filter_map(&:media_item_id).uniq).index_by(&:id)
@@ -25,7 +27,9 @@ class FailedJob
         category:        sample.category,
         ids:             members.map(&:id),
         sample_id:       sample.id,
-        media_items:     members.filter_map { |fj| media_items[fj.media_item_id] }.uniq
+        media_items:     members.filter_map { |fj| media_items[fj.media_item_id] }.uniq,
+        first_failed_at: members.last.created_at,
+        last_failed_at:  sample.created_at
       )
     }.sort_by { |b| [-b.count, b.class_name.to_s] }
   end
@@ -88,7 +92,10 @@ class FailedJob
     case exception_class.to_s
     when /ProcessPrunedError|ProcessMissingError|ProcessExitError/
       :worker_died
-    when /Errno::ENOENT|Net::OpenTimeout|Net::ReadTimeout|Errno::ECONNREFUSED|SocketError/
+    when "Errno::ENOENT"
+      # FFMPEG::Movie raises it for an address that doesn't answer as well
+      message.include?("the URL '") ? :remote_unreachable : :file_missing
+    when /Net::OpenTimeout|Net::ReadTimeout|Errno::ECONNREFUSED|SocketError/
       :remote_unreachable
     when /NoMethodError|NameError|ArgumentError|TypeError|KeyError/
       :app_bug
