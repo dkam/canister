@@ -49,6 +49,23 @@
     </div>
   <% end %>
 
+  <% if frame == "videos" && !@kind %>
+    <div>
+      <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2">Type</p>
+      <div class="space-y-1">
+        <% [["All", ""], *Video::KIND_NAMES.map(&:reverse)].each do |label, value| %>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="video_kind" value="<%= value %>"
+                   <%= "checked" if params[:video_kind].to_s == value %>
+                   class="text-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+                   data-action="change->filter#submit">
+            <span class="text-sm text-gray-700 dark:text-gray-300"><%= label %></span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
   <%# Sort %>
   <div>
     <%= f.label :sort, "Sort by", class: "block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-1" %>

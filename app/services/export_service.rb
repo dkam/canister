@@ -38,6 +38,7 @@ class ExportService
       json[:url] = video.url if video.url
       json[:date] = video.date.to_s if video.date
       json[:rating] = video.rating if video.rating
+      json[:kind] = video.kind if video.kind_chosen?
       json[:details] = video.details if video.details
       json[:gallery_id] = video.gallery.id if video.gallery
       json[:people] = get_names(video.people) unless get_names(video.people).empty?

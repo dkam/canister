@@ -14,11 +14,15 @@
       <%= render "videos/episode", video: @video if @video.season %>
       <%= render "shared/item_heading", item: @video %>
       <%= render "clip_source", video: @video %>
+      <% if (film = @video.film) %>
+        <p class="-mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">Extra from <%= link_to film.display_title, video_path(film), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
+      <% end %>
       <%= render "videos/copies/panel", video: @video %>
 
       <%# Quick stats %>
       <dl class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800 rounded-lg p-4 mb-4 text-sm">
         <%= render "shared/item_libraries", item: @video %>
+        <%= render "videos/kind", video: @video %>
         <div data-controller="inline-edit"
              data-inline-edit-url-value="<%= video_path(@video) %>"
              data-inline-edit-field-value="date"
@@ -84,6 +88,14 @@
       <%= render "videos/people_picker", video: @video %>
       <%= render "videos/person_cards", video: @video %>
       <%= render "videos/cast_checks/panel", video: @video %>
+
+      <% extras = @video.extras.includes(:studio, :people).to_a %>
+      <% if extras.any? %>
+        <h2 class="mt-8 text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3">Extras</h2>
+        <div id="extras" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+          <%= render partial: "shared/video_card", collection: extras, as: :video %>
+        </div>
+      <% end %>
 
       <%= render "shared/item_file_info", item: @video %>
     </div>

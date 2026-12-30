@@ -25,6 +25,9 @@
           <div class="flex h-full items-center gap-6">
             <%= link_to "Canister", root_path, class: "text-xl font-bold text-gray-900 dark:text-gray-100 mr-2" %>
             <%= nav_link "All", media_path, "media" %>
+            <%= nav_link "Movies", movies_path, "movies" %>
+            <%= nav_link "TV", tv_path, "tv", "shows" %>
+            <%= nav_link "Music Videos", music_videos_path, "music-videos" %>
             <%= nav_link "Videos", videos_path, "videos", data: { nav_videos_target: "link" } %>
             <%= nav_link "Images", images_path, "images" %>
             <%= nav_link "Markers", markers_path, "markers" %>

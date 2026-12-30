@@ -15,7 +15,14 @@ class Library < ApplicationRecord
 
   enum :kind, {local: "local", http: "http", webdav: "webdav", s3: "s3",
                 jellyfin: "jellyfin", plex: "plex", dlna: "dlna"}, prefix: true
-  enum :default_video_kind, {video: "video", music_video: "music_video"}
+
+  # What its videos are, unless they or their folders say otherwise. Nil goes by the
+  # library's name. See VideoKind.
+  enum :default_video_kind, {movie: "movie", tv: "tv", music_video: "music_video", other: "other"}, prefix: :holds
+  # Folders with a type of their own, as {"Video/MusicVideos" => "music_video"}
+  normalizes :folder_kinds, with: ->(kinds) { kinds.to_h.transform_keys { |folder| folder.to_s.squeeze("/").strip.gsub(%r{\A/|/\z}, "") }.compact_blank.except("") }
+  validate :folder_kinds_exist, if: :folder_kinds_changed?
+  after_update :sort_videos, if: -> { (saved_changes.keys & %w[default_video_kind folder_kinds name path]).any? }
 
   # Persisted result of the last reachability probe. Probed lazily by the
   # backend with asymmetric backoff so a down server isn't hammered. See
@@ -72,6 +79,25 @@ class Library < ApplicationRecord
   def videos = Video.library_id(id)
 
   def images = Image.library_id(id)
+
+  # Works out again what kind each video is. It reads no files, and leaves alone what
+  # somebody chose.
+  def sort_videos
+    found = Video.where(library_id: id, kind_chosen: false).pluck(:id, :kind, :path, :season_id, :made_from_marker, :source_kind)
+    found.group_by { |_, _, path, season_id, clip, source|
+      VideoKind.from(path: path, library: self, episode: season_id.present?, clip: clip, source: source)
+    }.each do |kind, videos|
+      ids = videos.filter_map { |id, was| id if was != kind }
+      ids.each_slice(500) { |some| Video.where(id: some).update_all(kind: kind) }
+    end
+  end
+
+  # The folders that hold videos and those they're in, for suggestions. The top few levels
+  # are enough, because deeper ones are each for a film.
+  def folders
+    videos = Video.where(library_id: id).pluck(:path)
+    videos.flat_map { |path| (1..2).map { |depth| path.split("/")[0..-2].first(depth).join("/") } }.uniq.compact_blank.sort.first(200)
+  end
 
   # Items with a copy in another library stay
   def forget_files
@@ -185,6 +211,10 @@ class Library < ApplicationRecord
   end
 
   private
+
+  def folder_kinds_exist
+    errors.add(:base, "Choose a type for each folder") unless folder_kinds.values.all? { |kind| self.class.default_video_kinds.key?(kind) }
+  end
 
   def clips_library_takes_clips
     return if clips_library_id.nil? || clips_library&.takes_clips?

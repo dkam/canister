@@ -1,0 +1,8 @@
+<%# Locals: folder, kind, kinds. One folder and what its videos are. %>
+<div class="flex gap-2" data-folder-kinds-target="row">
+  <%= text_field_tag "library[folder_kinds][][path]", folder, id: nil, list: "library-folders", placeholder: "Video/MusicVideos", "aria-label": "Folder",
+        class: "min-w-0 flex-1 font-mono border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+  <%= select_tag "library[folder_kinds][][kind]", options_for_select(kinds, kind), id: nil, "aria-label": "Type of its videos", class: "border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+  <button type="button" data-action="folder-kinds#remove" aria-label="Remove this folder"
+          class="px-2 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer">✕</button>
+</div>

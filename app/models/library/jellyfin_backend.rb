@@ -5,7 +5,10 @@
 # has it, and is only for people to read and to tell what kind of file it is.
 class Library::JellyfinBackend < Library::HttpBackend
   # What a scan learns about a file from the server's listing
-  Entry = Struct.new(:id, :size, :details, :episode)
+  Entry = Struct.new(:id, :size, :details, :episode, :kind)
+
+  # Anything else, such as a home video, goes by its library
+  KINDS = {"Movie" => "movie", "Episode" => "tv", "MusicVideo" => "music_video"}.freeze
 
   TICKS_PER_SECOND = 10_000_000.0
   PICTURE_WIDTH = 640
@@ -22,7 +25,7 @@ class Library::JellyfinBackend < Library::HttpBackend
         next unless wanted.include?(File.extname(path).downcase.delete_prefix("."))
 
         version = source["Name"] if sources.many?
-        @entries[path] = Entry.new(source["Id"], source["Size"], details_of(item, source, version), episode_of(item, version))
+        @entries[path] = Entry.new(source["Id"], source["Size"], details_of(item, source, version), episode_of(item, version), KINDS[item["Type"]])
       end
     end
     @entries.keys
@@ -42,6 +45,10 @@ class Library::JellyfinBackend < Library::HttpBackend
 
   def episode(relative_path)
     @entries&.dig(relative_path)&.episode
+  end
+
+  def video_kind(relative_path)
+    @entries&.dig(relative_path)&.kind
   end
 
   # The listing says how big each file is, which saves a scan from asking

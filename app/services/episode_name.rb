@@ -14,8 +14,8 @@ class EpisodeName
   SEASON_FOLDER = /\A(?:(?<show>.+?)[ ._-]+)?(?:season|series)[ ._-]*(?<season>\d{1,4})(?!\d)/i
   SHORT_SEASON_FOLDER = /\AS(?<season>\d{1,2})\z/i
   SPECIALS_FOLDER = /\Aspecials?\z/i
-  # Samples and trailers often carry the number of an episode
-  NOT_EPISODES = /\A(?:samples?|extras?|featurettes?|trailers?|behind the scenes|deleted scenes)\z/i
+  # Samples and trailers often carry the number of an episode. So do extras, whose folders
+  # VideoKind knows.
   SAMPLE = /[ ._-](?:sample|trailer)\z/i
 
   # What people who share files put after the title
@@ -35,7 +35,7 @@ class EpisodeName
   end
 
   def episode
-    return if @name.match?(SAMPLE) || @folders.any? { |folder| folder.match?(NOT_EPISODES) }
+    return if @name.match?(SAMPLE) || @folders.any? { |folder| VideoKind.extras_folder?(folder) }
 
     found = NUMBERED.lazy.filter_map { |pattern| @name.match(pattern) }.first
     found ||= @name.match(NUMBER_FIRST) if season_folder

@@ -32,6 +32,7 @@ export default class extends Controller {
 
   remember(address) {
     const url = new URL(address)
+    if (url.pathname !== "/videos") return // Movies, TV and Music Videos use the same frame
     if (url.searchParams.get("library_id")) {
       url.searchParams.delete("library_id")
       url.searchParams.delete("page") // It counted that library's pages

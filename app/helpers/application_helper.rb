@@ -18,6 +18,12 @@ module ApplicationHelper
     end
   end
 
+  # The pages that show one kind of video
+  def video_kind_page(kind)
+    {"movie" => ["Movies", movies_path], "tv" => ["TV", tv_path], "music_video" => ["Music videos", music_videos_path]}
+      .fetch(kind, ["Videos", videos_path])
+  end
+
   def video_sort_options
     media_sort_options.insert(4, ["Duration", "duration"])
   end

@@ -40,6 +40,11 @@ Rails.application.routes.draw do
   resources :media, only: :index
   resource :media_tags, path: "media/tags", only: :update
 
+  # The Videos page with one kind of video, across every library
+  get "movies", to: "videos#index", defaults: {video_kind: "movie"}
+  get "tv", to: "videos#index", defaults: {video_kind: "tv"}
+  get "music-videos", to: "videos#index", defaults: {video_kind: "music_video"}, as: :music_videos
+
   resources :videos, only: [:index, :show, :update] do
     member do
       get :stream, to: "videos/direct_streams#show"
@@ -55,6 +60,7 @@ Rails.application.routes.draw do
       get :sprite
     end
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
+    resource :kind, only: :update, controller: "videos/kinds"
     resource :location, only: :update, controller: "videos/locations"
     resources :copies, only: [:create, :update, :destroy], controller: "videos/copies"
     resource :watch, only: [:update, :destroy], controller: "videos/watches"

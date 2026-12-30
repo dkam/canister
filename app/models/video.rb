@@ -24,6 +24,13 @@ class Video < MediaItem
 
   before_destroy :cleanup_hls_cache
 
+  # What it is, which VideoKind works out unless somebody chose it (kind_chosen)
+  enum :kind, {movie: "movie", tv: "tv", music_video: "music_video", extra: "extra", other: "other"}, prefix: true
+  KIND_NAMES = {"movie" => "Movie", "tv" => "TV", "music_video" => "Music video", "extra" => "Extra", "other" => "Other"}.freeze
+  # What the kind depends on
+  KIND_CLUES = %w[path library_id season_id made_from_marker source_kind kind_chosen].freeze
+  before_save -> { self.kind = VideoKind.of(self) }, if: -> { !kind_chosen? && (new_record? || KIND_CLUES.intersect?(changed)) }
+
   # Where the look for who else is in this video has got to. Nil if never asked.
   enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
 
@@ -33,6 +40,9 @@ class Video < MediaItem
   scoped_search on: [:title, :details, :path]
   scoped_search relation: :checksums, on: :hash_value
   scoped_search relation: :video_markers, on: :title
+
+  # Not named after the column, because every image has that as well
+  scope :video_kind, ->(kinds) { where(kind: kinds) }
 
   scope :filter_studios, ->(studio_ids) { where studio_id: studio_ids }
 
@@ -78,6 +88,28 @@ class Video < MediaItem
   }
 
   def show = season&.show
+
+  def kind_name = KIND_NAMES[kind]
+
+  # Gives it a kind that scans leave alone, or with nil, works it out again. An episode
+  # that isn't TV leaves its show.
+  def choose_kind(kind)
+    transaction do
+      filer = EpisodeFiler.new(library)
+      update!(kind_chosen: kind.present?, kind: kind.presence || self.kind)
+      if kind_chosen? && !kind_tv?
+        filer.take_out(self)
+      else
+        filer.file(self, path)
+      end
+    end
+  end
+
+  # What came with this film
+  def extras = FilmExtras.of(self)
+
+  # The film that this extra came with
+  def film = FilmExtras.film_of(self)
 
   # "S1 E2" for an episode, or "Special 3". Nil if it isn't numbered.
   def episode_label

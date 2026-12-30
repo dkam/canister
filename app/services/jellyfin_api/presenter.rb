@@ -27,7 +27,7 @@ class JellyfinApi::Presenter
   # Whether a library opens as films or as shows depends on what's in it. One with both
   # has no type, and apps list everything in it.
   def libraries(libraries)
-    held = MediaFile.joins(:media_item).where(library_id: libraries.map(&:id), media_items: {type: "Video"}).group(:library_id)
+    held = MediaFile.joins(:media_item).where(library_id: libraries.map(&:id), media_items: {type: "Video"}).where("media_items.kind IS NOT 'extra'").group(:library_id)
       .pluck(:library_id, Arel.sql("COUNT(media_items.season_id)"), Arel.sql("COUNT(*)")).to_h { |id, *counts| [id, counts] }
 
     libraries.map do |library|

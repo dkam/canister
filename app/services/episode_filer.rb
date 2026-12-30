@@ -11,12 +11,12 @@ class EpisodeFiler
   # When copies of a video disagree about where it belongs, its main copy decides
   def file(video, path)
     # A clip from an episode is often named after it
-    return if video.made_from_marker?
+    return if video.made_from_marker? || (video.kind_chosen? && !video.kind_tv?)
 
     episode = @library&.backend&.episode(path) or return
     main = video.library_id == @library.id && video.path == path
     return if video.season_id && !main
-    return unfile(video, episode) unless @library.kind_jellyfin? || @library.find_shows?
+    return take_out(video, episode) unless finds_shows?(video, path)
 
     show = show_for(episode)
     season = season_for(show, episode)
@@ -26,15 +26,22 @@ class EpisodeFiler
     save(video, season)
   end
 
-  private
-
-  # For a library that was told it has no shows
-  def unfile(video, episode)
+  # Makes an episode an ordinary video again
+  def take_out(video, episode = @library&.backend&.episode(video.path))
     return unless video.season_id
 
     video.assign_attributes(season: nil, episode_number: nil, last_episode_number: nil)
-    video.title = nil if video.title == episode.title
+    video.title = nil if episode && video.title == episode.title && !@library.kind_jellyfin?
     save(video, nil)
+  end
+
+  private
+
+  # A music video can be called "Band 1x02", unless somebody has said that it's TV
+  def finds_shows?(video, path)
+    return true if @library.kind_jellyfin?
+
+    @library.find_shows? && (video.kind_chosen? || VideoKind.from(path: path, library: @library) != "music_video")
   end
 
   def save(video, season)

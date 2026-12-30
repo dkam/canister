@@ -111,6 +111,23 @@ class Library::JellyfinBackendTest < ActiveSupport::TestCase
     assert_nil backend.episode(PATH)
   end
 
+  test "the server's word for what something is beats the library's, but not somebody's" do
+    song = jellyfin_film(name: "Vogue", id: "7" * 32, path: "/media/Vogue.mp4", Type: "MusicVideo")
+    stub_items([jellyfin_film, song])
+    stub_jellyfin_file(BYTES)
+    stub_jellyfin_file(BYTES.reverse, id: "7" * 32)
+    @library.update!(default_video_kind: "tv")
+    ScanService.run(library_id: @library.id)
+    film, video = Video.find_by!(title: "Heat"), Video.find_by!(title: "Vogue")
+    assert_equal %w[movie music_video], [film.kind, video.kind]
+
+    # Found before the server was asked, and one that somebody corrected
+    film.update_columns(source_kind: nil, kind: "tv")
+    video.choose_kind("other")
+    ScanService.run(library_id: @library.id)
+    assert_equal %w[movie other], [film.reload.kind, video.reload.kind]
+  end
+
   test "the same film on two servers is one video with two copies" do
     folder = Pathname.new(Dir.mktmpdir("jellyfin", Rails.root.join("tmp")))
     File.binwrite("#{folder}/heat.mp4", BYTES)

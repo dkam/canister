@@ -1,0 +1,13 @@
+<%# Locals: video. What it is, which can be corrected. Automatic goes back to working it out. %>
+<div class="col-span-2">
+  <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide"><label for="video_kind">Type</label></dt>
+  <dd>
+    <%= form_with url: video_kind_path(video), method: :patch, data: {controller: "filter"} do |f| %>
+      <% automatic = Video::KIND_NAMES[VideoKind.of(video)] %>
+      <%= f.select :kind, [["Automatic (#{automatic})", ""], *Video::KIND_NAMES.map(&:reverse)],
+            {selected: (video.kind if video.kind_chosen?)},
+            id: "video_kind", data: {action: "change->filter#submit"},
+            class: "mt-1 w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-2 py-1 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+    <% end %>
+  </dd>
+</div>

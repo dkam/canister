@@ -232,6 +232,7 @@ class ImportService
         video.url = json["url"]
         video.date = json["date"]
         video.rating = json["rating"]
+        video.assign_attributes(kind: json["kind"], kind_chosen: true) if Video.kinds.key?(json["kind"])
 
         studio = get_studio(json["studio"])
         video.studio = studio if studio

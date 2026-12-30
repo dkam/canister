@@ -102,6 +102,13 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
       api(:get, "UserViews")["Items"].map { |view| view.values_at("Name", "CollectionType", "Id") }
   end
 
+  test "extras stay out of the films" do
+    trailer = film("Alien Trailer", path: "Alien-trailer.mkv")
+    assert trailer.kind_extra?
+    assert_equal ["Alien"], titles(parentId: guid(@library), recursive: true, includeItemTypes: "Movie,Series")
+    assert_equal ["Alien Trailer"], titles(ids: guid(trailer))
+  end
+
   test "lists a library a page at a time" do
     @film.add_tag("Horror")
     film("brazil")
