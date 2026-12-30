@@ -68,10 +68,17 @@ module Hls
       @stream&.highest_generated || -1
     end
 
+    # How far the player has got decides when enough is ready and FFmpeg can stop. So
+    # only a request that this run is working towards moves it. A player that reloads
+    # a stuck stream asks for segment 0 again, and taking that for its place would stop
+    # FFmpeg just as it's making the segment the player is stuck on.
     def touch(segment_idx = nil)
       return unless @stream
       @stream.last_access = Time.now
-      @stream.last_requested_segment = segment_idx if segment_idx
+      return unless segment_idx
+
+      within_reach = segment_idx <= highest_generated + Hls::StreamManager::MAX_SEGMENT_GAP
+      @stream.last_requested_segment = segment_idx if within_reach && segment_idx > last_requested_segment
     end
 
     def last_requested_segment
