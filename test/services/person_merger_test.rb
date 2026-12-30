@@ -70,6 +70,15 @@ class PersonMergerTest < ActiveSupport::TestCase
     assert_equal [band], @annie.reload.groups.to_a
   end
 
+  test "someone merged with a band becomes one" do
+    @other.update!(kind: :group, members: [people(:person)])
+
+    PersonMerger.call(from: @other, into: @annie)
+
+    assert_predicate @annie.reload, :kind_group?
+    assert_equal [people(:person)], @annie.members.to_a
+  end
+
   test "nobody can be merged into themselves" do
     assert_raises(ArgumentError) { PersonMerger.call(from: @annie, into: Person.find(@annie.id)) }
     assert Person.exists?(@annie.id)

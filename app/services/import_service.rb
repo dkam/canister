@@ -23,6 +23,7 @@ class ImportService
     people = []
     images = {}
     aliases = {}
+    members = {}
 
     @mappings["people"].each.with_index(1) { |personJSON, index|
       id = personJSON["id"]
@@ -52,6 +53,8 @@ class ImportService
       other_names = json["aliases"].is_a?(String) ? json["aliases"].split(/[,;\n]/) : json["aliases"].to_a
       aliases[id] = other_names.map(&:squish) if other_names.any?
       person.favorite = json["favorite"]
+      person.kind = :group if json["kind"] == "group"
+      members[id] = json["member_ids"] if json["member_ids"].present?
 
       images[id] = json["image"] if json["image"].present?
       people.push(person)
@@ -62,6 +65,10 @@ class ImportService
     Person.where(id: aliases.keys).find_each do |person|
       person.add_aliases(aliases[person.id])
       person.save!(validate: false)
+    end
+
+    Person.where(id: members.keys).find_each do |group|
+      group.members = Person.where(id: members[group.id])
     end
 
     Rails.logger.info("Attaching person images...")

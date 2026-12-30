@@ -48,6 +48,50 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Annie Strand", @annie.reload.name
   end
 
+  test "someone already here can be made a band, with members new and known" do
+    band = person_named("Massive Attack")
+    Contribution.set_kinds(%w[musician], person: band, video: @video)
+
+    patch person_path(band), params: {person: {name: band.name, kind: "group", member_choices: ["", @annie.id, band.id, "new:Daddy  G", "new: "]}}
+    assert_redirected_to person_path(band)
+    assert_equal ["Annie", "Daddy G"], band.reload.members.map(&:name)
+    assert_equal [[@video], ["musician"]], [band.videos.to_a, band.contributions.map(&:kind)]
+    assert_empty @annie.videos
+
+    get person_path(band)
+    assert_select "a[href=?]", person_path(@annie)
+    get person_path(@annie)
+    assert_select "a[href=?]", person_path(band)
+
+    get edit_person_path(band)
+    assert_select "input[type=checkbox][name='person[kind]'][checked]"
+    assert_select "select option[selected]", 2
+
+    patch person_path(band), params: {person: {kind: "group", member_choices: [""]}}
+    assert_empty band.reload.members
+  end
+
+  test "a band that can't be saved keeps its members and makes nobody" do
+    @annie.update!(kind: :group, members: [people(:person)])
+
+    assert_no_difference("Person.count") do
+      patch person_path(@annie), params: {person: {name: " ", kind: "group", member_choices: ["new:Daddy G"]}}
+    end
+    assert_response :unprocessable_entity
+    assert_select "option[selected][value='new:Daddy G']", "Daddy G"
+    assert_equal [people(:person)], @annie.reload.members.to_a
+  end
+
+  test "a band that's really one person has no members" do
+    @annie.update!(kind: :group, members: [people(:person)])
+
+    assert_no_difference("Person.count") do
+      patch person_path(@annie), params: {person: {kind: "person", member_choices: [people(:person).id, "new:Daddy G"]}}
+    end
+    assert_predicate @annie.reload, :kind_person?
+    assert_empty @annie.members
+  end
+
   test "merging goes to the person kept" do
     other = person_named("Annie S")
     post person_merge_path(@annie), params: {other_id: other.id}

@@ -13,13 +13,13 @@ class Person < ApplicationRecord
   # kind is prefixed so the generated `group` scope doesn't clobber AR's `group`.
   enum :kind, {person: "person", group: "group"}, prefix: :kind
 
-  has_and_belongs_to_many :members,
+  has_and_belongs_to_many :members, -> { order(:name) },
     class_name: "Person",
     join_table: :group_memberships,
     foreign_key: :group_id,
     association_foreign_key: :member_id
 
-  has_and_belongs_to_many :groups,
+  has_and_belongs_to_many :groups, -> { order(:name) },
     class_name: "Person",
     join_table: :group_memberships,
     foreign_key: :member_id,
@@ -29,6 +29,9 @@ class Person < ApplicationRecord
   has_many :faces, dependent: :destroy
 
   validates :name, presence: true, if: :name_changed?
+
+  # Only a group has members
+  before_save -> { members.clear }, if: -> { will_save_change_to_kind?(to: "person") }
 
   normalizes :name, :note, with: ->(text) { text.squish.presence }
 
@@ -78,6 +81,15 @@ class Person < ApplicationRecord
   def add_aliases(names)
     known = [name, *aliases.reject(&:marked_for_destruction?).map(&:name)].compact.map(&:downcase)
     names.compact_blank.uniq(&:downcase).each { |other| aliases.build(name: other) unless known.include?(other.downcase) }
+  end
+
+  # Who's in a group, as its form gives them: someone's id, or "new:" and the name of
+  # someone to add. Assigning members saves them, so use this through `update`, which
+  # undoes that if the rest can't be saved.
+  def member_choices=(choices)
+    names, ids = choices.compact_blank.partition { |choice| choice.start_with?("new:") }
+    names = names.filter_map { |name| name.delete_prefix("new:").squish.presence }
+    self.members = Person.where(id: ids).where.not(id: id).to_a + names.map { |name| Person.new(name: name) }
   end
 
   def age(date: Date.today)

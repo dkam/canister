@@ -36,6 +36,11 @@ export function peopleSelect(select, { searchUrl, createUrl, createItem, ...opti
   const ts = remoteSelect(select, {
     searchUrl,
     searchField: ["name", "aliases", "note"],
+    // Or what was typed to find someone becomes the start of the next name
+    onItemAdd() {
+      this.setTextboxValue("")
+      this.refreshOptions(false)
+    },
     // An option says which alias matched, so it's drawn again for each thing typed
     onType: () => {
       ts.clearCache()

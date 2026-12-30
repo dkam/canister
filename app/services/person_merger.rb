@@ -39,6 +39,7 @@ class PersonMerger
   def move_names_and_details
     names = [@from.name, *@from.aliases.map(&:name)]
     DETAILS.each { |detail| @into[detail] = @from[detail] if @into[detail].blank? }
+    @into.kind = :group if @from.kind_group?
     @into.favorite ||= @from.favorite
     @into.add_aliases(names)
     @into.save!

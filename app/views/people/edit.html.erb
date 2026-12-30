@@ -25,6 +25,29 @@
         <%= f.text_field :note, autocomplete: "off", placeholder: "Norwegian singer", class: field %>
         <p class="<%= hint %>">Tells them apart from anyone with the same name. Only shown where you choose between people.</p>
       </div>
+      <div class="group/band space-y-4">
+        <div>
+          <label class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+            <%= f.check_box :kind, {class: "rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500"}, "group", "person" %>
+            This is a band or group
+          </label>
+          <% if @person.members.any? %>
+            <p class="<%= hint %> group-has-[input:checked]/band:hidden">Saving this takes everyone out of the group. They stay in People.</p>
+          <% end %>
+        </div>
+        <%# input, as the selected options are :checked too %>
+        <div class="hidden group-has-[input:checked]/band:block">
+          <%= f.label :member_choices, "Members", for: "person_members", class: label %>
+          <%= f.hidden_field :member_choices, multiple: true, value: "", id: nil %>
+          <select id="person_members" name="person[member_choices][]" multiple placeholder="Search or add people…"
+                  data-controller="member-picker" data-member-picker-search-url-value="<%= search_people_path(format: :json) %>">
+            <% @person.members.each do |member| %>
+              <option value="<%= member.new_record? ? "new:#{member.name}" : member.id %>" selected><%= member.display_name %></option>
+            <% end %>
+          </select>
+          <p class="<%= hint %>">Being a member doesn’t add anyone to the group’s videos, or the group to theirs.</p>
+        </div>
+      </div>
       <div class="flex items-center gap-3">
         <%= f.submit "Save", class: button %>
         <%= link_to "Cancel", @person, class: "text-sm text-gray-500 dark:text-gray-400 hover:underline" %>
