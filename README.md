@@ -11,6 +11,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - One grid for videos, GIFs and images, with tagging of several items at once
 - Movies, TV and Music Videos each on their own page, across every library, with trailers and featurettes listed under their film
 - TV shows with seasons, and the next episode when one ends, from Jellyfin or from file names such as `Lost/Season 1/Lost - S01E02 - Tabula Rasa.mkv`
+- Posters, descriptions and cast for films, from [TMDB](https://www.themoviedb.org) with a free key of your own
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding
 - Multiple library backends (local filesystem, WebDAV — more planned)
@@ -138,6 +139,14 @@ Your provider decides who gets in, and everyone it lets in can do everything. In
 You can change the provider later under Settings. If nobody can sign in any more, or you forget the password, `bin/rails canister:reset_login` forgets the provider and opens setup again. Your library isn't touched.
 
 Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, or the redirect URI will be wrong.
+
+## Film details
+
+Canister can look up your films on [TMDB](https://www.themoviedb.org). Get a free key from [your TMDB account](https://www.themoviedb.org/settings/api) and add it under **Settings > General**. The films you already have are matched straight away, and new ones as they're found.
+
+A film is matched by itself only when its title, year and running time agree. The others wait under **Movies > Needs matching** for you to pick. Anything you type yourself is kept, and **Wrong film?** on a film's page undoes a match.
+
+Canister sends TMDB the title and year of each film, and your browser loads pictures of the cast from there. Nothing is sent without a key. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Watching on a TV
 

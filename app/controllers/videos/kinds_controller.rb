@@ -8,6 +8,6 @@ class Videos::KindsController < ApplicationController
     return head :unprocessable_entity unless kind.nil? || Video.kinds.key?(kind)
 
     video.choose_kind(kind)
-    redirect_to video
+    redirect_to params[:from] == "matching" ? movies_matching_path : video
   end
 end

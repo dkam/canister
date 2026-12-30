@@ -7,7 +7,7 @@ class Setting < ApplicationRecord
   # People often paste the discovery address. A trailing slash can be part of the
   # issuer's name, so it stays.
   normalizes :oidc_issuer, with: ->(url) { url.strip.sub(DISCOVERY_SUFFIX, "").presence }
-  normalizes :oidc_client_id, :oidc_client_secret, with: ->(value) { value.strip.presence }
+  normalizes :oidc_client_id, :oidc_client_secret, :tmdb_key, with: ->(value) { value.strip.presence }
 
   validate { must_be_http(:visage_url, "The address") }
   validate { must_be_http(:oidc_issuer, "The issuer") }
@@ -17,6 +17,24 @@ class Setting < ApplicationRecord
   def visage_server = visage_url || Faces::VisageClient::CLOUD_URL
 
   def visage_cloud? = visage_url.nil?
+
+  # Where films' details come from, or nil until there's a key
+  def tmdb = (Tmdb::Client.new(tmdb_key) if tmdb_key)
+
+  # Saves a key once TMDB has accepted it
+  def update_tmdb_key(key)
+    self.tmdb_key = key
+    if tmdb_key.nil?
+      errors.add(:tmdb_key, "Enter your key.")
+      return false
+    end
+
+    tmdb.check
+    save
+  rescue Tmdb::Error => e
+    errors.add(:tmdb_key, e.message)
+    false
+  end
 
   # The OpenID Connect provider people sign in with, or nil before setup
   def oidc_provider

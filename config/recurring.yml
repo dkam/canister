@@ -16,6 +16,10 @@ development:
   resume_paused_jobs:
     class: ResumePausedJobsJob
     schedule: every minute
+  # TMDB's details can only be kept for so long
+  refresh_movies:
+    class: RefreshMoviesJob
+    schedule: every day at 4:20am
   # They stop working the moment they expire. This deletes the files made for them.
   clear_expired_shares:
     command: "Share.expired.destroy_all"
@@ -31,6 +35,10 @@ production:
   resume_paused_jobs:
     class: ResumePausedJobsJob
     schedule: every minute
+  # TMDB's details can only be kept for so long
+  refresh_movies:
+    class: RefreshMoviesJob
+    schedule: every day at 4:20am
   # They stop working the moment they expire. This deletes the files made for them.
   clear_expired_shares:
     command: "Share.expired.destroy_all"

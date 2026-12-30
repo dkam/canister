@@ -1,0 +1,8 @@
+<%# Locals: video. What came with this film. %>
+<% extras = video.extras.includes(:studio, :people).to_a %>
+<% if extras.any? %>
+  <h2 class="mt-8 text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3">Extras</h2>
+  <div id="extras" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+    <%= render partial: "shared/video_card", collection: extras, as: :video %>
+  </div>
+<% end %>

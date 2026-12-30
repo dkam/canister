@@ -26,6 +26,15 @@ class Video < MediaItem
 
   before_destroy :cleanup_hls_cache
 
+  # What TMDB says about it, if it's a film
+  belongs_to :movie, optional: true
+
+  # How the look for its film ended: found, picked by somebody, not sure which, nothing
+  # like it, or taken off again by somebody, who doesn't want it found again
+  enum :movie_match, {found: "found", picked: "picked", unsure: "unsure", nothing: "nothing", removed: "removed"}, prefix: true
+  NO_MOVIE = {movie_id: nil, movie_match: nil, movie_guesses: nil}.freeze
+  scope :needing_a_pick, -> { kind_movie.where(movie_match: %w[unsure nothing]) }
+
   # What it is, which VideoKind works out unless somebody chose it (kind_chosen)
   enum :kind, {movie: "movie", tv: "tv", music_video: "music_video", extra: "extra", other: "other"}, prefix: true
   KIND_NAMES = {"movie" => "Movie", "tv" => "TV", "music_video" => "Music video", "extra" => "Extra", "other" => "Other"}.freeze
@@ -34,10 +43,14 @@ class Video < MediaItem
   before_save -> { self.kind = VideoKind.of(self) }, if: -> { !kind_chosen? && (new_record? || KIND_CLUES.intersect?(changed)) }
 
   # What its title depends on when nobody has given it one
-  TITLE_CLUES = %w[path kind season_id made_from_marker].freeze
-  # Runs after the kind is set
-  before_save -> { self.parsed_title = Video.parsed_title_for(path: path, kind: kind, season_id: season_id, made_from_marker: made_from_marker) },
+  TITLE_CLUES = %w[path kind season_id made_from_marker movie_id].freeze
+  # These run after the kind is set
+  before_save -> { assign_attributes(NO_MOVIE) }, if: -> { movie_match && !kind_movie? }
+  before_save -> { self.parsed_title = Video.parsed_title_for(**slice(*TITLE_CLUES).symbolize_keys) },
     if: -> { new_record? || TITLE_CLUES.intersect?(changed) }
+
+  after_commit -> { MatchMovieJob.perform_later(id) }, on: [:create, :update],
+    if: -> { needs_movie? && (saved_changes.keys & %w[kind duration path]).any? && probed? && Setting.current.tmdb }
 
   # Where the look for who else is in this video has got to. Nil if never asked.
   enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
@@ -95,8 +108,12 @@ class Video < MediaItem
     where.not(video_codec: Canister::VALID_HTML5_CODECS)
   }
 
-  # An episode's title comes from EpisodeName, and Canister named its own clips
-  def self.parsed_title_for(path:, kind:, season_id: nil, made_from_marker: false)
+  # An episode's title comes from EpisodeName, and Canister named its own clips. A film
+  # that's been found has TMDB's title, but which cut it is still comes from the file.
+  def self.parsed_title_for(path:, kind:, season_id: nil, made_from_marker: false, movie_id: nil)
+    movie = Movie.find_by(id: movie_id) if movie_id && kind == "movie"
+    return [movie.title, ("(#{movie.year})" if movie.year), FileTitle.read(path).edition].compact.join(" ") if movie&.known?
+
     FileTitle.parse(path, kind: kind) unless season_id || made_from_marker || path.blank?
   end
 
@@ -108,6 +125,54 @@ class Video < MediaItem
     end
     rebuild_search_index(*changed) if changed.any?
   end
+
+  # Asks TMDB about every film it hasn't been asked about yet, or those in one library
+  def self.look_for_movies(library = nil)
+    return unless Setting.current.tmdb
+
+    films = kind_movie.where(movie_match: nil).where.not(duration: nil)
+    films = films.where(library_id: library.id) if library
+    films.ids.each { |id| MatchMovieJob.perform_later(id) }
+  end
+
+  def needs_movie? = kind_movie? && movie_match.nil?
+
+  # match: "found", or "picked" if somebody chose it
+  def match_movie(movie, match: "found")
+    update!(movie: movie, movie_match: match, movie_guesses: nil, movie_looked_at: Time.current)
+  end
+
+  def guess_movies(reason, films)
+    update!(movie: nil, movie_match: films.any? ? "unsure" : "nothing", movie_looked_at: Time.current,
+      movie_guesses: {"reason" => reason, "films" => films})
+  end
+
+  def remove_movie
+    update!(movie: nil, movie_match: "removed", movie_guesses: nil)
+  end
+
+  # What TMDB says, unless there's nothing to say
+  def known_movie = (movie if movie&.known?)
+
+  # A title or a description that somebody typed, or a media server gave, comes first
+  def film_title = title.presence || known_movie&.title || display_title
+
+  def film_details = details.presence || known_movie&.details
+
+  # When it came out
+  def release_date = date || known_movie&.date
+
+  # Which cut it is, as its file's name says: "Director's Cut"
+  def edition = FileTitle.read(path).edition
+
+  # For pages that are open when its poster arrives
+  def broadcast_poster
+    broadcast_replace_to [self, :card], target: "poster_#{id}", partial: "shared/poster_card", locals: {video: self}
+    broadcast_refresh_to self
+  end
+
+  # Other videos of the same film
+  def other_cuts = movie_id ? Video.where(movie_id: movie_id).where.not(id: id).includes(:library).order(:path) : Video.none
 
   def show = season&.show
 

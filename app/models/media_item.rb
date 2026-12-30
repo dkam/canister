@@ -65,8 +65,13 @@ class MediaItem < ApplicationRecord
     "NULLIF(SUBSTR(#{UP_TO_LAST_DOT_SQL}, 1, LENGTH(#{UP_TO_LAST_DOT_SQL}) - 1), ''), #{FILENAME_SQL})"
   private_constant :FILENAME_SQL, :UP_TO_LAST_DOT_SQL
 
+  # When it came out, which TMDB knows for a film
+  DATE_SQL = "COALESCE(media_items.date, (SELECT movies.date FROM movies WHERE movies.id = media_items.movie_id))"
+
   # What to sort by, as SQL. Titles are compared ignoring case.
-  def self.sort_column(sort) = (sort == "title") ? DISPLAY_TITLE_SQL : "media_items.#{sort}"
+  def self.sort_column(sort)
+    {"title" => DISPLAY_TITLE_SQL, "date" => DATE_SQL}.fetch(sort) { "media_items.#{sort}" }
+  end
 
   # The title that somebody gave it or a media server has, or else what FileTitle makes of
   # the file's name, or else that name as it is

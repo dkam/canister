@@ -1,0 +1,14 @@
+<%# Locals: item (a Video, an Image or a Show) %>
+<div data-controller="star-rating"
+     data-star-rating-url-value="<%= url_for(item) %>"
+     data-star-rating-param-value="<%= item.model_name.param_key %>"
+     data-star-rating-rating-value="<%= item.rating || 0 %>"
+     class="shrink-0 flex gap-0.5">
+  <% 5.times do |i| %>
+    <button data-star-rating-target="star"
+            data-action="click->star-rating#set"
+            data-index="<%= i %>"
+            type="button"
+            class="text-gray-400 cursor-pointer text-lg">★</button>
+  <% end %>
+</div>
