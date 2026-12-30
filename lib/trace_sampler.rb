@@ -9,6 +9,7 @@ module TraceSampler
   NEVER = %r{\A/(?:
     up | cable | jobs/status |
     videos/[^/]+/stream(?:_.+)? |
+    s/[^/]+/(?:video\.mp4 | download) |
     jellyfin/(?:Videos/[^/]+/stream.* | Items/[^/]+/Download | System/Ping | QuickConnect/Connect)
   )/?\z}xi
 
@@ -17,6 +18,7 @@ module TraceSampler
     videos/[^/]+/(?:screenshot|preview|webp|sprite|vtt|watch)\b.* |
     images/[^/]+/(?:file|thumbnail) |
     galleries/[^/]+/.+ |
+    s/[^/]+/(?:picture\.jpg | preview\.mp4 | play) |
     rails/active_storage/.+ |
     jellyfin/(?:Items/[^/]+/Images/.+ | Sessions/Playing/Progress)
   )/?\z}xi

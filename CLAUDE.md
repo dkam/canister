@@ -75,7 +75,7 @@ Settings > General > About shows which build is running: `Canister::VERSION`, `R
 ## Settings
 
 - `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
-- `/settings` has a tab for each area: General, Libraries, Jobs, Sign-in and Devices. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
+- `/settings` has a tab for each area: General, Libraries, Jobs, Sign-in, Devices and Shared links. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
 - A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
 - `Library#seek_previews` says whether scans build seek-bar previews (the sprite and its VTT), which reads the whole video. Nil goes by the kind: off for S3 and Jellyfin. `Video#seek_previews?` asks the library of the copy that would be read. "Build seek-bar previews" on a video's page (`Video#build_seek_previews`) works whatever the library says.
 - `loop_markers` ("Loop markers by default") starts off.
@@ -196,6 +196,16 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - "Make video" promotes a marker with an end (`MarkerPromoter`): it's re-encoded into its own file and becomes an ordinary `Video` with `made_from_marker` set. The marker keeps `promoted_video`, and changing the marker doesn't change the video.
 - Those files go to the film's `Library#clips_destination`: the built-in Clips library (`Library.clips`, in `storage/clips`), or a writable local library's `clips/` folder. "Move to…" on a clip's page moves one (`ClipMover`). Canister only ever moves or deletes files it made.
 - `/videos/:id?t=12.5` opens a video at that time.
+
+## Shared Links
+
+A `Share` is a link to one video (`/s/:token`) for people who can't sign in. Only videos are shared: sharing a marker promotes it first (`VideoMarkers::SharesController`) and then leads to sharing that video.
+
+- `SharedVideosController` is all that the public can reach. Every action looks the share up with `Share.find_by_link`, so expiry and removal stop the page, video, download, picture and preview together. The page must show nothing else about the video or the library, load nothing from elsewhere and set no cookie. Never redirect to a bucket's address, which outlives the link.
+- `PrepareShareJob` runs before the link is shown, because messaging apps fetch their card once. `SharePreparer` makes the card's picture and a small MP4 (Messages allows 10 MB in all), and a full MP4 (`converted`) if the file isn't local H.264 in an MP4 that plays everywhere.
+- Plays are counted by the page's script, which preview fetchers don't run. Signed-in browsers aren't counted.
+- The worker doesn't know Canister's address, so never render a link in a broadcast from a job. Refresh the page instead.
+- A library that isn't `copyable?` can't have its videos shared. Expired shares are deleted every hour with their files (`config/recurring.yml`).
 
 ## Scans
 

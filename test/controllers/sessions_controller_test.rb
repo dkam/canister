@@ -8,7 +8,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   PUBLIC = %w[rails/health setups sessions#new sessions#create sessions#callback password_sessions backchannel_logouts
     jellyfin_api/system#public_info jellyfin_api/system#ping jellyfin_api/images#show jellyfin_api/sign_ins#enabled
     jellyfin_api/sign_ins#initiate jellyfin_api/sign_ins#status jellyfin_api/sign_ins#with_code jellyfin_api/sign_ins#with_password
-    oauth/metadata oauth/tokens]
+    oauth/metadata oauth/tokens shared_videos]
 
   setup do
     sign_out_browser

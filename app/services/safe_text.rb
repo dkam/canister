@@ -45,6 +45,7 @@ class SafeText
       (Setup.code if Setup.open?),
       *Setting.pluck(:oidc_client_secret),
       *JellyfinServer.pluck(:access_token),
+      *Share.pluck(:token),
       *Library.pluck(:password),
       # An S3 library's is its access key
       *Library.kind_s3.pluck(:username)

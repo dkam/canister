@@ -22,6 +22,16 @@ Rails.application.routes.draw do
   post "oauth/token", to: "oauth/tokens#create"
   match "mcp", to: "mcp#handle", via: [:get, :post, :delete]
 
+  # A shared video, for anyone who has its link
+  scope "s/:token", controller: :shared_videos, format: false do
+    get "/", action: :show, as: :shared_video
+    get "video.mp4", action: :video, as: :shared_video_file
+    get "preview.mp4", action: :preview, as: :shared_video_preview
+    get "picture.jpg", action: :picture, as: :shared_video_picture
+    get "download", action: :download, as: :shared_video_download
+    post "play", action: :play, as: :shared_video_play
+  end
+
   resources :jobs, only: [:index, :show, :destroy] do
     collection do
       get :status
@@ -63,6 +73,7 @@ Rails.application.routes.draw do
     resource :kind, only: :update, controller: "videos/kinds"
     resource :location, only: :update, controller: "videos/locations"
     resources :copies, only: [:create, :update, :destroy], controller: "videos/copies"
+    resources :shares, only: [:index, :create], controller: "videos/shares"
     resource :watch, only: [:update, :destroy], controller: "videos/watches"
     resource :playback_problem, only: :create, controller: "videos/playback_problems"
     resource :seek_previews, only: :create, controller: "videos/seek_previews"
@@ -70,6 +81,7 @@ Rails.application.routes.draw do
     resources :contributions, only: :update, param: :person_id, controller: "videos/contributions"
     resources :video_markers, only: [:create, :edit, :update, :destroy] do
       resource :promotion, only: [:create, :destroy], controller: "video_markers/promotions"
+      resource :share, only: [:show, :create], controller: "video_markers/shares"
     end
   end
 
@@ -112,6 +124,7 @@ Rails.application.routes.draw do
     resource :sign_in, only: [:show, :update, :destroy], module: :settings
     resources :devices, only: [:index, :create, :destroy], module: :settings
     resources :mcp_connections, only: :destroy, module: :settings
+    resources :shares, only: [:index, :update, :destroy], module: :settings
   end
 
   # For apps made for Jellyfin. The paths are Jellyfin's, capitals and all.

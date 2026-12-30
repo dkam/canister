@@ -1,0 +1,14 @@
+<% content_for :title, "Shared links" %>
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "settings/tabs" %>
+
+  <section class="max-w-lg">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Shared links</h2>
+    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Anyone with one of these can watch and download its video without signing in. To make one, press Share on a video or a marker.</p>
+    <% if @shares.any? %>
+      <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700"><%= render partial: "shares/share", collection: @shares, as: :share, locals: {with_video: true} %></ul>
+    <% else %>
+      <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">No links work at the moment.</p>
+    <% end %>
+  </section>
+</div>

@@ -17,6 +17,8 @@ class Video < MediaItem
   has_many :face_groups, dependent: :destroy
 
   has_many :watches, dependent: :delete_all
+  # Links to it for people who can't sign in
+  has_many :shares, dependent: :destroy
 
   # Only an episode of a show has one
   belongs_to :season, optional: true
