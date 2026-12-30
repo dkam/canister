@@ -1,10 +1,12 @@
 require "test_helper"
 require_relative "../support/mcp_test_helper"
 require_relative "../support/jellyfin_test_helper"
+require_relative "../support/face_test_helper"
 
 class McpControllerTest < ActionDispatch::IntegrationTest
   include McpTestHelper
   include JellyfinTestHelper
+  include FaceTestHelper
 
   setup { @token = connect_claude["access_token"] }
 
@@ -145,10 +147,56 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     FileUtils.rm_rf(dir)
   end
 
+  test "finds people by any of their names" do
+    singer = Person.create!(name: "Robyn", note: "Swedish singer", alias_names: "Robin Carlsson")
+    Contribution.set_kinds(%w[actor musician], person: singer, video: videos(:video))
+    Person.create!(name: "Robyn Smith")
+
+    found, = use_tool(@token, "find_people", query: "robyn")
+    assert_equal [2, ["Robyn", "Robyn Smith"]], [found["total"], found["people"].pluck("name")]
+    assert_equal [singer.id, "Swedish singer", ["Robin Carlsson"], 1], found["people"].first.values_at("id", "note", "aliases", "videos")
+
+    found, = use_tool(@token, "find_people", query: "carlsson", limit: 1)
+    assert_equal singer.id, found["people"].sole["id"]
+
+    _, error = use_tool(@token, "find_people", query: " ")
+    assert error
+  end
+
+  test "a person's names, videos, faces and groups, without their face" do
+    video = videos(:video)
+    other = Video.create!(title: "Heat", path: "/sample/heat.mp4")
+    singer = Person.create!(name: "Robyn", note: "Swedish singer", alias_names: "Robin Carlsson")
+    band = Person.create!(name: "The Band", kind: "group", members: [singer])
+    Contribution.set_kinds(%w[musician actor], person: singer, video: video)
+    Contribution.set_kinds([], person: singer, video: other)
+    Face.create_from!(found_face(1), video: video, person: singer)
+
+    details, = use_tool(@token, "person_details", person: "https://canister.test/people/#{singer.id}?page=2")
+    assert_equal [singer.id, "Robyn", "Swedish singer", ["Robin Carlsson"], 1, 2, false],
+      details.values_at("id", "name", "note", "aliases", "saved_faces", "total_videos", "has_picture")
+    assert_equal({video.id => %w[actor musician], other.id => []}, details["videos"].to_h { |found| found.values_at("id", "contributions") })
+    assert_equal [{"id" => band.id, "name" => "The Band"}], details["groups"]
+    assert_no_match(/embedding|crop|active_storage/, response.body)
+
+    details, = use_tool(@token, "person_details", person: singer.id, limit: 1)
+    assert_equal [2, 1], [details["total_videos"], details["videos"].size]
+
+    details, = use_tool(@token, "person_details", person: band.id)
+    assert_equal ["group", [singer.id], []], [details["kind"], details["members"].pluck("id"), details["videos"]]
+
+    details, = use_tool(@token, "video_details", video: video.id)
+    assert_equal [{"id" => singer.id, "name" => "Robyn", "note" => "Swedish singer", "contributions" => %w[actor musician]}], details["people"]
+  end
+
   test "a mistake is explained to Claude" do
     answer, error = use_tool(@token, "video_details", video: "nope")
     assert error
     assert_match "no video with that id", answer["error"]
+
+    answer, error = use_tool(@token, "person_details", person: "nope")
+    assert error
+    assert_match "no person with that id", answer["error"]
 
     result = ask(@token, "tools/call", {name: "recent_errors", arguments: {limit: 5000}})
     assert result.dig("result", "isError")
