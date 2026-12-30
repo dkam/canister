@@ -9,7 +9,8 @@
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-3">
           <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 break-words"><%= @library.name %></h2>
-          <%= render "status", status: @library.backend.status, label: (@library.missing_server? ? "No server" : @library.backend.status_label) %>
+          <% status, label = @library.local? ? @library.reachability_summary : [@library.backend.status, @library.missing_server? ? "No server" : @library.backend.status_label] %>
+          <%= render "status", status: status, label: label %>
         </div>
         <p class="mt-1 text-sm font-mono text-gray-500 dark:text-gray-400 break-all"><%= @library.location %></p>
       </div>
@@ -43,6 +44,10 @@
 
     <% if (problem = folder_problem(@library)) %>
       <p class="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300 break-words"><%= problem %></p>
+    <% end %>
+
+    <% if @library.jobs_paused? %>
+      <%= render "paused_jobs", library: @library, count: JobQueue.paused_by_library[@library.id], named: false %>
     <% end %>
 
     <% if (scan = @library.latest_scan) %>

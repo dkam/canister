@@ -71,7 +71,8 @@ class SeekPreviewsTest < ActionDispatch::IntegrationTest
   end
 
   test "says when it didn't work, and can be tried again" do
-    FileUtils.rm("#{@dir}/film.mp4")
+    # Not the only file, or the folder would look like a disk that isn't connected
+    FileUtils.mv("#{@dir}/film.mp4", "#{@dir}/another.mp4")
     post video_seek_previews_path(@video)
     assert_raises(FfmpegCommand::Error) { perform_enqueued_jobs(only: GenerateSpriteJob) }
 

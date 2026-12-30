@@ -111,6 +111,11 @@ class Library::JellyfinBackend < Library::HttpBackend
     server.check
   end
 
+  def outage(fresh: false)
+    reason = super
+    reason && !server.signed_in? ? :signed_out : reason
+  end
+
   def status_label
     server.signed_in? ? super : "Signed out"
   end

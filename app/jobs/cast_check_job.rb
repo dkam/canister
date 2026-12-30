@@ -1,4 +1,6 @@
 class CastCheckJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :long
 
   def perform(video_id)

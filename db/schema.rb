@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -205,6 +205,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.boolean "direct_links", default: false, null: false
     t.boolean "find_shows", default: true, null: false
     t.json "folder_kinds", default: {}, null: false
+    t.datetime "jobs_paused_at"
+    t.string "jobs_paused_reason"
     t.index ["clips_library_id"], name: "index_libraries_on_clips_library_id"
     t.index ["jellyfin_server_id"], name: "index_libraries_on_jellyfin_server_id"
     t.index ["path"], name: "index_libraries_on_path", unique: true

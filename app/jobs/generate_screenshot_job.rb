@@ -1,4 +1,6 @@
 class GenerateScreenshotJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :media
 
   def perform(video_id, timecode = nil)

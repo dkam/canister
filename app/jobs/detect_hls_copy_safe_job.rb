@@ -1,4 +1,6 @@
 class DetectHlsCopySafeJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :media
   queue_with_priority(-5)
 

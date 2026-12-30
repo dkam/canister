@@ -167,6 +167,17 @@ module ApplicationHelper
     end
   end
 
+  # What a library's jobs are waiting for
+  def paused_because(library)
+    case library.jobs_paused_reason
+    when "missing" then "its folder isn’t there"
+    when "empty" then "its folder is empty, which is how a disk or network share looks when it isn’t connected"
+    when "unreadable" then "Canister isn’t allowed to open its folder"
+    when "signed_out" then "its Jellyfin server no longer accepts Canister’s sign-in"
+    else library.local? ? "its disk or network share isn’t answering" : "its server isn’t answering"
+    end
+  end
+
   def format_filesize(size)
     return "" unless size
     bytes = size.to_i

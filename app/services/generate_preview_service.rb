@@ -45,6 +45,8 @@ class GeneratePreviewService
       cut_chunk(chunk_path, i * step)
       chunk_path
     rescue VideoCutter::Error => e
+      # Or the preview would be kept without the parts that couldn't be read just now
+      @video.check_library_reachable
       failure = e
       nil
     end

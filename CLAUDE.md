@@ -217,6 +217,17 @@ A `Scan` is a library's latest scan: how far it has got, and how it ended. `Libr
 - A restart puts running jobs back in the queue, and they start again. Seek-bar previews of anything over 20 minutes decode only keyframes, so that costs little.
 - Run ffmpeg through `FfmpegCommand` or `VideoCutter`, whose errors include what it said.
 
+## Paused Jobs
+
+When a library can't be reached, the jobs that read its files wait, and other libraries' jobs carry on. The Jobs page, the library's page and the Libraries list say so.
+
+- A job that reads a media file includes `WaitsForLibrary`. It asks `Library::Backend#outage` before the job starts and again if it fails: an answer pauses the library (`jobs_paused_at`), and nil means the job's own file is at fault, so it fails as usual. For a local library, an empty folder counts as an outage, because that's how an unmounted disk looks.
+- Waiting jobs are in a queue named after the library (`long.paused.<id>`), which no worker takes from, so a worker's queues must never be `*`. Counts of pending jobs leave them out.
+- `ResumePausedJobsJob` looks every minute, and puts them back where they were. A server that doesn't answer is asked at most every five minutes.
+- An error that only storage gives (`ESTALE`), or a file that can't be checked, is tried again a few times even if the library seems fine, because a network share can seem fine for a while after it's gone.
+- Code that takes a failed read for an answer, such as "no duration", must call `MediaItem#check_library_reachable` first.
+- Scans and copies between libraries don't use this. A copy has its own retries (`FileCopy`).
+
 ## Copying Between Libraries
 
 "Copy to…" on a video's page copies its file to a writable local library, where it becomes another `MediaFile` of the same video. A `FileCopy` is a copy that isn't finished: `CopyFileJob` runs `FileCopier`, and the row goes once the file is recorded. The Jobs page lists them all.

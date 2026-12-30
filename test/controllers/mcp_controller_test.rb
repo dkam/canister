@@ -51,7 +51,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
 
     status, = use_tool(@token, "canister_status")
     assert_equal [Canister::VERSION, 1, 1], status.values_at("version", "scans_in_progress", "videos")
-    assert_equal %w[pending running failed], status["jobs"].keys
+    assert_equal %w[pending paused running failed], status["jobs"].keys
 
     jobs, = use_tool(@token, "list_jobs")
     assert_equal ["Films", 28, 412], jobs["scans"].sole.values_at("library", "files_done", "files_total")
