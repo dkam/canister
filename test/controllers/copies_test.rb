@@ -17,6 +17,25 @@ class CopiesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a video's facts start with its libraries, main copy first and each once" do
+    @video.media_files.create!(library: @two, path: "another/film.mp4")
+    get video_path(@video)
+    assert_select "dl > div:first-child" do
+      assert_select "dt", text: "Libraries"
+      assert_equal %w[One Two], css_select("dl > div:first-child a").map(&:text)
+      assert_select "a[href=?]", videos_path(library_id: @one.id), text: "One"
+    end
+  end
+
+  test "an image's library links to the images in it" do
+    image = Image.create!(title: "Poster", path: "poster.jpg", library: @one)
+    get image_path(image)
+    assert_select "dl > div:first-child" do
+      assert_select "dt", text: "Library"
+      assert_select "a[href=?]", images_path(library_id: @one.id), text: "One"
+    end
+  end
+
   test "both libraries count it, and filtering by either shows it once" do
     [@one, @two].each do |library|
       get library_path(library)

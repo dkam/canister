@@ -18,6 +18,7 @@
 
       <%# Quick stats %>
       <dl class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800 rounded-lg p-4 mb-4 text-sm">
+        <%= render "shared/item_libraries", item: @video %>
         <div data-controller="inline-edit"
              data-inline-edit-url-value="<%= video_path(@video) %>"
              data-inline-edit-field-value="date"

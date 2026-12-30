@@ -1,0 +1,15 @@
+<%# Locals: item (a Video or an Image). The first row of its facts: every library with a
+    copy of it, main copy first, linked to what else is in there. %>
+<% files = item.media_files.includes(:library).sort_by { |file| item.main_file?(file) ? 0 : 1 } %>
+<% libraries = files.map(&:library).uniq.presence || [item.library].compact %>
+<% if libraries.any? %>
+  <div class="col-span-2">
+    <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide"><%= "Library".pluralize(libraries.size) %></dt>
+    <dd class="font-medium break-words">
+      <%= safe_join(libraries.map { |library|
+            link_to library.name, polymorphic_path(item.class, library_id: library.id),
+              class: "text-indigo-600 dark:text-indigo-400 hover:underline"
+          }, ", ") %>
+    </dd>
+  </div>
+<% end %>
