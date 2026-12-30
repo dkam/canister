@@ -1,0 +1,16 @@
+<%# Locals: library, whose jobs are waiting; count, how many are; named, whether to say which library it is %>
+<div class="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+  <p>
+    <% if named %><%= link_to library.name, library, class: "font-semibold hover:underline" %>:<% end %>
+    <%= count.positive? ? "#{pluralize(number_with_delimiter(count), "job")} #{count == 1 ? "is" : "are"} paused" : "Jobs are paused" %>, because <%= paused_because(library) %>.
+    This started <%= time_ago_tag(library.jobs_paused_at) %>.
+  </p>
+  <p class="mt-1">
+    They’ll carry on by themselves once it can be reached.
+    <% if library.jobs_paused_signed_out? && library.jellyfin_server %>
+      <%= link_to "Sign in again", library.jellyfin_server, class: "underline" %>.
+    <% elsif library.local? %>
+      In Docker, Canister may need a restart before it sees a disk that was connected again. Paused jobs are kept.
+    <% end %>
+  </p>
+</div>

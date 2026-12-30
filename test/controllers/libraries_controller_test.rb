@@ -45,6 +45,31 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", scan_library_path(@library), count: 0
   end
 
+  test "says that a library's jobs are paused, and why" do
+    @library.update_columns(jobs_paused_at: 10.minutes.ago, jobs_paused_reason: "empty")
+    2.times { SolidQueue::Job.enqueue(GenerateSpriteJob.new("x").set(queue: JobQueue.waiting_queue("long", @library.id))) }
+
+    [library_path(@library), jobs_path].each do |path|
+      get path
+      assert_select "p", /2 jobs are paused, because its folder is empty.*This started 10 minutes ago/m
+    end
+    assert_select "p", /0 pending · 2 paused · 0 running/
+
+    get libraries_path
+    assert_select "td p", "Jobs paused"
+  end
+
+  test "doesn't call an empty folder available while jobs wait for it" do
+    folder = Dir.mktmpdir("empty", Rails.root.join("tmp"))
+    @library.update_columns(path: folder, jobs_paused_at: Time.current, jobs_paused_reason: "empty")
+    [library_path(@library), libraries_path].each do |path|
+      get path
+      assert_match "Not connected", response.body
+    end
+  ensure
+    FileUtils.rm_rf(folder)
+  end
+
   test "GET new" do
     get new_library_path
     assert_response :success

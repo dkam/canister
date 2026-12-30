@@ -296,6 +296,7 @@ class Video < MediaItem
     return if probed?
 
     metadata = ProbeVideoJob.ffprobe(ffmpeg_input)
+    check_library_reachable unless metadata[:duration]
     update!(
       size: metadata[:size] || (backend ? backend.file_size(source_path) : File.size(ffmpeg_input)),
       duration: metadata[:duration],
@@ -314,8 +315,11 @@ class Video < MediaItem
   # ever be copied; everything else is transcoded for HLS regardless.
   def detect_hls_copy_safe!
     safe = video_codec == "h264" && ProbeVideoJob.keyframes_grid_aligned?(ffmpeg_input)
+    check_library_reachable if video_codec == "h264" && !safe
     update_column(:hls_copy_safe, safe)
     safe
+  rescue Library::Unreachable
+    raise
   rescue => e
     Rails.logger.warn "Video #{id}: hls_copy_safe detection failed: #{e.class} - #{e.message}"
     update_column(:hls_copy_safe, false)

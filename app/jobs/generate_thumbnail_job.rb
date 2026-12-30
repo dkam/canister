@@ -1,4 +1,6 @@
 class GenerateThumbnailJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :media
 
   # A damaged file won't get better by retrying. The next scan tries it again.

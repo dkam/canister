@@ -148,6 +148,16 @@ class Library::Backend
     library.reachability_reachable?
   end
 
+  # Why none of the library's files can be read right now, as one of
+  # Library.jobs_paused_reasons. Nil if they can, or if nobody could ever read them.
+  # fresh: ask the server, even if it answered a moment ago.
+  def outage(fresh: false)
+    return unless supported?
+
+    refresh_reachability! if fresh && library.persisted?
+    :not_answering unless available?
+  end
+
   # Subclasses override to perform an actual reachability probe.
   # Must return true (reachable) or false (unreachable), never raise.
   def probe

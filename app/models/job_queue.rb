@@ -10,7 +10,35 @@ module JobQueue
   # Ahead of any priority that a job class has
   HURRIED_PRIORITY = -20
 
+  # Jobs that wait for a library to come back are in "long.paused.<library's id>", say. No
+  # worker takes from a queue with such a name. See WaitsForLibrary.
+  PAUSED = ".paused."
+
   module_function
+
+  def waiting_queue(queue, library_id) = "#{working_queue(queue)}#{PAUSED}#{library_id}"
+
+  def working_queue(queue) = queue.split(PAUSED).first
+
+  # How many jobs wait for each library, by its id
+  def paused_by_library
+    paused.group(:queue_name).count.each_with_object(Hash.new(0)) do |(queue, count), counts|
+      counts[queue.split(PAUSED).last] += count
+    end
+  end
+
+  # Puts a library's waiting jobs back where they were
+  def release(library_id)
+    SolidQueue::Job.transaction do
+      paused.where("queue_name LIKE ?", "%#{PAUSED}#{library_id}").distinct.pluck(:queue_name).each do |queue|
+        place = {queue_name: working_queue(queue)}
+        SolidQueue::Job.where(queue_name: queue, finished_at: nil).update_all(place)
+        SolidQueue::ReadyExecution.where(queue_name: queue).update_all(place)
+      end
+    end
+  end
+
+  def paused = SolidQueue::ReadyExecution.where("solid_queue_ready_executions.queue_name LIKE ?", "%#{PAUSED}%")
 
   # Moves the jobs that are waiting for a video to the front, ahead of any moved before.
   # It adds none. The page still opens if the queue is too busy to change.
@@ -18,6 +46,7 @@ module JobQueue
     waiting = SolidQueue::ReadyExecution.joins(:job)
       .where(solid_queue_jobs: {class_name: HURRIED.keys})
       .where("json_extract(solid_queue_jobs.arguments, '$.arguments[0]') = ?", video.id)
+      .where.not(id: paused)
       .pluck(:job_id, "solid_queue_jobs.class_name")
     return if waiting.empty?
 
@@ -38,16 +67,18 @@ module JobQueue
   end
 
   def counts
+    waiting = paused.count
     {
-      pending: PENDING.sum(&:count),
+      pending: PENDING.sum(&:count) - waiting,
+      paused: waiting,
       running: SolidQueue::ClaimedExecution.count,
       failed: SolidQueue::FailedExecution.count
     }
   end
 
-  # Most first
+  # Most first, without those that are paused
   def pending_by_class
-    PENDING.flat_map { |scope| scope.joins(:job).group("solid_queue_jobs.class_name").count.to_a }
+    PENDING.flat_map { |scope| (scope == SolidQueue::ReadyExecution ? scope.where.not(id: paused) : scope).joins(:job).group("solid_queue_jobs.class_name").count.to_a }
       .each_with_object(Hash.new(0)) { |(name, count), counts| counts[name] += count }
       .sort_by { |_name, count| -count }
   end

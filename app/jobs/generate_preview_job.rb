@@ -1,4 +1,6 @@
 class GeneratePreviewJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :long
   queue_with_priority(10)
 

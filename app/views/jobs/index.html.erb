@@ -7,7 +7,7 @@
   <section>
     <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Tasks</h2>
     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-      Queue: <%= @counts[:pending] %> pending · <%= @counts[:running] %> running · <%= @counts[:failed] %> failed
+      Queue: <%= @counts[:pending] %> pending · <%= "#{@counts[:paused]} paused · " if @counts[:paused].positive? %><%= @counts[:running] %> running · <%= @counts[:failed] %> failed
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <%= render "task_card", name: "scan_all", title: "Scan all libraries",
@@ -37,6 +37,17 @@
             <%= link_to scan.library.name, scan.library, class: "text-sm font-semibold text-gray-900 dark:text-gray-100 hover:underline" %>
             <%= render scan %>
           </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @paused_libraries.any? %>
+    <section>
+      <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Paused</h2>
+      <div class="space-y-2">
+        <% @paused_libraries.each do |library| %>
+          <%= render "libraries/paused_jobs", library: library, count: @paused_counts[library.id], named: true %>
         <% end %>
       </div>
     </section>

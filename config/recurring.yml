@@ -13,6 +13,9 @@ development:
   retry_dead_jobs:
     class: RetryDeadJobsJob
     schedule: every 5 minutes
+  resume_paused_jobs:
+    class: ResumePausedJobsJob
+    schedule: every minute
 
 production:
   clear_solid_queue_finished_jobs:
@@ -21,3 +24,6 @@ production:
   retry_dead_jobs:
     class: RetryDeadJobsJob
     schedule: every 5 minutes
+  resume_paused_jobs:
+    class: ResumePausedJobsJob
+    schedule: every minute

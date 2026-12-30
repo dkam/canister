@@ -1,4 +1,6 @@
 class PromoteMarkerJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :long
 
   def perform(marker_id)
@@ -12,4 +14,8 @@ class PromoteMarkerJob < ApplicationJob
       marker.broadcast_promotion
     end
   end
+
+  private
+
+  def media_item = VideoMarker.find_by(id: arguments.first)&.video
 end

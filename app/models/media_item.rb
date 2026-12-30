@@ -145,6 +145,12 @@ class MediaItem < ApplicationRecord
     library ? backend.available? : true
   end
 
+  # Where failing to read the file would otherwise pass for an answer
+  def check_library_reachable
+    library = source.library
+    raise Library::Unreachable, "#{library.name} can't be reached" if library&.backend&.outage(fresh: true)
+  end
+
   # Live-update the index card (targeted swap) and the show page (morph refresh)
   # once a screenshot, preview or thumbnail lands. Index cards subscribe to the
   # [item, :card] stream; the show page subscribes to the item's own stream.

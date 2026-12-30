@@ -1,6 +1,8 @@
 require "open3"
 
 class ProbeVideoJob < ApplicationJob
+  include WaitsForLibrary
+
   queue_as :media
   # Lower number = higher priority. Probe runs ahead of preview/sprite/screenshot
   # generators so duration/codec are known fast and videos become playable sooner.

@@ -66,6 +66,21 @@ class Library::LocalBackend < Library::Backend
     false
   end
 
+  # An empty folder is what's left when a disk or network share isn't mounted. Clips are
+  # on Canister's own disk, so there it only means that there are none.
+  def outage(fresh: false)
+    return if library.clips?
+
+    Dir.each_child(base_path) { return nil }
+    :empty
+  rescue Errno::ENOENT, Errno::ENOTDIR
+    :missing
+  rescue Errno::EACCES, Errno::EPERM
+    :unreadable
+  rescue SystemCallError
+    :not_answering
+  end
+
   def ffmpeg_input(relative_path)
     absolute_path(relative_path)
   end

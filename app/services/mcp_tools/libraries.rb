@@ -13,8 +13,16 @@ class McpTools::Libraries < McpTools::Base
         state_checked: library.reachability_checked_at,
         read_only: library.read_only?, seek_previews: library.seek_previews,
         videos: counts.fetch([library.id, "Video"], 0), images: counts.fetch([library.id, "Image"], 0),
+        jobs_paused: (paused(library) if library.jobs_paused?),
         latest_scan: scan_of(library)
       }.compact
     }}
+  end
+
+  private
+
+  def paused(library)
+    @waiting ||= JobQueue.paused_by_library
+    {since: library.jobs_paused_at, reason: library.jobs_paused_reason, jobs_waiting: @waiting[library.id]}
   end
 end

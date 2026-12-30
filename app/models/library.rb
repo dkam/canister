@@ -1,4 +1,7 @@
 class Library < ApplicationRecord
+  # None of its files can be read right now
+  Unreachable = Class.new(StandardError)
+
   broadcasts_refreshes
 
   before_destroy :forget_files
@@ -32,6 +35,11 @@ class Library < ApplicationRecord
 
   enum :status, {active: "active", deleting: "deleting"}, prefix: :status
 
+  # Why its jobs are waiting. See WaitsForLibrary.
+  enum :jobs_paused_reason, {missing: "missing", empty: "empty", unreadable: "unreadable",
+                             not_answering: "not_answering", signed_out: "signed_out"}, prefix: :jobs_paused
+
+  scope :jobs_paused, -> { where.not(jobs_paused_at: nil) }
   scope :visible, -> { status_active }
   scope :takes_clips, -> { status_active.kind_local.where(read_only: false) }
 
@@ -176,6 +184,32 @@ class Library < ApplicationRecord
     Scan.start(self)
   end
 
+  def jobs_paused? = jobs_paused_at.present?
+
+  # Has the jobs that read its files wait, if none of them can be read. True if so.
+  # fresh: ask a server again, even if it answered a moment ago.
+  def pause_jobs_if_unreachable(fresh: false)
+    reason = backend.outage(fresh: fresh)
+    return false unless reason
+
+    # Several jobs can find out at once. Not validated, as it may be from before a validation.
+    if self.class.where(id: id, jobs_paused_at: nil).update_all(jobs_paused_at: Time.current, jobs_paused_reason: reason) == 1
+      Rails.logger.warn("Pausing the jobs of #{name}: #{reason}")
+      announce_jobs
+    end
+    true
+  end
+
+  def resume_jobs_if_reachable
+    reason = backend.outage
+    update_columns(jobs_paused_reason: reason, **(reason ? {} : {jobs_paused_at: nil}))
+    unless reason
+      Rails.logger.info("Resuming the jobs of #{name}")
+      JobQueue.release(id)
+    end
+    announce_jobs
+  end
+
   # Hide the library immediately and tear it down in the background. Deleting a
   # large library destroys thousands of records one-by-one (for file cleanup),
   # which is too slow for a request and would otherwise flood the queue with
@@ -203,7 +237,7 @@ class Library < ApplicationRecord
     return [:unsupported, "No server"] if missing_server?
     return [:unsupported, "Unsupported"] unless backend_supported?
     return [:unreachable, "Signed out"] if kind_jellyfin? && !jellyfin_server.signed_in?
-    return [backend.status, backend.status_label] if local?
+    return local_summary if local?
     return [:available, "Available"] if reachability_reachable?
     return [:unreachable, "Unreachable"] if reachability_unreachable?
 
@@ -211,6 +245,19 @@ class Library < ApplicationRecord
   end
 
   private
+
+  # A folder that's there but empty has no problem of its own, except to the jobs waiting for it
+  def local_summary
+    return [:unreachable, "Not connected"] if jobs_paused? && backend.status == :available
+
+    [backend.status, backend.status_label]
+  end
+
+  # Has the pages that show libraries and jobs reload
+  def announce_jobs
+    broadcast_refresh_to self
+    broadcast_refresh_to "scans"
+  end
 
   def folder_kinds_exist
     errors.add(:base, "Choose a type for each folder") unless folder_kinds.values.all? { |kind| self.class.default_video_kinds.key?(kind) }
