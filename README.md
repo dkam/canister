@@ -151,7 +151,7 @@ Canister isn't affiliated with Jellyfin.
 
 ## Asking Claude
 
-Claude can connect to Canister to look at libraries, scans, jobs, recent errors, and why a video won't play. It can't change anything.
+Claude can connect to Canister to look at libraries, scans, jobs, recent errors, why a video won't play, and the people in your videos. It can't change anything.
 
 1. In Claude, open [Settings > Connectors](https://claude.ai/customize/connectors) and add a custom connector.
 2. Enter the address shown in Canister under **Settings > Devices**, such as `https://your-canister/mcp`. Choose OAuth with Claude's own published client if it asks, and leave any client ID and secret empty.
@@ -161,7 +161,7 @@ For Claude Code, run `claude mcp add --transport http canister https://your-cani
 
 Claude connects from Anthropic's servers, so Canister needs HTTPS and an address that can be reached from the internet. Claude Code connects from your own computer, so it works on a private network too. If a proxy in front of Canister has its own sign-in, leave `/mcp`, `/oauth/token` and `/.well-known/` out of it.
 
-Claude sees titles, file names, paths and error messages. Passwords, keys and tokens are taken out. Remove a connection at any time under **Settings > Devices**.
+Claude sees titles, people's names and notes, file names, paths and error messages. It never gets pictures of faces, or the data they're recognised by. Passwords, keys and tokens are taken out. Remove a connection at any time under **Settings > Devices**.
 
 To have something to show, Canister keeps the last 500 different errors in its database, on your own server.
 

@@ -36,6 +36,11 @@ class McpTools::Base < MCP::Tool
     {state: state, files_done: scan.done, files_total: scan.total, started: scan.created_at, last_progress: scan.updated_at}
   end
 
+  def name_of(person) = {id: person.id, name: person.display_name, note: person.note}.compact
+
+  # What someone did in a video. Empty if nobody has said.
+  def kinds_of(contributions) = Contribution.kinds.keys & contributions.map(&:kind)
+
   def report(error)
     {error: error.error_class, message: error.message, in: error.source, line: error.location, about: error.context.presence,
      times: error.occurrences, first: error.created_at, last: error.last_seen_at,

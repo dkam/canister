@@ -4,5 +4,5 @@ module McpTools
   class Error < StandardError; end
 
   # In the order they're listed
-  def self.all = [Status, Libraries, Jobs, RecentErrors, FindVideos, VideoDetails]
+  def self.all = [Status, Libraries, Jobs, RecentErrors, FindVideos, VideoDetails, FindPeople, PersonDetails]
 end
