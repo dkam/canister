@@ -45,7 +45,8 @@ class GeneratedPreviewsTest < ActiveSupport::TestCase
     assert_equal 3, video.screenshots.sole.timecode.to_f
 
     error = assert_raises(FfmpegCommand::Error) { ScreenshotService.generate(video, seconds: 50) }
-    assert_match "film.mkv at 50s: there's no frame there", error.message
+    # Newer versions of ffmpeg count it as a failure, with words of their own
+    assert_match(/film.mkv at 50s(: there's no frame there| \(exit \d+\): .+)/m, error.message)
   end
 
   test "a picture is the film's full size" do
