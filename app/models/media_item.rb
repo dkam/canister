@@ -58,6 +58,17 @@ class MediaItem < ApplicationRecord
       .distinct
   }
 
+  # The same as display_title, for sorting: the title, or the file's name without its
+  # extension
+  FILENAME_SQL = "REPLACE(media_items.path, RTRIM(media_items.path, REPLACE(media_items.path, '/', '')), '')"
+  UP_TO_LAST_DOT_SQL = "RTRIM(#{FILENAME_SQL}, REPLACE(#{FILENAME_SQL}, '.', ''))"
+  DISPLAY_TITLE_SQL = "COALESCE(NULLIF(TRIM(media_items.title), ''), " \
+    "NULLIF(SUBSTR(#{UP_TO_LAST_DOT_SQL}, 1, LENGTH(#{UP_TO_LAST_DOT_SQL}) - 1), ''), #{FILENAME_SQL})"
+  private_constant :FILENAME_SQL, :UP_TO_LAST_DOT_SQL
+
+  # What to sort by, as SQL. Titles are compared ignoring case.
+  def self.sort_column(sort) = (sort == "title") ? DISPLAY_TITLE_SQL : "media_items.#{sort}"
+
   def display_title
     title.presence || File.basename(path, ".*")
   end

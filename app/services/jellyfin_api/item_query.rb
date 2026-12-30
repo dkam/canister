@@ -8,8 +8,7 @@ class JellyfinApi::ItemQuery
   # videos in their grids
   KINDS = %w[movie series season episode].freeze
 
-  FILENAME = "REPLACE(media_items.path, RTRIM(media_items.path, REPLACE(media_items.path, '/', '')), '')"
-  TITLE = "COALESCE(NULLIF(media_items.title, ''), #{FILENAME})"
+  TITLE = MediaItem::DISPLAY_TITLE_SQL
   WATCHED = "FROM watches WHERE watches.user_id = :user AND watches.video_id"
   EPISODES = "SELECT episodes.id FROM media_items episodes JOIN seasons ON seasons.id = episodes.season_id WHERE seasons.show_id = shows.id"
   VIDEO_SORTS = {

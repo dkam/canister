@@ -44,7 +44,8 @@ class MediaGrid
   end
 
   def self.sort_column(sort)
-    SHOW_SORTS.include?(sort) ? "CASE WHEN shown.season_id IS NULL THEN media_items.#{sort} ELSE shown.#{sort} END" : "media_items.#{sort}"
+    column = MediaItem.sort_column(sort)
+    SHOW_SORTS.include?(sort) ? "CASE WHEN shown.season_id IS NULL THEN #{column} ELSE shown.#{sort} END" : column
   end
 
   # A page of items with each stand-in replaced by its show

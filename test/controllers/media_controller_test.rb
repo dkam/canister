@@ -41,6 +41,29 @@ class MediaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sorts by the name on the card, whether it's a title or a file name" do
+    MediaItem.destroy_all
+    named = {
+      "films/zebra.mkv" => "alien", "a.dir/Alien.3.mkv" => nil, "z/Alien 2.mkv" => "", "Brazil" => nil,
+      "a/casablanca.mkv" => nil, "Dune.mkv" => nil, "b/Dune 2.mkv" => nil, ".hidden" => nil
+    }
+    videos = named.map { |path, title| create(Video, path, title: title) }
+    expected = videos.sort_by { |video| video.display_title.downcase }
+    assert_equal [".hidden", "alien", "Alien 2", "Alien.3", "Brazil", "casablanca", "Dune", "Dune 2"], expected.map(&:display_title)
+
+    [media_path(sort: "title", direction: "asc"), videos_path(sort: "title", direction: "asc")].each do |path|
+      get path
+      names = css_select("h3").map { |heading| heading.text.strip } & expected.map(&:display_title)
+      assert_equal expected.map(&:display_title), names, path
+    end
+    get media_path(sort: "title", direction: "desc")
+    assert_equal expected.reverse, shown
+
+    ["b.png", "A.png", "c.png"].each { |path| create(Image, path) }
+    get images_path(sort: "title", direction: "asc")
+    assert_equal %w[A b c], css_select("#images h3").map { |heading| heading.text.strip }
+  end
+
   test "All, Videos and Images filter by library" do
     films = Library.create!(name: "Films", path: "/films", kind: "local")
     get videos_path
