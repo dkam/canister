@@ -33,7 +33,7 @@ class VideoKindsTest < ActiveSupport::TestCase
   test "an episode leaves its show when somebody says it isn't TV, and goes back" do
     video = create_item(Video, "Lost S01E01 Pilot.mkv", library: @bucket)
     video.choose_kind("tv")
-    assert_equal ["Lost", "Pilot"], [video.reload.show.title, video.title]
+    assert_equal ["Lost", "Pilot"], [video.reload.show.title, video.display_title]
 
     video.choose_kind("movie")
     assert_equal [nil, nil, "Lost S01E01 Pilot"], [video.reload.season_id, video.episode_number, video.display_title]

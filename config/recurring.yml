@@ -20,6 +20,9 @@ development:
   refresh_movies:
     class: RefreshMoviesJob
     schedule: every day at 4:20am
+  refresh_shows:
+    class: RefreshShowsJob
+    schedule: every day at 4:40am
   # They stop working the moment they expire. This deletes the files made for them.
   clear_expired_shares:
     command: "Share.expired.destroy_all"
@@ -39,6 +42,9 @@ production:
   refresh_movies:
     class: RefreshMoviesJob
     schedule: every day at 4:20am
+  refresh_shows:
+    class: RefreshShowsJob
+    schedule: every day at 4:40am
   # They stop working the moment they expire. This deletes the files made for them.
   clear_expired_shares:
     command: "Share.expired.destroy_all"

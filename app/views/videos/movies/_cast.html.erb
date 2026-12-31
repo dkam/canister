@@ -1,0 +1,10 @@
+<%# Locals: cast (from a Movie or a Show), videos (of it) %>
+<% people = cast_people(cast, videos) %>
+<% grid = "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4 gap-y-6" %>
+<div class="<%= grid %>"><%= render partial: "videos/movies/actor", collection: cast.first(8), locals: {people: people} %></div>
+<% if cast.size > 8 %>
+  <details class="mt-4">
+    <summary class="cursor-pointer text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Show <%= cast.size - 8 %> more</summary>
+    <div class="mt-4 <%= grid %>"><%= render partial: "videos/movies/actor", collection: cast.drop(8), locals: {people: people} %></div>
+  </details>
+<% end %>

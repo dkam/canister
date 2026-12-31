@@ -42,7 +42,7 @@ class ScanServiceTest < ActiveSupport::TestCase
 
     show = Show.sole
     assert_equal ["Lost", [first, second]], [show.title, show.seasons.sole.episodes.order(:episode_number).to_a]
-    assert_equal ["Pilot", "Episode 2"], [first.title, second.title]
+    assert_equal ["Pilot", "Episode 2", nil], [first.display_title, second.display_title, first.title]
 
     # What's been changed by hand stays, and it's still the same show
     show.update!(title: "Lost, the good years")

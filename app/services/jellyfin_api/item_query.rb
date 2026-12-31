@@ -23,7 +23,7 @@ class JellyfinApi::ItemQuery
     "episode" => {**VIDEO_SORTS, newest: "media_items.created_at",
       name: "(SELECT PRINTF('%04d - %04d - ', COALESCE(seasons.number, 9999), COALESCE(media_items.episode_number, 9999)) FROM seasons WHERE seasons.id = media_items.season_id) || #{TITLE}"},
     "series" => {
-      name: "shows.title", added: "shows.created_at", date: "shows.date", rating: "shows.rating",
+      name: "shows.title", added: "shows.created_at", date: Show::DATE_SQL, rating: "shows.rating",
       newest: "(SELECT MAX(media_items.created_at) FROM media_items JOIN seasons ON seasons.id = media_items.season_id WHERE seasons.show_id = shows.id)",
       played: "(SELECT MAX(last_watched_at) #{WATCHED} IN (#{EPISODES}))", plays: "(SELECT MAX(play_count) #{WATCHED} IN (#{EPISODES}))"
     },

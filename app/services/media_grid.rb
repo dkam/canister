@@ -39,7 +39,7 @@ class MediaGrid
     return items unless SHOW_SORTS.include?(sort)
 
     folded = Season.joins(:show).where(show_id: shows.select(:id))
-      .select("seasons.id AS season_id, shows.title, shows.date, shows.rating")
+      .select("seasons.id AS season_id, shows.title, #{Show::DATE_SQL} AS date, shows.rating")
     items.joins("LEFT JOIN (#{folded.to_sql}) AS shown ON shown.season_id = media_items.season_id")
   end
 

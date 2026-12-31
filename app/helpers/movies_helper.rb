@@ -37,13 +37,13 @@ module MoviesHelper
     [guess["year"], format_runtime(guess["minutes"]), guess["directors"].presence].compact.join(" · ")
   end
 
-  # The people here who are in a film's cast, by the name TMDB has for them. Two people can
-  # share a name, and then it's only the one who's been added to this video.
-  def cast_people(movie, video)
-    names = movie.cast.map { |actor| actor["name"].downcase }.uniq
+  # The people here who are in the cast of a film or a show, by the name TMDB has for them.
+  # Two people can share a name, and then it's only the one who's been added to its videos.
+  def cast_people(cast, videos)
+    names = cast.map { |actor| actor["name"].downcase }.uniq
     people = Person.left_joins(:aliases).where("LOWER(people.name) IN (:names) OR LOWER(person_aliases.name) IN (:names)", names: names)
       .includes(:aliases).distinct.to_a
-    here = video.people.ids.to_set
+    here = Contribution.where(video_id: videos.select(:id)).distinct.pluck(:person_id).to_set
     names.each_with_object({}) do |name, found|
       called = people.select { |person| [person.name, *person.aliases.map(&:name)].compact.any? { |known| known.downcase == name } }
       present = called.select { |person| here.include?(person.id) }

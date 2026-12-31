@@ -53,6 +53,7 @@ Rails.application.routes.draw do
   # The Videos page with one kind of video, across every library
   get "movies", to: "videos#index", defaults: {video_kind: "movie"}
   get "movies/matching", to: "movies/matching#index", as: :movies_matching
+  get "tv/matching", to: "shows/matching#index", as: :shows_matching
   get "tv", to: "videos#index", defaults: {video_kind: "tv"}
   get "music-videos", to: "videos#index", defaults: {video_kind: "music_video"}, as: :music_videos
   get "clips", to: "videos#index", defaults: {video_kind: "clip"}
@@ -92,6 +93,8 @@ Rails.application.routes.draw do
   end
 
   resources :shows, only: [:show, :update] do
+    # Which show it is, according to TMDB
+    resource :tmdb, only: [:show, :update, :destroy], controller: "shows/tmdb"
     # By number, or "other" for episodes that aren't in one
     resources :seasons, only: [], param: :number do
       resource :watch, only: [:create, :destroy], controller: "shows/watches"

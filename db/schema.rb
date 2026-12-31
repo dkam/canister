@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_140000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -403,6 +403,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
     t.integer "number"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "tmdb"
     t.index ["show_id", "number"], name: "index_seasons_on_show_id_and_number", unique: true
   end
 
@@ -466,6 +467,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
     t.string "imdb_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "former_title"
+    t.string "tmdb_match"
+    t.json "tmdb_guesses"
+    t.json "tmdb"
+    t.datetime "tmdb_looked_at"
     t.index ["imdb_id"], name: "index_shows_on_imdb_id"
     t.index ["tmdb_id"], name: "index_shows_on_tmdb_id"
     t.index ["tvdb_id"], name: "index_shows_on_tvdb_id"

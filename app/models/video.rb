@@ -43,7 +43,7 @@ class Video < MediaItem
   before_save -> { self.kind = VideoKind.of(self) }, if: -> { !kind_chosen? && (new_record? || KIND_CLUES.intersect?(changed)) }
 
   # What its title depends on when nobody has given it one
-  TITLE_CLUES = %w[path kind season_id made_from_marker movie_id].freeze
+  TITLE_CLUES = %w[path kind season_id episode_number last_episode_number made_from_marker movie_id].freeze
   # These run after the kind is set
   before_save -> { assign_attributes(NO_MOVIE) }, if: -> { movie_match && !kind_movie? }
   before_save -> { self.parsed_title = Video.parsed_title_for(**slice(*TITLE_CLUES).symbolize_keys) },
@@ -114,13 +114,15 @@ class Video < MediaItem
     where.not(video_codec: Canister::VALID_HTML5_CODECS)
   }
 
-  # An episode's title comes from EpisodeName, and Canister named its own clips. A film
-  # that's been found has TMDB's title, but which cut it is still comes from the file.
-  def self.parsed_title_for(path:, kind:, season_id: nil, made_from_marker: false, movie_id: nil)
+  # A film or an episode that's been found has TMDB's title. Which cut a film is still comes
+  # from the file. Canister named its own clips.
+  def self.parsed_title_for(path:, kind:, season_id: nil, episode_number: nil, last_episode_number: nil, made_from_marker: false, movie_id: nil)
+    return Season.find_by(id: season_id)&.tmdb_title(episode_number, last_episode_number) || EpisodeName.title(path) if season_id
+
     movie = Movie.find_by(id: movie_id) if movie_id && kind == "movie"
     return [movie.title, ("(#{movie.year})" if movie.year), FileTitle.read(path).edition].compact.join(" ") if movie&.known?
 
-    FileTitle.parse(path, kind: kind) unless season_id || made_from_marker || path.blank?
+    FileTitle.parse(path, kind: kind) unless made_from_marker || path.blank?
   end
 
   # For videos whose kind was changed without saving each of them
@@ -163,10 +165,13 @@ class Video < MediaItem
   # A title or a description that somebody typed, or a media server gave, comes first
   def film_title = title.presence || known_movie&.title || display_title
 
-  def film_details = details.presence || known_movie&.details
+  def film_details = details.presence || known_movie&.details || tmdb_episodes.filter_map { |episode| episode["details"] }.join("\n\n").presence
 
   # When it came out
-  def release_date = date || known_movie&.date
+  def release_date = date || known_movie&.date || Show.tmdb_date(tmdb_episodes.first&.fetch("date"))
+
+  # What TMDB says about the episodes in it
+  def tmdb_episodes = season&.tmdb_episodes(episode_number, last_episode_number) || []
 
   # Which cut it is, as its file's name says: "Director's Cut"
   def edition = FileTitle.read(path).edition
