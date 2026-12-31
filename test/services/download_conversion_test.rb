@@ -42,7 +42,7 @@ class DownloadConversionTest < ActiveSupport::TestCase
     made = convert(audio: 2)
     assert_equal ["h264,und", "aac,jpn", "mov_text,nor"], streams(made)
     assert_equal "1280x720", size(made)
-    assert_in_delta 4, ProbeVideoJob.ffprobe(made.path.to_s, timeout: 30)[:duration].to_f, 0.3
+    assert_in_delta 4, DownloadConversion.picture_duration(made.path), 0.3
     assert_equal ["h264,und", "aac,eng", "mov_text,nor"], streams(convert)
   end
 

@@ -41,6 +41,17 @@ class DownloadConversion
       tracks.find { |track| track["index"] == index } || tracks.find { |track| track["default"] } || tracks.first
     end
 
+    # The picture's own length. The file's can be seconds more, because newer versions of
+    # ffmpeg make the last subtitle too long.
+    def picture_duration(path) = probe(path.to_s, "V:0", "duration", timeout: 60).to_f
+
+    # One detail of a stream. What ffprobe complains about can have the file's address in it.
+    def probe(input, stream, detail, timeout: 30)
+      output, = Open3.capture3("timeout", "-s", "KILL", timeout.to_s, FFMPEG.ffprobe_binary, "-v", "error", "-select_streams", stream,
+        "-show_entries", "stream=#{detail}", "-of", "default=nw=1:nk=1", input)
+      output.lines.first.to_s.strip
+    end
+
     # Deletes what nobody has downloaded for a while, and the oldest if there's too much
     def tidy
       files = folder.glob("*.mp4").filter_map { |path| [path, path.stat] rescue nil }.sort_by { |_, stat| stat.mtime }
@@ -213,10 +224,7 @@ class DownloadConversion
 
   def remote?(input) = input.to_s.start_with?("http")
 
-  def short?
-    made = ProbeVideoJob.ffprobe(part.to_s, timeout: 60)[:duration].to_f
-    made < @video.duration.to_f * 0.98 - 5
-  end
+  def short? = self.class.picture_duration(part) < @video.duration.to_f * 0.98 - 5
 
   def command(input)
     subtitles = self.class.subtitles(@video)
@@ -250,17 +258,11 @@ class DownloadConversion
     wide = (lines * 16 / 9.0).ceil
     box = "scale=w='if(gte(iw,ih),min(#{wide},iw),min(#{lines},iw))':h='if(gte(iw,ih),min(#{lines},ih),min(#{wide},ih))':" \
       "force_original_aspect_ratio=decrease:force_divisible_by=2"
-    transfer = transfer_of(input)
+    transfer = self.class.probe(input, "V:0", "color_transfer")
     return box unless HDR.include?(transfer)
 
     # Without this HDR looks grey on a screen that's given ordinary video
     [box, "zscale=tin=#{transfer}:pin=bt2020:min=bt2020nc:rin=tv:t=linear:npl=100", "format=gbrpf32le", "zscale=p=bt709",
       "tonemap=tonemap=hable:desat=0", "zscale=t=bt709:m=bt709:r=tv", "format=yuv420p"].join(",")
-  end
-
-  def transfer_of(input)
-    output, _error, _status = Open3.capture3("timeout", "-s", "KILL", "30", FFMPEG.ffprobe_binary, "-v", "error", "-select_streams", "V:0",
-      "-show_entries", "stream=color_transfer", "-of", "default=nw=1:nk=1", input)
-    output.lines.first.to_s.strip
   end
 end
