@@ -7,9 +7,11 @@ module MoviesHelper
     [("#{hours}h" if hours.positive?), ("#{minutes}m" if minutes.positive? || hours.zero?)].compact.join(" ")
   end
 
-  # How long the file itself is
+  # How long the file itself is, to the second: "1:36:12". It always has the hours, so that
+  # 29 minutes can't be taken for 29 hours.
   def video_runtime(video)
-    (video.duration < 60) ? "less than a minute" : format_runtime((video.duration / 60).round)
+    minutes, seconds = video.duration.round.divmod(60)
+    format("%d:%02d:%02d", *minutes.divmod(60), seconds)
   end
 
   # The line under a film's title. How long it is comes from the file, because cuts differ.
