@@ -23,6 +23,23 @@
   }
 }
 
+/* Safari on an iPhone zooms the page in when a field with text smaller than 16px is tapped,
+   and leaves it zoomed. So on a touchscreen every field's text is at least that. The first rule
+   is for fields that would inherit a smaller size, and leaves larger ones, such as titles, alone. */
+@media (pointer: coarse) {
+  @layer base {
+    input, select, textarea {
+      font-size: 16px;
+    }
+  }
+
+  :is(input, select, textarea):is(.text-xs, .text-sm),
+  .ts-wrapper .ts-control input,
+  .video-js .vjs-text-track-settings select {
+    font-size: 16px;
+  }
+}
+
 /* The links in the header: a row where there's room, and otherwise a menu under the header.
    A popover is hidden by the browser's own styles, which the row has to undo. */
 .nav-links {
