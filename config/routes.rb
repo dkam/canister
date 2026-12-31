@@ -46,6 +46,9 @@ Rails.application.routes.draw do
 
   root to: "media#index"
 
+  # What the search box in the header finds while someone types
+  get "search", to: "searches#show"
+
   # Everything in one grid: videos, GIFs and images
   resources :media, only: :index
   resource :media_tags, path: "media/tags", only: :update

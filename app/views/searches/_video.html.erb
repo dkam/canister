@@ -1,0 +1,4 @@
+<% poster = item.known_movie&.poster %>
+<% poster = nil unless poster&.attached? %>
+<%= render "searches/result", item: item, url: video_path(item), name: item.display_title, summary: found_video_summary(item),
+      picture: poster ? picture_path(poster) : video_still_path(item), shape: poster ? "aspect-2/3" : "aspect-video" %>

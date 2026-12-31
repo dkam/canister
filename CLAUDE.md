@@ -128,6 +128,14 @@ Pages are used on phones, so nothing may be wider than the window: a browser zoo
 - Safari on an iPhone zooms in on a field whose text is under 16px. The stylesheet makes `text-xs` and `text-sm` fields 16px on touchscreens. A field sized any other way needs adding there. Never turn off zooming in the viewport tag instead.
 - Tables leave out columns on a phone (`max-md:hidden`) if the same details are on the page they link to.
 
+## Search Box
+
+The box in the header (`searches/_box`, the `quick-search` controller) opens with a click, `/`, or Cmd or Ctrl and K. It finds things while someone types, and Enter without a choice goes to All with the same words.
+
+- `QuickSearch` finds shows, videos, people, tags, studios and images, a few of each. The group with the best match goes first. Episodes of a show that matches by name are left out, as in `MediaGrid`.
+- It's a `<dialog>`, so it works over the player and in any window. The header has a wide button where there's room and only the magnifier where the links are a row.
+- `/search` answers with a piece of a page, for the box alone.
+
 ## Details Panel
 
 The details on a video's page (`.video-panel` in `videos/show` and `videos/film`) sit below the player, or in a column at the left that scrolls by itself and can shrink to a strip. A film's poster and title aren't part of it, and stay above or below the player. The buttons are in `videos/_panel_buttons`.

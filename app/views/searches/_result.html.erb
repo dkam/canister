@@ -1,0 +1,15 @@
+<%# locals: (item:, url:, name:, summary: nil, picture: nil, shape: "aspect-video") %>
+<%= link_to url, id: dom_id(item, :found), role: "option", tabindex: -1, aria: {selected: false},
+      class: "flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-900/40" do %>
+  <span class="flex h-10 w-18 shrink-0 justify-center">
+    <% if picture %>
+      <img src="<%= picture %>" alt="" class="h-full <%= shape %> rounded bg-gray-200 dark:bg-gray-700 object-cover">
+    <% else %>
+      <span class="flex aspect-square h-full items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-sm font-medium text-gray-500 dark:text-gray-400" aria-hidden="true"><%= name.first.upcase %></span>
+    <% end %>
+  </span>
+  <span class="min-w-0 flex-1">
+    <span class="block truncate text-sm font-medium"><%= name %></span>
+    <% if summary.present? %><span class="block truncate text-xs text-gray-500 dark:text-gray-400"><%= summary %></span><% end %>
+  </span>
+<% end %>

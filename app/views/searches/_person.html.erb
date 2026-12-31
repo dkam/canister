@@ -1,0 +1,2 @@
+<%= render "searches/result", item: item, url: person_path(item), name: item.label, summary: item.aliases.map(&:name).join(", "),
+      picture: (picture_path(item.image) if item.image.attached?), shape: "aspect-square" %>

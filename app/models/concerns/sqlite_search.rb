@@ -52,9 +52,9 @@ module SqliteSearch
       fts_table = conn.quote_table_name("fts_#{table_name}")
       foreign_key_col = conn.quote_column_name(klass.search_foreign_key)
 
-      # For FTS5, we need to remove/replace problematic characters
-      # Remove characters that could cause FTS5 syntax errors (including periods which break token syntax)
-      fts_query = query.gsub(/['";<>=.]/, " ").tr("-", " ")
+      # The index has only letters and numbers, and FTS5 takes most punctuation for syntax:
+      # the colon in "Mission: Impossible" would be an error
+      fts_query = query.gsub(/[^\p{L}\p{M}\p{N}]+/, " ")
 
       # Split into words and filter out FTS5 reserved words
       # FTS5 reserved words: AND, OR, NOT, NEAR
@@ -63,8 +63,7 @@ module SqliteSearch
       return none if words.empty?
 
       # Add prefix matching with * wildcard for partial word matches
-      # Only add * if word doesn't already end with it or contain special FTS5 characters
-      fts_query = words.map { |word| word.match?(/[*"]/) ? word : "#{word}*" }.join(" ")
+      fts_query = words.map { |word| "#{word}*" }.join(" ")
 
       sanitized_query = conn.quote(fts_query)
 
