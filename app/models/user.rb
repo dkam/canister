@@ -3,6 +3,7 @@
 class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :watches, dependent: :delete_all
+  has_many :transfers, dependent: :delete_all
   has_many :devices, dependent: :destroy
   has_many :mcp_connections, dependent: :destroy
   has_secure_password validations: false
@@ -35,6 +36,7 @@ class User < ApplicationRecord
         other.sessions.update_all(user_id: id)
         other.devices.update_all(user_id: id)
         other.mcp_connections.update_all(user_id: id)
+        other.transfers.update_all(user_id: id)
         take_watches_from(other)
         other.reload.destroy!
       end

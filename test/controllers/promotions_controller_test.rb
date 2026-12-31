@@ -40,7 +40,7 @@ class PromotionsControllerTest < ActionDispatch::IntegrationTest
 
     get video_path(@marker.video)
     assert_select "a[href=?]", video_path(clip), text: "Open video"
-    assert_select "a[href=?][download='Chase.mp4']", stream_video_path(clip)
+    assert_select "a[href=?][download='Chase.mp4']", stream_video_path(clip, download: 1)
 
     get video_path(clip)
     assert_select "a[href=?]", video_path(@marker.video, t: 5.0), text: "Video Title"

@@ -7,7 +7,7 @@ module TraceSampler
 
   # Polling, sockets, and streams that last as long as somebody watches
   NEVER = %r{\A/(?:
-    up | cable | jobs/status |
+    up | cable | jobs/status | settings/activity |
     videos/[^/]+/stream(?:_.+)? |
     s/[^/]+/(?:video\.mp4 | download) |
     jellyfin/(?:Videos/[^/]+/stream.* | Items/[^/]+/Download | System/Ping | QuickConnect/Connect | socket)

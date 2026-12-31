@@ -19,6 +19,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Metadata import/export (JSON)
 - Watch on a phone or tablet with [Streamyfin](https://github.com/streamyfin/streamyfin), or on an Apple TV with [Rivulet](https://github.com/l984-451/Rivulet), through a Jellyfin-compatible API ([how to connect](#watching-on-a-phone-or-tv))
 - Share a video, or a marked part of one, through a link that expires and needs no sign-in
+- See who is watching or downloading what, on which device and how fast, under **Settings > Activity**
 - Ask Claude how your libraries, scans and jobs are doing, or why a video won't play
 - Single sign-on (SSO) through OpenID Connect (Clinch, Authentik, Keycloak, …), which covers Streamyfin and Rivulet too, or a username and password ([how to set it up](#signing-in))
 
@@ -174,7 +175,7 @@ For people outside your network, Canister needs an address that can be reached f
 
 ## Asking Claude
 
-Claude can connect to Canister to look at libraries, scans, jobs, recent errors, why a video won't play, and the people in your videos. It can't change anything.
+Claude can connect to Canister to look at libraries, scans, jobs, who is watching or downloading what, recent errors, why a video won't play, and the people in your videos. It can't change anything.
 
 1. In Claude, open [Settings > Connectors](https://claude.ai/customize/connectors) and add a custom connector.
 2. Enter the address shown in Canister under **Settings > Devices**, such as `https://your-canister/mcp`. Choose OAuth with Claude's own published client if it asks, and leave any client ID and secret empty.
@@ -184,7 +185,7 @@ For Claude Code, run `claude mcp add --transport http canister https://your-cani
 
 Claude connects from Anthropic's servers, so Canister needs HTTPS and an address that can be reached from the internet. Claude Code connects from your own computer, so it works on a private network too. If a proxy in front of Canister has its own sign-in, leave `/mcp`, `/oauth/token` and `/.well-known/` out of it.
 
-Claude sees titles, people's names and notes, file names, paths and error messages. It never gets pictures of faces, or the data they're recognised by. Passwords, keys and tokens are taken out. Remove a connection at any time under **Settings > Devices**.
+Claude sees titles, people's names and notes, who is watching what and on which device, file names, paths and error messages. It never gets pictures of faces, or the data they're recognised by. Passwords, keys and tokens are taken out. Remove a connection at any time under **Settings > Devices**.
 
 To have something to show, Canister keeps the last 500 different errors in its database, on your own server.
 

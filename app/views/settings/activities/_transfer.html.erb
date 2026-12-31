@@ -1,0 +1,17 @@
+<%# Locals: transfer %>
+<li id="<%= dom_id(transfer) %>" class="py-3 text-sm">
+  <div class="flex items-baseline justify-between gap-3">
+    <%= link_to transfer.video.full_title, transfer.video, class: "min-w-0 break-words font-medium text-gray-900 dark:text-gray-100 hover:underline" %>
+    <% unless transfer.current? %>
+      <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400"><%= time_ago_tag(transfer.active_at) %></span>
+    <% end %>
+  </div>
+  <p class="break-words text-gray-600 dark:text-gray-400"><%= transfer_viewer(transfer) %></p>
+  <% if transfer.current? && transfer.download? && transfer.percent %>
+    <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= transfer.percent %>" aria-label="Sent of <%= transfer.video.full_title %>"
+         class="h-1 mt-1 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
+      <div class="h-full bg-indigo-600" style="width: <%= transfer.percent %>%"></div>
+    </div>
+  <% end %>
+  <p class="mt-1 text-xs <%= transfer.state.in?([:stalled, :cut_off]) ? "text-amber-700 dark:text-amber-300" : "text-gray-500 dark:text-gray-400" %>"><%= transfer_progress(transfer) %></p>
+</li>

@@ -75,7 +75,7 @@ Settings > General > About shows which build is running: `Canister::VERSION`, `R
 ## Settings
 
 - `Setting` is one row with a column per setting. Read it with `Setting.current`, and add a column rather than another store.
-- `/settings` has a tab for each area: General, Libraries, Jobs, Sign-in, Devices and Shared links. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
+- `/settings` has a tab for each area: General, Libraries, Jobs, Activity, Sign-in, Devices and Shared links. Libraries and Jobs keep their own URLs and controllers. `settings/_tabs` lists the tabs, and each tab's page renders it.
 - A library's page (`/libraries/:id`) is settings only. Its counts link to the Videos and Images pages with `library_id` set. All, Videos and Images share `shared/_filter_sidebar`.
 - `Library#seek_previews` says whether scans build seek-bar previews (the sprite and its VTT), which reads the whole video. Nil goes by the kind: off for S3 and Jellyfin. `Video#seek_previews?` asks the library of the copy that would be read. "Build seek-bar previews" on a video's page (`Video#build_seek_previews`) works whatever the library says.
 - `loop_markers` ("Loop markers by default") starts off.
@@ -174,6 +174,17 @@ A `Watch` is one user's place in one video: `position`, `play_count` and `last_w
 - Continue watching tops the home page when nothing is filtered (`ContinueWatching`), for films of five minutes or more and episodes of any length.
 - `User#link` merges the watches of the two users. Exports don't include them.
 
+## Activity
+
+Settings > Activity (`Settings::ActivitiesController`) and Claude's `list_activity` show who is watching or downloading what, from `Activity`.
+
+- A `Transfer` is one viewing or download of a video by one browser, app or visitor (`Transfer::Viewer`), however many requests it takes. It's kept for a week. Streams show only while they last, and downloads stay in the list.
+- Every byte of an original file goes through Rails: nothing uses `X-Accel-Redirect`. `Transfer::Meter` counts them as Puma takes them and saves every two seconds. Give `send_byte_range` a `transfer:` in any new route that sends a video. HLS segments are counted whole, and a bucket's `direct_url` can only be seen to start.
+- What's counted is what was sent, not what arrived, because a proxy may store it on the way. The page says so, and that the time left is a guess.
+- Each request has a `run`, and only the latest one sets `position`, `finished_at` and `cut_off_at`, because a phone can be back before its old connection is seen to be gone.
+- How far someone has played comes from their `Watch`, not from the bytes. A `Watch` doesn't say which device, so it goes to the one that was sent something last.
+- A failure to save a `Transfer` is reported and never stops the video.
+
 ## Jellyfin Apps
 
 Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV and [Streamyfin](https://github.com/streamyfin/streamyfin) on phones, and has the routes they ask for. Their source shows what they need, but neither licence is MIT, so read it and copy nothing.
@@ -193,7 +204,7 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 
 ## Claude
 
-Claude can ask about this Canister through `/mcp` (`McpController`, with the `mcp` gem). It only reads: how libraries, scans and jobs are doing, recent errors, why a video won't play, and who is in it.
+Claude can ask about this Canister through `/mcp` (`McpController`, with the `mcp` gem). It only reads: how libraries, scans and jobs are doing, who is streaming and downloading, recent errors, why a video won't play, and who is in it.
 
 - **Tools** are classes in `app/services/mcp_tools/`, listed in `McpTools.all`. Each has an `#answer` that returns a hash. They must not change anything, or return a token, key, setting or anything about a session.
 - `find_people` and `person_details` say how many faces are saved. No tool may return a picture of a face or an embedding.
