@@ -128,7 +128,7 @@ class JellyfinApi::Presenter
 
   def load(records)
     videos, shows, seasons = [Video, Show, Season].map { |kind| records.grep(kind) }
-    preload(videos, [{season: :show}, (:tags if genres?), ({screenshots: {image_attachment: :blob}} if @images)].compact)
+    preload(videos, [{season: :show}, (:tags if genres?), (@images ? {screenshots: {image_attachment: :blob}, movie: {poster_attachment: :blob, backdrop_attachment: :blob}} : :movie)].compact)
     preload(seasons, :show)
     preload(shows, :tags) if genres?
     seasons_of_videos = videos.filter_map(&:season)
@@ -207,7 +207,9 @@ class JellyfinApi::Presenter
       Type: "Movie",
       SortName: video.display_title.downcase,
       ParentId: video.library_id && JellyfinApi::Guid.from_id(video.library_id),
-      BackdropImageTags: [picture(video, "Primary")].compact
+      OfficialRating: video.known_movie&.certificate,
+      ProviderIds: {Tmdb: video.known_movie&.tmdb_id, Imdb: video.known_movie&.imdb_id}.compact,
+      BackdropImageTags: [picture(video, "Backdrop")].compact
     ).compact
   end
 
@@ -299,9 +301,9 @@ class JellyfinApi::Presenter
       ServerId: server,
       MediaType: "Video",
       IsFolder: false,
-      Overview: video.details.presence,
-      ProductionYear: video.date&.year,
-      PremiereDate: date(video.date),
+      Overview: video.film_details,
+      ProductionYear: video.release_date&.year,
+      PremiereDate: date(video.release_date),
       DateCreated: time(video.created_at),
       CommunityRating: rating(video),
       RunTimeTicks: ticks(video.duration),

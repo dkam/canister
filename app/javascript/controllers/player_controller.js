@@ -541,6 +541,12 @@ export default class extends Controller {
     this.player.paused() ? this.player.play() : this.player.pause()
   }
 
+  // From the buttons on a film's page, which cover the player until it plays
+  playFrom({ detail: { restart } }) {
+    if (!this.player) return
+    restart ? this.restart() : this.player.play()
+  }
+
   skipBack() {
     if (!this.player) return
     this.player.currentTime(Math.max(0, this.player.currentTime() - 10))

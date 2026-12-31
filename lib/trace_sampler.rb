@@ -27,7 +27,7 @@ module TraceSampler
   # or whenever a record changes.
   FLOOD_JOBS = %w[
     ProbeVideoJob DetectHlsCopySafeJob GenerateScreenshotJob GeneratePreviewJob GenerateSpriteJob
-    GenerateThumbnailJob GenerateMarkerClipJob RetryDeadJobsJob ResumePausedJobsJob SolidQueue::RecurringJob
+    GenerateThumbnailJob GenerateMarkerClipJob MatchMovieJob FetchMoviePicturesJob RetryDeadJobsJob ResumePausedJobsJob SolidQueue::RecurringJob
   ].freeze
   FLOOD_JOB_LIBRARIES = %w[Turbo:: ActiveStorage::].freeze
 

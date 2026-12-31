@@ -52,6 +52,7 @@ Rails.application.routes.draw do
 
   # The Videos page with one kind of video, across every library
   get "movies", to: "videos#index", defaults: {video_kind: "movie"}
+  get "movies/matching", to: "movies/matching#index", as: :movies_matching
   get "tv", to: "videos#index", defaults: {video_kind: "tv"}
   get "music-videos", to: "videos#index", defaults: {video_kind: "music_video"}, as: :music_videos
 
@@ -71,6 +72,9 @@ Rails.application.routes.draw do
     end
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
     resource :kind, only: :update, controller: "videos/kinds"
+    # Which film it is, according to TMDB
+    resource :movie, only: [:show, :update, :destroy], controller: "videos/movies"
+    resource :watched, only: [:create, :destroy], controller: "videos/watched"
     resource :location, only: :update, controller: "videos/locations"
     resources :copies, only: [:create, :update, :destroy], controller: "videos/copies"
     resources :shares, only: [:index, :create], controller: "videos/shares"
@@ -122,6 +126,7 @@ Rails.application.routes.draw do
 
   resource :settings, only: [:show, :update] do
     resource :sign_in, only: [:show, :update, :destroy], module: :settings
+    resource :tmdb, only: [:update, :destroy], controller: "settings/tmdb"
     resources :devices, only: [:index, :create, :destroy], module: :settings
     resources :mcp_connections, only: :destroy, module: :settings
     resources :shares, only: [:index, :update, :destroy], module: :settings

@@ -15,6 +15,9 @@
       <%= render "videos/episode", video: @video if @video.season %>
       <%= render "shared/item_heading", item: @video %>
       <%= render "clip_source", video: @video %>
+      <% if @video.kind_movie? && Setting.current.tmdb %>
+        <p class="mb-4 text-sm"><%= link_to "Which film is this?", video_movie_path(@video), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
+      <% end %>
       <p class="mb-4 text-sm">
         <%= link_to "Share", video_shares_path(@video), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
         <% if (links = @video.shares.live.count).positive? %>
@@ -26,60 +29,7 @@
       <% end %>
       <%= render "videos/copies/panel", video: @video %>
 
-      <%# Quick stats %>
-      <dl class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800 rounded-lg p-4 mb-4 text-sm">
-        <%= render "shared/item_libraries", item: @video %>
-        <%= render "videos/kind", video: @video %>
-        <div data-controller="inline-edit"
-             data-inline-edit-url-value="<%= video_path(@video) %>"
-             data-inline-edit-field-value="date"
-             class="rounded transition-all">
-          <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Date</dt>
-          <dd data-inline-edit-target="display"
-              data-action="click->inline-edit#edit"
-              data-placeholder="—"
-              class="font-medium text-gray-900 dark:text-gray-100 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[1.5em]">
-            <%= @video.date.present? ? @video.date.strftime("%b %-d, %Y") : "—" %>
-          </dd>
-          <input type="date"
-                 data-inline-edit-target="input"
-                 data-action="blur->inline-edit#save keydown->inline-edit#keydown"
-                 data-original-value="<%= @video.date %>"
-                 value="<%= @video.date %>"
-                 class="w-full text-sm bg-transparent border border-indigo-400 rounded px-1 py-0.5 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                 hidden>
-        </div>
-        <% if @video.duration.present? %>
-          <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Duration</dt>
-            <dd class="font-medium text-gray-900 dark:text-gray-100"><%= format_duration(@video.duration) %></dd>
-          </div>
-        <% end %>
-        <% if @video.height.present? %>
-          <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Resolution</dt>
-            <dd class="font-medium text-gray-900 dark:text-gray-100"><%= @video.width %>×<%= @video.height %></dd>
-          </div>
-        <% end %>
-        <% if @video.size.present? %>
-          <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Size</dt>
-            <dd class="font-medium text-gray-900 dark:text-gray-100"><%= format_filesize(@video.size) %></dd>
-          </div>
-        <% end %>
-        <% if @video.video_codec.present? %>
-          <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Video</dt>
-            <dd class="font-medium text-gray-900 dark:text-gray-100 text-xs"><%= @video.video_codec %> · <%= @video.framerate&.round %>fps</dd>
-          </div>
-        <% end %>
-        <% if @video.audio_codec.present? %>
-          <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Audio</dt>
-            <dd class="font-medium text-gray-900 dark:text-gray-100 text-xs"><%= @video.audio_codec %></dd>
-          </div>
-        <% end %>
-      </dl>
+      <%= render "videos/facts", video: @video %>
 
       <%= render "shared/item_details", item: @video %>
 
@@ -96,13 +46,7 @@
       <%= render "videos/person_cards", video: @video %>
       <%= render "videos/cast_checks/panel", video: @video %>
 
-      <% extras = @video.extras.includes(:studio, :people).to_a %>
-      <% if extras.any? %>
-        <h2 class="mt-8 text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3">Extras</h2>
-        <div id="extras" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
-          <%= render partial: "shared/video_card", collection: extras, as: :video %>
-        </div>
-      <% end %>
+      <%= render "videos/extras", video: @video %>
 
       <%= render "shared/item_file_info", item: @video %>
     </div>

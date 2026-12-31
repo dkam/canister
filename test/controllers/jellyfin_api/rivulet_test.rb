@@ -388,6 +388,19 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
     assert_equal %w[Aliens Brazil], api(:get, "Items/#{guid(@film)}/Similar", params: {limit: 20, fields: FIELDS})["Items"].map { |item| item["Name"] }
   end
 
+  test "a film that TMDB knows has its poster, backdrop and description" do
+    movie = Movie.create!(tmdb_id: "348", title: "Alien", details: "In space.", certificate: "R", date: "1979-05-25", fetched_at: Time.current)
+    %w[poster backdrop].each { |name| movie.public_send(name).attach(io: StringIO.new(name), filename: "#{name}.jpg", content_type: "image/jpeg") }
+    @film.match_movie(movie)
+
+    item = api(:get, "Items", params: {fields: FIELDS})["Items"].sole
+    assert_equal ["In space.", "R", "348"], [item["Overview"], item["OfficialRating"], item["ProviderIds"]["Tmdb"]]
+    {"Primary" => item["ImageTags"]["Primary"], "Backdrop" => item["BackdropImageTags"].sole}.zip(%w[poster backdrop]) do |(type, tag), picture|
+      get "/jellyfin/Items/#{item["Id"]}/Images/#{type}", params: {tag: tag}
+      assert_equal picture, response.body
+    end
+  end
+
   test "pictures need the address Canister gave out, and nothing else" do
     @film.screenshots.create!(timecode: 1).image.attach(io: StringIO.new("jpeg"), filename: "a.jpg", content_type: "image/jpeg")
     item = api(:get, "Items", params: {fields: FIELDS})["Items"].sole

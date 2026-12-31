@@ -1,0 +1,112 @@
+<%# The page of a film that's been found. The player is behind the poster and the backdrop
+    until it plays. See film_page_controller.js. Every other video has videos/show. %>
+<% video, movie = @video, @video.known_movie %>
+<% content_for :title, video.film_title %>
+<%= turbo_stream_from video %>
+<% watch = Current.user.watches.find_by(video: video) %>
+<% resume_at = watch&.resume_at %>
+<% seen = watch&.play_count.to_i.positive? %>
+<div data-controller="film-page" data-film-page-open-value="<%= params[:t].present? %>">
+  <div class="film-player" data-film-page-target="player">
+    <%= render "videos/player", video: video %>
+    <%= render "videos/seek_previews/panel", video: video %>
+  </div>
+
+  <%# Dark in both themes, because of the picture %>
+  <section class="dark relative overflow-hidden bg-gray-900 text-gray-100">
+    <% if movie.backdrop.attached? %>
+      <div class="film-cover film-backdrop"><img src="<%= picture_path(movie.backdrop) %>" alt=""></div>
+    <% end %>
+    <div class="relative mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-end sm:gap-9 sm:px-6 lg:py-14">
+      <% if movie.poster.attached? %>
+        <img src="<%= picture_path(movie.poster) %>" alt="" class="film-cover w-40 shrink-0 rounded-lg shadow-xl sm:w-52 lg:w-64">
+      <% end %>
+      <div class="min-w-0 max-w-xl">
+        <div data-controller="inline-edit" data-inline-edit-url-value="<%= video_path(video) %>" data-inline-edit-field-value="title" class="rounded">
+          <h1 data-inline-edit-target="display" data-action="click->inline-edit#edit" class="cursor-pointer text-3xl font-bold leading-tight tracking-tight lg:text-5xl"><%= video.film_title %></h1>
+          <input type="text" hidden aria-label="Title" data-inline-edit-target="input" data-action="blur->inline-edit#save keydown->inline-edit#keydown"
+                 data-original-value="<%= video.film_title %>" value="<%= video.film_title %>"
+                 class="w-full rounded border border-indigo-400 bg-transparent px-1 text-3xl font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <p class="mt-3 font-medium text-gray-300"><%= film_summary(video, movie) %></p>
+        <% if movie.directors.any? %>
+          <p class="mt-1 text-sm text-gray-300">Directed by <%= movie.directors.to_sentence %></p>
+        <% end %>
+        <div class="mt-4" data-controller="inline-edit" data-inline-edit-url-value="<%= video_path(video) %>" data-inline-edit-field-value="details">
+          <p data-inline-edit-target="display" data-action="click->inline-edit#edit" data-placeholder="Click to add details…" class="cursor-pointer leading-relaxed"><%= video.film_details || "Click to add details…" %></p>
+          <textarea hidden rows="6" aria-label="Details" data-inline-edit-target="input" data-action="blur->inline-edit#save keydown->inline-edit#keydown"
+                    data-original-value="<%= video.film_details %>"
+                    class="w-full rounded border border-indigo-400 bg-transparent px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500"><%= video.film_details %></textarea>
+        </div>
+        <div class="mt-3 flex"><%= render "shared/star_rating", item: video %></div>
+
+        <% button = "inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold cursor-pointer" %>
+        <% outline = "border border-gray-500 text-gray-100 hover:bg-white/10" %>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" data-action="film-page#play" class="film-cover <%= button %> gap-2 bg-indigo-600 text-white hover:bg-indigo-700">
+            <svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <%= resume_at ? "Resume from #{format_duration(resume_at)}" : "Play" %>
+          </button>
+          <% if resume_at %>
+            <button type="button" data-action="film-page#restart" class="film-cover <%= button %> <%= outline %>">Start again</button>
+          <% end %>
+          <%= button_to seen ? "Mark unwatched" : "Mark watched", video_watched_path(video), method: seen ? :delete : :post, class: "#{button} #{outline}" %>
+          <%= link_to "Share", video_shares_path(video), class: "#{button} #{outline}" %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-screen-2xl space-y-10 px-4 py-8 sm:px-6">
+    <% if movie.cast.any? %>
+      <section aria-labelledby="cast">
+        <h2 id="cast" class="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Cast</h2>
+        <% people = cast_people(movie, video) %>
+        <% grid = "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4 gap-y-6" %>
+        <div class="<%= grid %>"><%= render partial: "videos/movies/actor", collection: movie.cast.first(8), locals: {people: people} %></div>
+        <% if movie.cast.size > 8 %>
+          <details class="mt-4">
+            <summary class="cursor-pointer text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Show <%= movie.cast.size - 8 %> more</summary>
+            <div class="mt-4 <%= grid %>"><%= render partial: "videos/movies/actor", collection: movie.cast.drop(8), locals: {people: people} %></div>
+          </details>
+        <% end %>
+      </section>
+    <% end %>
+
+    <div class="grid gap-10 lg:grid-cols-3">
+      <div class="min-w-0">
+        <%= render "video_markers/panel", video: video %>
+        <%= render "shared/item_tags", item: video %>
+      </div>
+
+      <section class="min-w-0">
+        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">People you’ve named</h2>
+        <%= render "videos/people_picker", video: video %>
+        <%= render "videos/person_cards", video: video %>
+        <%= render "videos/cast_checks/panel", video: video %>
+      </section>
+
+      <div class="min-w-0">
+        <%= render "videos/facts", video: video %>
+        <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
+          Details from <%= link_to "TMDB", "https://www.themoviedb.org/movie/#{movie.tmdb_id}", target: "_blank", rel: "noopener noreferrer", class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>.
+          <%= link_to "Wrong film?", video_movie_path(video), class: "text-indigo-600 dark:text-indigo-400 hover:underline" if Setting.current.tmdb %>
+        </p>
+        <% others = video.other_cuts.to_a %>
+        <% if others.any? %>
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Also here</h3>
+          <ul class="mb-4 space-y-1 text-sm">
+            <% others.each do |other| %>
+              <li><%= link_to [other.edition || other.film_title, ("#{other.height}p" if other.height), format_duration(other.duration).presence, other.library&.name].compact.join(" · "),
+                    video_path(other), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></li>
+            <% end %>
+          </ul>
+        <% end %>
+        <%= render "videos/copies/panel", video: video %>
+        <%= render "shared/item_file_info", item: video %>
+      </div>
+    </div>
+
+    <%= render "videos/extras", video: video %>
+  </div>
+</div>

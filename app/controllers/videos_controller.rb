@@ -7,7 +7,9 @@ class VideosController < ApplicationController
   def index
     # The page of one kind, if this is one. Its routes say which.
     @kind = request.path_parameters[:video_kind]
-    @pagy, @cards = grid_page(Video, video_filter_params)
+    # Films are a wall of posters, once there are any
+    @posters = @kind == "movie" && Movie.where.not(title: nil).exists?
+    @pagy, @cards = grid_page(Video, video_filter_params, **(@posters ? {limit: 48} : {}))
 
     @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)
@@ -16,11 +18,15 @@ class VideosController < ApplicationController
     @studios = Studio.order(:name)
     @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
+    prepare_posters if @posters
+    @unmatched = Video.needing_a_pick.count if @kind == "movie" && Setting.current.tmdb
+    render "videos/posters" if @posters
   end
 
   # GET /videos/:id
   def show
     JobQueue.hurry(@video)
+    render :film if @video.known_movie
   end
 
   # PATCH /videos/:id
@@ -36,8 +42,8 @@ class VideosController < ApplicationController
       @video.tag_ids = tag_ids.map(&:to_s) if tag_ids
       render json: {
         success: true,
-        title_display: @video.display_title,
-        date_display: @video.date&.strftime("%b %-d, %Y"),
+        title_display: @video.film_title,
+        date_display: @video.release_date&.strftime("%b %-d, %Y"),
         rating: @video.rating
       }
     else
@@ -99,6 +105,11 @@ class VideosController < ApplicationController
   end
 
   private
+
+  def prepare_posters
+    ActiveRecord::Associations::Preloader.new(records: @cards, associations: {movie: {poster_attachment: :blob}}).call
+    @watches = Current.user.watches.in_progress.where(video_id: @cards.map(&:id)).includes(:video).index_by(&:video_id)
+  end
 
   def set_video
     # Try to find by UUID first

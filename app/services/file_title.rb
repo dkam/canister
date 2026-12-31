@@ -36,6 +36,9 @@ class FileTitle
   # kind is Video#kind
   def self.parse(path, kind:) = new(path, kind).title
 
+  # What a film's name says about it, tidy or not. For looking it up.
+  def self.read(path) = new(path, "movie").read
+
   def initialize(path, kind)
     *folders, file = path.split("/")
     @folder = folders.last
@@ -51,6 +54,8 @@ class FileTitle
     tidy unless tidy == @name
   end
 
+  def read = found || Parts.new(words(@name), nil, nil)
+
   private
 
   def music_video
@@ -60,15 +65,20 @@ class FileTitle
   end
 
   def film
+    return unless (film = found)
+
+    [film.title, ("(#{film.year})" if film.year), film.edition].compact.join(" ")
+  end
+
+  # Nil if the file's name is as tidy as it gets
+  def found
     file = parts(@name)
     folder = parts(@folder) if @folder
     # Often only the folder has the year, or says which cut it is
     folder = nil unless folder && same?(folder, file || Parts.new(words(@name), nil, nil))
     return unless file || folder&.year
 
-    title = file ? file.title : words(@name)
-    year = file&.year || folder&.year
-    [title, ("(#{year})" if year), file&.edition || folder&.edition].compact.join(" ")
+    Parts.new(file ? file.title : words(@name), file&.year || folder&.year, file&.edition || folder&.edition)
   end
 
   # Nil if there's nowhere to cut
