@@ -1,0 +1,4 @@
+<% poster = item.poster.attached? %>
+<% picture = poster ? picture_path(item.poster) : (video_still_path(item.stand_in) if item.stand_in) %>
+<%= render "searches/result", item: item, url: show_path(item), name: item.title, summary: ["TV show", item.known_date&.year].compact.join(" · "),
+      picture: picture, shape: poster ? "aspect-2/3" : "aspect-video" %>

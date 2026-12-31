@@ -47,6 +47,8 @@
           </div>
 
           <div class="flex shrink-0 items-center gap-1 sm:gap-3">
+            <%= render "searches/box" %>
+
             <%# Queue badge — server-rendered for first paint, polled client-side. %>
             <% counts = queue_counts %>
             <% active = counts[:pending] + counts[:running] %>

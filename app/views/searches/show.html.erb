@@ -1,0 +1,20 @@
+<% if @search.query.present? %>
+  <% if @search.groups.empty? %>
+    <p class="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">Nothing found for “<%= @search.query %>”.</p>
+  <% else %>
+    <% @search.groups.each do |group| %>
+      <div role="group" aria-labelledby="found-<%= group.kind %>" class="p-2 pb-0">
+        <h2 id="found-<%= group.kind %>" class="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= group.kind.to_s.humanize %></h2>
+        <% group.items.each do |item| %>
+          <%= render "searches/#{group.kind.to_s.singularize}", item: item %>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="p-2">
+      <%= link_to media_path(q: @search.query), id: "found-everything", role: "option", tabindex: -1, aria: {selected: false},
+            class: "block truncate rounded-lg px-2 py-2.5 text-sm text-indigo-600 dark:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-700 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-900/40" do %>
+        All videos and images for “<%= @search.query %>”
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

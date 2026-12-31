@@ -13,8 +13,10 @@ module TraceSampler
     jellyfin/(?:Videos/[^/]+/stream.* | Items/[^/]+/Download | System/Ping | QuickConnect/Connect | socket)
   )/?\z}xi
 
-  # Pictures, clips, and the player saving its place every ten seconds
+  # Pictures, clips, the search box while someone types, and the player saving its place
+  # every ten seconds
   FLOODS = %r{\A/(?:
+    search |
     videos/[^/]+/(?:screenshot|preview|webp|sprite|vtt|watch)\b.* |
     images/[^/]+/(?:file|thumbnail) |
     galleries/[^/]+/.+ |
