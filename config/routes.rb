@@ -55,6 +55,7 @@ Rails.application.routes.draw do
   get "movies/matching", to: "movies/matching#index", as: :movies_matching
   get "tv", to: "videos#index", defaults: {video_kind: "tv"}
   get "music-videos", to: "videos#index", defaults: {video_kind: "music_video"}, as: :music_videos
+  get "clips", to: "videos#index", defaults: {video_kind: "clip"}
 
   resources :videos, only: [:index, :show, :update] do
     member do

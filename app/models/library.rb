@@ -21,7 +21,7 @@ class Library < ApplicationRecord
 
   # What its videos are, unless they or their folders say otherwise. Nil goes by the
   # library's name. See VideoKind.
-  enum :default_video_kind, {movie: "movie", tv: "tv", music_video: "music_video", other: "other"}, prefix: :holds
+  enum :default_video_kind, {movie: "movie", tv: "tv", music_video: "music_video", clip: "clip", other: "other"}, prefix: :holds
   # Folders with a type of their own, as {"Video/MusicVideos" => "music_video"}
   normalizes :folder_kinds, with: ->(kinds) { kinds.to_h.transform_keys { |folder| folder.to_s.squeeze("/").strip.gsub(%r{\A/|/\z}, "") }.compact_blank.except("") }
   validate :folder_kinds_exist, if: :folder_kinds_changed?

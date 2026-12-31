@@ -42,10 +42,10 @@ class VideoKindTest < ActiveSupport::TestCase
     assert_equal %w[music_video tv], ["Video/Gigs/a.mkv", "Else/a.mkv"].map { |path| VideoKind.from(path: path, library: sleeper, source: "tv") }
   end
 
-  test "episodes are TV and clips are other, wherever they are" do
+  test "episodes are TV and clips are clips, wherever they are" do
     movies = library("Movies")
     assert_equal "tv", VideoKind.from(path: "Lost S01E01.mkv", library: movies, episode: true)
-    assert_equal "other", VideoKind.from(path: "clips/chase.mp4", library: movies, clip: true)
+    assert_equal "clip", VideoKind.from(path: "clips/chase.mp4", library: movies, clip: true)
     assert_equal "movie", VideoKind.from(path: "Extras/film.mkv", library: movies, source: "movie")
   end
 

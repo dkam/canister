@@ -1,0 +1,9 @@
+<%# Marked moments, and the videos made from them. The top navigation shows which area this is, so the heading is only for screen readers. %>
+<h1 class="sr-only">Markers and clips</h1>
+<nav aria-label="Markers and clips" class="mb-6 flex gap-6 border-b border-gray-200 dark:border-gray-700">
+  <% {"Markers" => markers_path, "Clips" => clips_path}.each do |name, path| %>
+    <% current = "page" if request.path == path %>
+    <%= link_to name, path, aria: {current: current},
+          class: ["-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors", current_link_class(current)] %>
+  <% end %>
+</nav>

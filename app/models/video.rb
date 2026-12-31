@@ -36,8 +36,8 @@ class Video < MediaItem
   scope :needing_a_pick, -> { kind_movie.where(movie_match: %w[unsure nothing]) }
 
   # What it is, which VideoKind works out unless somebody chose it (kind_chosen)
-  enum :kind, {movie: "movie", tv: "tv", music_video: "music_video", extra: "extra", other: "other"}, prefix: true
-  KIND_NAMES = {"movie" => "Movie", "tv" => "TV", "music_video" => "Music video", "extra" => "Extra", "other" => "Other"}.freeze
+  enum :kind, {movie: "movie", tv: "tv", music_video: "music_video", extra: "extra", clip: "clip", other: "other"}, prefix: true
+  KIND_NAMES = {"movie" => "Movie", "tv" => "TV", "music_video" => "Music video", "extra" => "Extra", "clip" => "Clip", "other" => "Other"}.freeze
   # What the kind depends on
   KIND_CLUES = %w[path library_id season_id made_from_marker source_kind kind_chosen].freeze
   before_save -> { self.kind = VideoKind.of(self) }, if: -> { !kind_chosen? && (new_record? || KIND_CLUES.intersect?(changed)) }
@@ -64,6 +64,8 @@ class Video < MediaItem
 
   # Not named after the column, because every image has that as well
   scope :video_kind, ->(kinds) { where(kind: kinds) }
+  # Clips have a page of their own, so that they aren't among the films on Videos
+  scope :without_clips, ->(_value = nil) { where("media_items.kind IS NOT 'clip'") }
 
   scope :filter_studios, ->(studio_ids) { where studio_id: studio_ids }
 

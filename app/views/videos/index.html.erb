@@ -2,6 +2,7 @@
 <% content_for :title, title %>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "markers/tabs" if @kind == "clip" %>
   <div class="flex gap-6">
 
     <%# Sidebar filters (desktop) %>
@@ -106,10 +107,13 @@
               <p class="text-sm mt-2">
                 Clips are made from markers. Open one that has an end on the
                 <%= link_to "Markers page", markers_path, data: {turbo_frame: "_top"}, class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
-                and choose "Make video".
+                and choose "Make video". Any other video can be one too, if you change its Type to Clip.
               </p>
             <% else %>
-              <p class="text-lg"><%= @kind ? "No #{title.sub(/\A[MV]/, &:downcase)} found." : "No videos found." %></p>
+              <p class="text-lg"><%= @kind ? "No #{title.sub(/\A[CMV]/, &:downcase)} found." : "No videos found." %></p>
+              <% if @clips_elsewhere %>
+                <%= link_to "See this library’s clips", clips_path(library_id: params[:library_id]), data: {turbo_frame: "_top"}, class: "text-indigo-600 dark:text-indigo-400 hover:underline text-sm mt-2 block" %>
+              <% end %>
             <% end %>
             <% if @filters_active %>
               <%= link_to "Clear filters", page, data: {turbo_frame: "_top"}, class: "text-indigo-600 dark:text-indigo-400 hover:underline text-sm mt-2 inline-block" %>
