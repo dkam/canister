@@ -189,12 +189,13 @@ An episode is a `Video` with a `season`, an `episode_number` and, for a file tha
 
 ## Video Types
 
-Every video has a `kind`, shown as its Type: `movie`, `tv`, `music_video`, `extra` or `other`. (`media_type` is something else: it tells videos from GIFs and images.)
+Every video has a `kind`, shown as its Type: `movie`, `tv`, `music_video`, `extra`, `clip` or `other`. (`media_type` is something else: it tells videos from GIFs and images.)
 
 - `VideoKind` works it out from the path and what's known, never from the file: an episode is `tv`, then `Library#folder_kinds`, what a Jellyfin server says (`source_kind`), a folder named after a type ("MusicVideos"), and `Library#default_video_kind`, which goes by the library's name when nil. The nearest folder wins.
 - `Video` sets it before saving, and changing a library's types sorts its videos at once (`Library#sort_videos`). The main copy decides.
 - `Video#choose_kind` is somebody's correction. `kind_chosen` keeps scans off it, and an episode that's no longer TV leaves its show.
 - `/movies`, `/tv` and `/music-videos` are the Videos page with `video_kind` set by the route, across all libraries.
+- A video made from a marker is a `clip`, and so is anything given that type, such as a folder of memes. Clips have their own page (`/clips`), a tab beside Markers, and Videos leaves them out (`Video.without_clips`) even when it's filtered. All still has them.
 - Trailers, samples and featurettes are extras. `FilmExtras` matches them with their film by folder, each time it's asked. A film's page lists them, and Jellyfin apps aren't shown them.
 
 ## Titles
@@ -227,7 +228,7 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - **B** while watching marks the moment and carries on, and offers a box for its tags over the player (`video_markers/_quick_tags`). T goes to the box, and it leaves by itself if ignored. "Add marker" pauses and opens the editor.
 - Naming someone on a marker also adds them to the video.
 - `video_markers/_list` carries the markers as JSON, and the `markers` controller hands it to the player, which draws dots for spots and stacked bars for stretches.
-- `/markers` (`MarkersController`) shows them all as playing clips. `GenerateMarkerClipJob` cuts a marker's clip when it's made or moved, and "Generate missing marker clips" on the Jobs page catches any without one.
+- `/markers` (`MarkersController`) is the first of two tabs, with Clips (`markers/_tabs`). It shows them all as playing clips. `GenerateMarkerClipJob` cuts a marker's clip when it's made or moved, and "Generate missing marker clips" on the Jobs page catches any without one.
 - `/markers/:id` plays only that marker, in the ordinary player (`videos/_player` with a `marker`), and "View in video" opens the film there. A spot plays for ten seconds.
 - The loop button repeats a marker that has an end. The player does the looping, and seeking outside the marker ends it. With `loop_markers` on, opening a marker's page or jumping to one starts the loop.
 - "Make video" promotes a marker with an end (`MarkerPromoter`): it's re-encoded into its own file and becomes an ordinary `Video` with `made_from_marker` set. The marker keeps `promoted_video`, and changing the marker doesn't change the video.

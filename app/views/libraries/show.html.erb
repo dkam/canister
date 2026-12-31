@@ -59,9 +59,11 @@
     <% end %>
 
     <%# What's in it. Browsing happens on the Videos and Images pages, filtered to this library. %>
-    <div class="grid grid-cols-2 gap-4">
+    <% clips = @library.videos.kind_clip.count %>
+    <div class="grid grid-cols-2 gap-4<%= " sm:grid-cols-3" if clips.positive? %>">
       <% {
-           "video" => [@library.videos.count, videos_path(library_id: @library.id)],
+           "video" => [@library.videos.without_clips.count, videos_path(library_id: @library.id)],
+           **(clips.positive? ? {"clip" => [clips, clips_path(library_id: @library.id)]} : {}),
            "image" => [@library.images.count, images_path(library_id: @library.id)]
          }.each do |noun, (count, path)| %>
         <%= link_to_if count.positive?, tag.span(number_with_delimiter(count), class: "block text-2xl font-bold text-gray-900 dark:text-gray-100") +
@@ -85,7 +87,7 @@
            "Its videos are" => "#{Video::KIND_NAMES[VideoKind.of_library(@library)]}#{", going by its name" unless @library.default_video_kind}",
            "Folders that differ" => safe_join(@library.folder_kinds.map { |folder, kind| "#{folder}: #{Video::KIND_NAMES[kind]}" }, tag.br),
            "Types found" => safe_join(@library.videos.group(:kind).count.sort_by { |_, count| -count }.map { |kind, count|
-             link_to "#{Video::KIND_NAMES[kind]} (#{number_with_delimiter(count)})", videos_path(video_kind: kind, library_id: @library.id),
+             link_to "#{Video::KIND_NAMES[kind]} (#{number_with_delimiter(count)})", (kind == "clip") ? clips_path(library_id: @library.id) : videos_path(video_kind: kind, library_id: @library.id),
                class: "text-indigo-600 dark:text-indigo-400 hover:underline"
            }, ", ")
          }.each do |label, value| %>

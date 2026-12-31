@@ -57,16 +57,57 @@ class VideoKindsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an empty Clips library says where clips come from" do
-    clips = Library.clips
-    get videos_path(library_id: clips.id)
+  test "clips are on their own page, beside the markers, and not among the videos" do
+    get clips_path
     assert_select "turbo-frame#videos p", "No clips yet."
     assert_select "turbo-frame#videos a[data-turbo-frame=_top][href=?]", markers_path
 
-    create_item(Video, "a.mp4", library: clips)
-    get videos_path(library_id: clips.id, q: "nothing")
+    clip = create_item(Video, "chase.mp4", library: Library.clips, made_from_marker: true)
+    meme = create_item(Video, "Memes/cat.mp4", library: @bucket)
+    get videos_path
+    assert_includes shown, meme
+    refute_includes shown, clip
+    meme.choose_kind("clip")
+
+    get clips_path
+    assert_equal [clip, meme].to_set, shown.to_set
+    assert_select "nav[aria-label='Markers and clips'] a[aria-current=page]", "Clips"
+    assert_select "#nav-links a[aria-current=true]", "Markers"
+    get videos_path
+    assert_equal 4, shown.size
+    assert_select "input[name=video_kind][value=clip]", count: 0
+    get videos_path(q: "chase")
+    assert_empty shown
+    get clips_path(q: "nothing")
+    assert_select "p", "No clips found."
     assert_select "p", text: "No clips yet.", count: 0
-    assert_select "p", "No videos found."
+    get media_path
+    assert_select "[id$='#{clip.id}']"
+  end
+
+  test "a library's clips and a tag's are counted apart from its videos" do
+    clip = create_item(Video, "chase.mp4", library: @bucket, made_from_marker: true)
+    [clip, @song].each { |video| video.add_tag("Loud") }
+    tag = Tag.find_by!(name: "Loud")
+
+    get library_path(@bucket)
+    assert_select "a[href=?]", videos_path(library_id: @bucket.id), /\A\s*1\s*Browse video/
+    assert_select "a[href=?]", clips_path(library_id: @bucket.id), /\A\s*1\s*Browse clip/
+    get videos_path(library_id: @bucket.id, q: "chase")
+    assert_select "turbo-frame#videos a[href=?]", clips_path(library_id: @bucket.id)
+
+    get tags_path
+    assert_select "a[href=?]", videos_path(tags: [tag.id]), "1 video"
+    assert_select "a[href=?]", clips_path(tags: [tag.id]), "1 clip"
+  end
+
+  test "a folder of clips" do
+    meme = create_item(Video, "Memes/cat.mp4", library: @bucket)
+    @bucket.update!(folder_kinds: {"Memes" => "clip"})
+    assert meme.reload.kind_clip?
+    moment = create_item(Video, "Memes/Lost S01E02.mp4", library: @bucket)
+    EpisodeFiler.new(@bucket).file(moment, moment.path)
+    assert_nil moment.reload.season_id
   end
 
   test "a film's page lists its extras, and theirs lead back to it" do
@@ -95,7 +136,7 @@ class VideoKindsControllerTest < ActionDispatch::IntegrationTest
   test "a library's form sets its type and its folders'" do
     gig = create_item(Video, "Gigs/Live.mkv", library: @bucket)
     get edit_library_path(@bucket)
-    assert_select "#library_default_video_kind option", 5
+    assert_select "#library_default_video_kind option", 6
     assert_select "#library-folders option[value='Video/MusicVideos']"
 
     save = ->(*rows) { patch library_path(@bucket), params: {library: {default_video_kind: "movie", folder_kinds: [{path: ""}, *rows]}} }

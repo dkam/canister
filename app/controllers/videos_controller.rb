@@ -3,18 +3,20 @@ class VideosController < ApplicationController
 
   before_action :set_video, only: [:show, :update, :screenshot, :preview, :webp, :vtt, :chapter_vtt, :sprite, :sprite_vtt]
 
-  # GET /videos, /movies, /tv and /music-videos
+  # GET /videos, /movies, /tv, /music-videos and /clips
   def index
     # The page of one kind, if this is one. Its routes say which.
     @kind = request.path_parameters[:video_kind]
     # Films are a wall of posters, once there are any
     @posters = @kind == "movie" && Movie.where.not(title: nil).exists?
-    @pagy, @cards = grid_page(Video, video_filter_params, **(@posters ? {limit: 48} : {}))
+    @pagy, @cards = grid_page(Video, grid_filters, **(@posters ? {limit: 48} : {}))
 
     @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)
-    library = @libraries.find { |library| library.id == params[:library_id] } if @cards.empty?
-    @no_clips = library&.clips? && library.videos.none?
+    if @cards.empty?
+      @no_clips = @kind == "clip" && Video.kind_clip.none?
+      @clips_elsewhere = params[:library_id].present? && grid_filters.key?("without_clips") && Video.kind_clip.library_id(params[:library_id]).exists?
+    end
     @studios = Studio.order(:name)
     @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
@@ -122,6 +124,11 @@ class VideosController < ApplicationController
 
   def video_update_params
     params.require(:video).permit(:title, :details, :date, :rating)
+  end
+
+  # Videos leaves out clips, unless they're what was asked for
+  def grid_filters
+    video_filter_params.key?("video_kind") ? video_filter_params : video_filter_params.merge("without_clips" => true)
   end
 
   def video_filter_params

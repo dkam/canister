@@ -37,11 +37,12 @@ class EpisodeFiler
 
   private
 
-  # A music video can be called "Band 1x02", unless somebody has said that it's TV
+  # A music video can be called "Band 1x02", and a clip be named after its episode, unless
+  # somebody has said that it's TV
   def finds_shows?(video, path)
     return true if @library.kind_jellyfin?
 
-    @library.find_shows? && (video.kind_chosen? || VideoKind.from(path: path, library: @library) != "music_video")
+    @library.find_shows? && (video.kind_chosen? || !%w[music_video clip].include?(VideoKind.from(path: path, library: @library)))
   end
 
   def save(video, season)

@@ -1,5 +1,5 @@
 # Works out what kind of video a file is: a film, TV, a music video, an extra that came
-# with a film, or something else. It only looks at where the file is and what's known
+# with a film, a clip made from a marker, or something else. It only looks at where the file is and what's known
 # about it, so it costs nothing to ask again.
 #
 # From the strongest: being an episode of a show, the folders somebody gave a type
@@ -32,7 +32,7 @@ class VideoKind
 
   # library is anything with a name, path, default_video_kind and folder_kinds, or nil
   def self.from(path:, library:, episode: false, clip: false, source: nil)
-    return "other" if clip
+    return "clip" if clip
     return "tv" if episode
 
     kind = chosen_folder(path, library) || source || named_folder(path) || of_library(library)

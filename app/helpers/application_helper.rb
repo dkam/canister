@@ -20,7 +20,7 @@ module ApplicationHelper
 
   # The pages that show one kind of video
   def video_kind_page(kind)
-    {"movie" => ["Movies", movies_path], "tv" => ["TV", tv_path], "music_video" => ["Music videos", music_videos_path]}
+    {"movie" => ["Movies", movies_path], "tv" => ["TV", tv_path], "music_video" => ["Music videos", music_videos_path], "clip" => ["Clips", clips_path]}
       .fetch(kind, ["Videos", videos_path])
   end
 
