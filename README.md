@@ -14,7 +14,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Posters, descriptions and cast for films, from [TMDB](https://www.themoviedb.org) with a free key of your own
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding
-- Multiple library backends (local filesystem, WebDAV — more planned)
+- Multiple library backends: local filesystem, WebDAV, S3-compatible storage and other Jellyfin servers, with Plex planned
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
 - Watch on a phone or tablet with [Streamyfin](https://github.com/streamyfin/streamyfin), or on an Apple TV with [Rivulet](https://github.com/l984-451/Rivulet), through a Jellyfin-compatible API ([how to connect](#watching-on-a-phone-or-tv))
