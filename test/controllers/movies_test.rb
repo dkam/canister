@@ -118,7 +118,7 @@ class MoviesTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{movies_matching_path}']", "1 needs matching"
     get movies_matching_path
     assert_select "h2", "Aeon Flux - The Movie (2005)"
-    assert_select "p", /title isn’t quite the same/
+    assert_select "p", /title isn’t quite the same\. It runs for 1:33:00\./
     assert_select "li", /Æon Flux\s+2005 · 1h 33m · Rob Reiner/
 
     patch video_movie_path(video), params: {tmdb_id: "8202", from: "matching"}
@@ -135,7 +135,7 @@ class MoviesTest < ActionDispatch::IntegrationTest
     video = match(video_of("Dredd 2012/KINGDOM_RG.mkv", minutes: 0.4))
     get movies_matching_path
     assert_select "p", "Movies: Dredd 2012/KINGDOM_RG.mkv"
-    assert_select "p", /It runs for less than a minute\./
+    assert_select "p", /It runs for 0:00:24\./
     get video_movie_path(video)
     assert_select "p", "Movies: Dredd 2012/KINGDOM_RG.mkv"
   end
