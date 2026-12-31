@@ -125,6 +125,7 @@ The player is as wide as the window and never taller than it, with black bars wh
 Pages are used on phones, so nothing may be wider than the window: a browser zooms the whole page out to fit it. Check a new page at 320 and 390 pixels wide.
 
 - The links in the header (`#nav-links`) are a row from 80rem wide, and below that a menu, which is a popover the browser opens and closes. Both are the same elements, styled by `.nav-links`. A new link needs the row to still fit at 80rem, or a wider breakpoint.
+- Safari on an iPhone zooms in on a field whose text is under 16px. The stylesheet makes `text-xs` and `text-sm` fields 16px on touchscreens. A field sized any other way needs adding there. Never turn off zooming in the viewport tag instead.
 - Tables leave out columns on a phone (`max-md:hidden`) if the same details are on the page they link to.
 
 ## Details Panel
