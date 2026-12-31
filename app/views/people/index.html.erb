@@ -3,9 +3,9 @@
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
 
   <%# Search bar %>
-  <%= form_with url: people_path, method: :get, class: "mb-6 flex gap-3" do |f| %>
+  <%= form_with url: people_path, method: :get, class: "mb-6 flex flex-wrap gap-3" do |f| %>
     <%= f.text_field :q, value: params[:q], placeholder: "Search people by any of their names…",
-          class: "flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+          class: "w-full sm:w-auto sm:flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
     <label class="flex items-center gap-2 text-sm text-gray-600 border border-gray-300 rounded-lg px-3 py-2">
       <%= f.check_box :favorites, checked: params[:favorites] == "true", class: "text-indigo-600" %>
       Favorites only

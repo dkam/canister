@@ -3,12 +3,13 @@
 <h1 class="sr-only">Movies</h1>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
-  <%= form_with url: movies_path, method: :get, data: {controller: "filter", turbo_frame: "videos"}, class: "mb-6 flex flex-wrap items-end gap-3" do |f| %>
+  <%= form_with url: movies_path, method: :get, data: {controller: "filter", turbo_frame: "videos"}, class: "relative mb-6 flex flex-wrap items-end gap-3" do |f| %>
     <div class="w-full sm:w-64"><%= render "shared/filter_search", f: f, frame: "videos" %></div>
     <%= render "shared/filter_sort", f: f, sorts: video_sort_options %>
-    <details class="relative">
+    <%# On a phone the filters are as wide as the page, wherever their button has wrapped to %>
+    <details class="sm:relative">
       <summary class="cursor-pointer list-none rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Filters</summary>
-      <div class="absolute left-0 top-full z-30 mt-2 w-72 max-h-[70vh] space-y-5 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-lg">
+      <div class="absolute inset-x-0 top-full z-30 mt-2 sm:right-auto sm:w-72 max-h-[70vh] space-y-5 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-lg">
         <%= render "shared/filter_sections", f: f, frame: "videos", url: movies_path, sorts: nil %>
       </div>
     </details>

@@ -23,35 +23,43 @@
     <nav class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40 translate-y-(--header-offset)" data-controller="nav-videos hiding-header" data-action="focusin->hiding-header#show scroll-notch:caught@window->hiding-header#hide">
       <div class="max-w-screen-2xl mx-auto px-4 sm:px-6">
         <div class="flex items-center justify-between h-16">
-          <div class="flex h-full items-center gap-6">
-            <%= link_to "Canister", root_path, class: "text-xl font-bold text-gray-900 dark:text-gray-100 mr-2" %>
-            <%= nav_link "All", media_path, "media" %>
-            <%= nav_link "Movies", movies_path, "movies" %>
-            <%= nav_link "TV", tv_path, "tv", "shows" %>
-            <%= nav_link "Music Videos", music_videos_path, "music-videos" %>
-            <%= nav_link "Videos", videos_path, "videos", data: { nav_videos_target: "link" } %>
-            <%= nav_link "Images", images_path, "images" %>
-            <%= nav_link "Markers", markers_path, "markers" %>
-            <%= nav_link "People", people_path, "people" %>
-            <%= nav_link "Studios", studios_path, "studios" %>
-            <%= nav_link "Tags", tags_path, "tags" %>
-            <%= nav_link "Settings", settings_path, "settings", "libraries", "jobs" %>
+          <div class="flex h-full min-w-0 items-center gap-2 xl:gap-8">
+            <%# On a window too narrow for the links, they're in a menu that this opens. The
+                browser closes it on a tap outside or Escape. %>
+            <button type="button" popovertarget="nav-links" aria-label="Menu"
+                    class="-ml-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100 xl:hidden">
+              <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+            </button>
+            <%= link_to "Canister", root_path, class: "truncate text-xl font-bold text-gray-900 dark:text-gray-100" %>
+            <div id="nav-links" popover class="nav-links">
+              <%= nav_link "All", media_path, "media" %>
+              <%= nav_link "Movies", movies_path, "movies" %>
+              <%= nav_link "TV", tv_path, "tv", "shows" %>
+              <%= nav_link "Music Videos", music_videos_path, "music-videos" %>
+              <%= nav_link "Videos", videos_path, "videos", data: { nav_videos_target: "link" } %>
+              <%= nav_link "Images", images_path, "images" %>
+              <%= nav_link "Markers", markers_path, "markers" %>
+              <%= nav_link "People", people_path, "people" %>
+              <%= nav_link "Studios", studios_path, "studios" %>
+              <%= nav_link "Tags", tags_path, "tags" %>
+              <%= nav_link "Settings", settings_path, "settings", "libraries", "jobs" %>
+            </div>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex shrink-0 items-center gap-1 sm:gap-3">
             <%# Queue badge — server-rendered for first paint, polled client-side. %>
             <% counts = queue_counts %>
             <% active = counts[:pending] + counts[:running] %>
             <div data-controller="queue-status"
                  data-queue-status-url-value="<%= status_jobs_path %>"
-                 class="flex items-center gap-2 text-xs"
+                 class="flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs"
                  <%= "hidden".html_safe if active.zero? && counts[:failed].zero? %>>
               <%= link_to jobs_path,
                     data: { queue_status_target: "count" },
                     class: "px-2 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-medium hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors",
                     title: "Pending + running jobs",
                     hidden: active.zero? do %>
-                <%= [pluralize(active, "job"), ("#{counts[:running]} running" if counts[:running].positive?)].compact.join(" · ") %>
+                <span data-queue-status-target="jobs"><%= pluralize(active, "job") %></span><span data-queue-status-target="running" class="max-sm:hidden"><%= " · #{counts[:running]} running" if counts[:running].positive? %></span>
               <% end %>
               <%= link_to jobs_path,
                     data: { queue_status_target: "failed" },

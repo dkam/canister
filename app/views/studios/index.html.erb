@@ -5,7 +5,7 @@
   <%# Search %>
   <%= form_with url: studios_path, method: :get, class: "mb-6 flex gap-3 max-w-md" do |f| %>
     <%= f.text_field :q, value: params[:q], placeholder: "Search studios…",
-          class: "flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+          class: "min-w-0 flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
     <%= f.submit "Search", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium" %>
   <% end %>
 

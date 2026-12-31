@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Polls /jobs/status and updates the nav queue badge. Hidden when the queue is
 // idle so the nav stays quiet during normal browsing.
 export default class extends Controller {
-  static targets = ["count", "failed"]
+  static targets = ["count", "jobs", "running", "failed"]
   static values = { url: String, interval: { type: Number, default: 5000 } }
 
   connect() {
@@ -33,8 +33,8 @@ export default class extends Controller {
     this.element.hidden = false
 
     if (this.hasCountTarget) {
-      const jobs = `${active} ${active === 1 ? "job" : "jobs"}`
-      this.countTarget.textContent = running > 0 ? `${jobs} · ${running} running` : jobs
+      this.jobsTarget.textContent = `${active} ${active === 1 ? "job" : "jobs"}`
+      this.runningTarget.textContent = running > 0 ? ` · ${running} running` : ""
       this.countTarget.hidden = active === 0
     }
     if (this.hasFailedTarget) {
