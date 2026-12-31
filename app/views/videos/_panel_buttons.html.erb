@@ -1,0 +1,17 @@
+<%# Move the details beside the player, or below it, or shrink them. Which of these show
+    depends on where the details are. See video_panel_controller.js. %>
+<% button = "size-9 cursor-pointer items-center justify-center rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100" %>
+<% buttons = [
+     ["left", "Move details to the left", "hidden lg:flex beside:hidden", "M3.75 4.5h16.5v15H3.75zM9.75 4.5v15"],
+     ["hidden", "Hide details", "hidden beside:flex panel-hidden:hidden", "m15.75 19.5-7.5-7.5 7.5-7.5"],
+     ["left", "Show details", "hidden panel-hidden:flex", "m8.25 4.5 7.5 7.5-7.5 7.5"],
+     ["bottom", "Move details below the video", "hidden beside:flex panel-hidden:hidden", "M3.75 4.5h16.5v15H3.75zM3.75 13.5h16.5"]
+   ] %>
+<div class="video-panel-buttons">
+  <% buttons.each do |to, label, shown, icon| %>
+    <button type="button" title="<%= label %>" aria-label="<%= label %>" class="<%= shown %> <%= button %>"
+            data-action="video-panel#move" data-video-panel-target="button" data-video-panel-to-param="<%= to %>">
+      <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="<%= icon %>"/></svg>
+    </button>
+  <% end %>
+</div>

@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { videoTime } from "video_time"
+import { keepOnRefresh } from "keep_on_refresh"
 
 // The list of moments marked in a video: jumping to them, and adding and editing them
 export default class extends Controller {
@@ -13,6 +14,8 @@ export default class extends Controller {
   // Without this, typing a title would set off the player's keyboard shortcuts
   editorTargetConnected(editor) {
     editor.querySelector("input[type=text]").focus()
+    // A page refresh has no editor in it, and would throw away what's being typed
+    keepOnRefresh(editor.parentElement, () => editor.isConnected)
   }
 
   seek({ params }) {

@@ -120,9 +120,16 @@ Detection and embedding run in-process from the models in `vendor/models` (`bin/
 
 The player is as wide as the window and never taller than it, with black bars where the video's shape doesn't fit. `#video-player .video-js` in the stylesheet sizes it from `--video-shape`, which the page sets from the database and the player corrects once the video loads. Video.js's own `fluid` sizing has no limit on height, so leave it off.
 
+## Details Panel
+
+The details on a video's page (`.video-panel` in `videos/show` and `videos/film`) sit below the player, or in a column at the left that scrolls by itself and can shrink to a strip. A film's poster and title aren't part of it, and stay above or below the player. The buttons are in `videos/_panel_buttons`.
+
+- The place is `data-video-panel` on `<html>` (`bottom`, `left` or `hidden`), kept in the browser's `localStorage`. Only the stylesheet moves things, so the video keeps playing and page refreshes don't undo it.
+- Below 64rem wide the details are always underneath. What's in the panel goes by the window's width, so use the `beside:` variant for how it should look in the narrow column.
+
 ## Page Refreshes
 
-A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements. Anything else a script builds on a page that refreshes needs the same care.
+A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements, and `keepOnRefresh` does the same for the filmstrip, an open marker editor and the boxes that pick tags and people. Anything else a script builds on a page that refreshes needs it too.
 
 ## Watch Progress
 

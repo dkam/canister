@@ -1,4 +1,5 @@
 import TomSelect from "tom-select"
+import { keepOnRefresh } from "keep_on_refresh"
 
 const headers = () => ({
   "Content-Type": "application/json",
@@ -8,7 +9,7 @@ const headers = () => ({
 
 // A multi-select that searches the server as you type, and adds what isn't there
 export function remoteSelect(select, { searchUrl, createUrl, ...options }) {
-  return new TomSelect(select, {
+  const ts = new TomSelect(select, {
     plugins: ["remove_button"],
     valueField: "id",
     labelField: "name",
@@ -28,4 +29,7 @@ export function remoteSelect(select, { searchUrl, createUrl, ...options }) {
     },
     ...options,
   })
+  // The server's version has only the plain <select>
+  ts.on("destroy", keepOnRefresh(select.parentElement))
+  return ts
 }

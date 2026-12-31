@@ -5,11 +5,12 @@
 
 <%= render "videos/seek_previews/panel", video: @video %>
 
-<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
-  <div class="lg:flex lg:gap-8">
+<div class="video-panel relative max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 beside:border-r border-gray-200 dark:border-gray-700" data-controller="video-panel">
+  <%= render "videos/panel_buttons" %>
+  <div class="lg:flex lg:gap-8 beside:block">
 
     <%# Left: metadata %>
-    <div class="lg:w-72 xl:w-80 shrink-0 mb-6 lg:mb-0">
+    <div class="lg:w-72 xl:w-80 beside:w-auto shrink-0 mb-6 lg:mb-0 beside:mb-6">
 
       <%= render "videos/episode", video: @video if @video.season %>
       <%= render "shared/item_heading", item: @video %>

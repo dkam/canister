@@ -1,0 +1,8 @@
+<%# Where the details go on a video's page, before it's drawn. See video_panel_controller.js. %>
+<script>
+  (function () {
+    try {
+      document.documentElement.dataset.videoPanel = localStorage.getItem("canister-video-panel") || "bottom";
+    } catch (e) {}
+  })();
+</script>
