@@ -1,0 +1,7 @@
+<%# Locals: pagy. The link to the next page of a grid, which endless_controller.js follows by itself. %>
+<% if pagy.next %>
+  <div data-endless-target="more" class="mt-6 text-center">
+    <%= link_to "Show more", next_page_path(pagy), data: {action: "endless#load:prevent"},
+          class: "inline-block px-4 py-3 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+  </div>
+<% end %>

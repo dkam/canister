@@ -9,7 +9,7 @@ class VideosController < ApplicationController
     @kind = request.path_parameters[:video_kind]
     # Films are a wall of posters, once there are any
     @posters = @kind == "movie" && Movie.where.not(title: nil).exists?
-    @pagy, @cards = grid_page(Video, grid_filters, **(@posters ? {limit: 48} : {}))
+    @pagy, @cards = grid_page(Video, grid_filters, limit: 48)
 
     @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)

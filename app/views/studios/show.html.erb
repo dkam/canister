@@ -1,6 +1,6 @@
 <% content_for :title, @studio.name %>
 
-<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6" data-controller="endless">
 
   <%# Studio header %>
   <div class="flex items-center gap-4 mb-6">
@@ -21,12 +21,12 @@
       <% end %>
     </div>
     <div class="ml-auto">
-      <p class="text-sm text-gray-500 dark:text-gray-400"><%= raw @pagy.info_tag %></p>
+      <p class="text-sm text-gray-500 dark:text-gray-400"><%= render "shared/grid_count", pagy: @pagy %></p>
     </div>
   </div>
 
   <%# Videos grid %>
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+  <div data-endless-list="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
     <% @videos.each do |video| %>
       <%= render "shared/video_card", video: video %>
     <% end %>
@@ -36,10 +36,6 @@
     <p class="text-gray-400 dark:text-gray-500 py-12 text-center">No videos found for this studio.</p>
   <% end %>
 
-  <% if @pagy.pages > 1 %>
-    <div class="mt-6 flex justify-center">
-      <%= raw @pagy.series_nav %>
-    </div>
-  <% end %>
+  <%= render "shared/load_more", pagy: @pagy %>
 
 </div>
