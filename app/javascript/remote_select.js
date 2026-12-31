@@ -13,6 +13,9 @@ export function remoteSelect(select, { searchUrl, createUrl, ...options }) {
     valueField: "id",
     labelField: "name",
     searchField: "name",
+    // Clears what was typed as well. Left open, the list covers a form's Save button, and
+    // Enter would add whatever was typed as something new.
+    closeAfterSelect: true,
     create: (input, callback) => {
       fetch(createUrl, { method: "POST", headers: headers(), body: JSON.stringify({ name: input }) })
         .then(r => r.json())
