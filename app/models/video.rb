@@ -285,6 +285,12 @@ class Video < MediaItem
     library ? backend.file_size(source_path) : File.size?(path)
   end
 
+  # Changes when the file does, so that a download isn't finished from another file
+  def original_file_version
+    version = backend ? backend.file_version(source_path) : File.mtime(path).to_r.to_s
+    Digest::SHA256.hexdigest([id, original_file_size, version].join("/")).first(32) if version
+  end
+
   def each_original_chunk(range, &block)
     return enum_for(:each_original_chunk, range) unless block
 
@@ -394,9 +400,21 @@ class Video < MediaItem
       width: metadata[:width],
       height: metadata[:height],
       framerate: metadata[:framerate],
-      bitrate: metadata[:bitrate]
+      bitrate: metadata[:bitrate],
+      tracks: metadata[:tracks]
     )
     detect_hls_copy_safe!
+  end
+
+  # Videos scanned before Canister kept these are looked at when somebody wants them.
+  # They're waiting, so it gives up soon and tries again another time.
+  def learn_tracks
+    return if tracks || !backend_available?
+
+    found = ProbeVideoJob.ffprobe(ffmpeg_input, timeout: 8)[:tracks]
+    update_columns(tracks: found) if found
+  rescue => e
+    Rails.logger.warn "Video #{id}: couldn't look for its tracks: #{e.class}"
   end
 
   # Records whether HLS can stream-copy this video's keyframes onto the segment

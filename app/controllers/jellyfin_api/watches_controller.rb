@@ -30,7 +30,7 @@ class JellyfinApi::WatchesController < JellyfinApi::BaseController
   # POST /jellyfin/UserItems/:id/UserData
   # Out of 10 here, and 100 in Canister
   def user_data
-    save_position(item, from: "playbackpositionticks") unless folder?
+    save_watched unless folder?
     item.update!(rating: (body["rating"].to_f * 10).round.clamp(0, 100)) if body["rating"] && !item.is_a?(Season)
     render json: presenter.user_data(item)
   end
@@ -42,6 +42,24 @@ class JellyfinApi::WatchesController < JellyfinApi::BaseController
   end
 
   def folder? = !item.is_a?(Video)
+
+  # An app that was offline sends what was watched when it's back, with when that was
+  def save_watched
+    if body["played"] == true
+      user.watch_of(item).mark_finished
+    elsif body["played"] == false && body["playbackpositionticks"].to_i.zero?
+      return user.watches.where(video: item.versions).delete_all
+    else
+      save_position(item, from: "playbackpositionticks")
+    end
+    user.watches.where(video: item).update_all(last_watched_at: [played_at, Time.current].min) if played_at
+  end
+
+  def played_at
+    Time.zone.parse(body["lastplayeddate"].to_s)
+  rescue ArgumentError
+    nil
+  end
 
   def save_position(video, from: "positionticks")
     ticks = Integer(body[from], exception: false)

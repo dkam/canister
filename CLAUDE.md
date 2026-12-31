@@ -159,18 +159,20 @@ A `Watch` is one user's place in one video: `position`, `play_count` and `last_w
 
 ## Jellyfin Apps
 
-Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV, and has the routes Rivulet asks for. Rivulet's source shows what it needs, but its licence isn't MIT, so read it and copy nothing.
+Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV and [Streamyfin](https://github.com/streamyfin/streamyfin) on phones, and has the routes they ask for. Their source shows what they need, but neither licence is MIT, so read it and copy nothing.
 
 - `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
-- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed.
+- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed. `/jellyfin/web` leads to that page, because Streamyfin opens it with the code after the `#`. The page fills the code in, and somebody still has to press Connect.
 - **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
 - **Mapping** (`JellyfinApi::Presenter`): shows, seasons and episodes are Jellyfin's Series, Season and Episode, and any other video is a Movie. A library is `movies` or `tvshows` if it holds only one of those, and has no type if it holds both. Tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet. A film matched with TMDB has its poster and backdrop.
 - **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).
-- **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file.
+- **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file. A player that sends an `Authorization` header isn't sent to a bucket's address, which would refuse it.
+- **Downloads** (`Items/:id/Download`) are the original too, always sent by Canister with an `ETag`, so that a phone can carry on after being cut off. A library that isn't `copyable?` refuses them.
+- **Tracks**: `Video#tracks` is the sound and subtitles in the file, which Streamyfin needs to offer a choice. A scan saves them, and `learn_tracks` looks when an older video is opened or, if its library is remote, played.
 - `JellyfinApi::ItemQuery` answers `/Items`. It filters films, shows, seasons and episodes each in their own table, then sorts and pages them in one query.
 - Resume has what's part-way through and Next Up the episode after the last finished, both from `ContinueWatching`. Versions of an episode are one item with several `MediaSources`.
 - Progress goes to the same `Watch` as the website.
-- Parameter names are matched in any case. `rivulet_test.rb` makes the requests that Rivulet makes.
+- Parameter names are matched in any case, and a list can be one parameter with commas or the same one repeated. `rivulet_test.rb` and `streamyfin_test.rb` make the requests that those apps make.
 
 ## Claude
 

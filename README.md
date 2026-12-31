@@ -148,15 +148,17 @@ A film is matched by itself only when its title, year and running time agree. Th
 
 Canister sends TMDB the title and year of each film, and your browser loads pictures of the cast from there. Nothing is sent without a key. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-## Watching on a TV
+## Watching on a Phone or TV
 
-Canister answers apps made for Jellyfin. It has been built for [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), a free app for Apple TV, iPhone and iPad:
+Canister answers apps made for Jellyfin. It has been built for two free ones: [Streamyfin](https://apps.apple.com/app/streamyfin/id6593660679) for iPhone, iPad and Android, which can download videos to watch offline, and [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857) for Apple TV:
 
-1. In Rivulet's settings, add a Jellyfin server with the address shown in Canister under **Settings > Devices**, such as `https://your-canister/jellyfin`.
-2. Choose Quick Connect. Rivulet shows a code.
+1. In the app, add a Jellyfin server with the address shown in Canister under **Settings > Devices**, such as `https://your-canister/jellyfin`.
+2. Choose Quick Connect. The app shows a code.
 3. Enter the code under **Settings > Devices**.
 
 Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
+
+A download is the original file as well, whichever quality the app offers, and holds a web thread until it's done. One that's cut off carries on where it stopped. What you watch offline is saved to Canister when the app can reach it again. Videos in a Jellyfin library that doesn't allow downloads can only be streamed.
 
 Canister isn't affiliated with Jellyfin.
 

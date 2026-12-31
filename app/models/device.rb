@@ -1,4 +1,5 @@
-# An app that uses Canister through the Jellyfin API, such as Rivulet on an Apple TV.
+# An app that uses Canister through the Jellyfin API, such as Rivulet on an Apple TV
+# or Streamyfin on a phone.
 #
 # It asks to connect and shows a code. Someone who is signed in types the code into
 # Canister, which makes the device theirs, and the app then collects its token. Only
