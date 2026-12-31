@@ -21,8 +21,13 @@ class EpisodeFiler
     show = show_for(episode)
     season = season_for(show, episode)
     video.assign_attributes(season: season, episode_number: episode.number, last_episode_number: episode.last_number)
-    # Before there were shows, a title had to say which one it was from
-    video.title = episode.title if video.title.presence == episode.former_title
+    if @library.kind_jellyfin?
+      # Before there were shows, a title had to say which one it was from
+      video.title = episode.title if video.title.presence == episode.former_title
+    elsif video.title == episode.title
+      # Video#parsed_title has what the file calls it
+      video.title = nil
+    end
     save(video, season)
   end
 

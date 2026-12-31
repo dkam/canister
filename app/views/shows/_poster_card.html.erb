@@ -1,0 +1,19 @@
+<%# Locals: card (a MediaGrid::Card). Until the show has a poster, a frame from its newest
+    episode takes its place. %>
+<% show = card.show %>
+<%= link_to show_path(show), id: dom_id(show, :poster), data: {turbo_frame: "_top"}, class: "group block rounded-lg" do %>
+  <div class="relative aspect-2/3 overflow-hidden rounded-lg bg-gray-200 dark:bg-gray-800 shadow-sm transition-shadow group-hover:ring-2 group-hover:ring-indigo-500">
+    <% if show.poster.attached? %>
+      <img src="<%= picture_path(show.poster) %>" alt="" loading="lazy" class="h-full w-full object-cover">
+    <% else %>
+      <% frame = video_still_path(card.episode) %>
+      <img src="<%= frame %>" alt="" loading="lazy" class="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-lg">
+      <img src="<%= frame %>" alt="" loading="lazy" class="relative h-full w-full object-contain">
+      <% if show.tmdb_match_unsure? || show.tmdb_match_nothing? %>
+        <span class="absolute inset-x-0 bottom-3 text-center text-xs font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">Needs matching</span>
+      <% end %>
+    <% end %>
+  </div>
+  <h3 class="mt-2 truncate text-sm font-medium text-gray-900 dark:text-gray-100"><%= show.title %></h3>
+  <p class="truncate text-xs text-gray-500 dark:text-gray-400"><%= show_summary(show, seasons: card.seasons) %></p>
+<% end %>

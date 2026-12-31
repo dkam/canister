@@ -28,6 +28,9 @@ class EpisodeName
   # is for one that holds a single show.
   def self.parse(path, library_name: nil) = new(path, library_name).episode
 
+  # What the file calls the episode, nil if it doesn't look like one
+  def self.title(path) = (parse(path, library_name: "TV")&.title if path.present?)
+
   def initialize(path, library_name)
     *@folders, file = path.split("/")
     @name = File.basename(file, ".*")

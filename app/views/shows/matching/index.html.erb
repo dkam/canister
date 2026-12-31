@@ -1,0 +1,31 @@
+<% content_for :title, "Needs matching" %>
+<% button = "inline-flex min-h-11 items-center cursor-pointer whitespace-nowrap rounded-lg px-4 text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800" %>
+<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+  <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Needs matching</h1>
+  <% if @shows.any? %>
+    <p class="mb-6 mt-1 max-w-xl text-gray-600 dark:text-gray-400">Canister wasn’t sure which shows these are. Pick one and it gets its poster and details, and those of its episodes. Anything you’ve typed yourself stays as it is.</p>
+    <% @shows.each do |show| %>
+      <section class="grid gap-x-10 gap-y-4 border-t border-gray-200 dark:border-gray-700 py-6 lg:grid-cols-[2fr_3fr]">
+        <div class="min-w-0">
+          <h2 class="break-words font-semibold text-gray-900 dark:text-gray-100"><%= link_to show.title, show, class: "hover:underline" %></h2>
+          <% seasons, episodes = @counts[show.id] || [0, 0] %>
+          <p class="text-sm text-gray-600 dark:text-gray-400"><%= show_summary(show, seasons: seasons, episodes: episodes) %></p>
+          <%= render "shows/tmdb/file", show: show %>
+          <p class="mb-3 mt-1 text-sm text-gray-600 dark:text-gray-400"><%= show_match_problem(show) %></p>
+          <div class="flex flex-wrap gap-3">
+            <%= link_to "Search TMDB", show_tmdb_path(show), class: button if Setting.current.tmdb %>
+            <%= button_to "Leave as it is", show_tmdb_path(show), method: :delete, params: {from: "matching"}, class: button %>
+          </div>
+        </div>
+        <% if (guesses = show.tmdb_guesses.to_h["shows"].to_a).any? %>
+          <ul class="space-y-3"><%= render partial: "shows/tmdb/guess", collection: guesses, locals: {show: show, from: "matching"} %></ul>
+        <% end %>
+      </section>
+    <% end %>
+    <% if @pagy.pages > 1 %>
+      <div class="mt-6 flex justify-center"><%= raw @pagy.series_nav %></div>
+    <% end %>
+  <% else %>
+    <p class="mt-1 text-gray-600 dark:text-gray-400">Nothing needs matching. <%= link_to "Back to TV", tv_path, class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>
+  <% end %>
+</div>

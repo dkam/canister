@@ -7,8 +7,11 @@ class VideosController < ApplicationController
   def index
     # The page of one kind, if this is one. Its routes say which.
     @kind = request.path_parameters[:video_kind]
-    # Films are a wall of posters, once there are any
-    @posters = @kind == "movie" && Movie.where.not(title: nil).exists?
+    # Films and shows are a wall of posters, once there are any
+    @posters = case @kind
+    when "movie" then Movie.where.not(title: nil).exists?
+    when "tv" then Show.where.not(tmdb: nil).exists?
+    end
     @pagy, @cards = grid_page(Video, grid_filters, limit: 48)
 
     @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
@@ -21,7 +24,7 @@ class VideosController < ApplicationController
     @people = Person.where.not(name: [nil, ""]).order(:name)
     @tags = Tag.order(:name)
     prepare_posters if @posters
-    @unmatched = Video.needing_a_pick.count if @kind == "movie" && Setting.current.tmdb
+    @unmatched = {"movie" => Video, "tv" => Show}[@kind]&.needing_a_pick&.count if Setting.current.tmdb
     render "videos/posters" if @posters
   end
 
@@ -102,8 +105,9 @@ class VideosController < ApplicationController
   private
 
   def prepare_posters
-    ActiveRecord::Associations::Preloader.new(records: @cards, associations: {movie: {poster_attachment: :blob}}).call
-    @watches = Current.user.watches.in_progress.where(video_id: @cards.map(&:id)).includes(:video).index_by(&:video_id)
+    videos = @cards.grep(Video)
+    ActiveRecord::Associations::Preloader.new(records: videos, associations: {movie: {poster_attachment: :blob}}).call
+    @watches = Current.user.watches.in_progress.where(video_id: videos.map(&:id)).includes(:video).index_by(&:video_id)
   end
 
   def set_video

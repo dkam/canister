@@ -12,6 +12,8 @@ class ScanJob < ApplicationJob
     begin
       ScanService.run(library_id: library_id, scan: scan)
       scan.finish
+      # Once it has all the episodes there are to go by
+      Show.look_up(library)
     rescue
       scan.fail
       raise

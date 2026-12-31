@@ -1,7 +1,7 @@
 class BatchEnqueueJob < ApplicationJob
   queue_as :default
 
-  KINDS = %w[previews sprites probes thumbnails marker_clips movies].freeze
+  KINDS = %w[previews sprites probes thumbnails marker_clips movies shows].freeze
 
   def perform(kind)
     case kind
@@ -19,6 +19,8 @@ class BatchEnqueueJob < ApplicationJob
       missing_attachment(VideoMarker, :clip).find_each { |m| GenerateMarkerClipJob.perform_later(m.id) }
     when "movies"
       Video.look_for_movies
+    when "shows"
+      Show.look_up
     else
       raise ArgumentError, "Unknown batch kind: #{kind}"
     end

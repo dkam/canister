@@ -6,7 +6,8 @@ class Settings::TmdbController < ApplicationController
   def update
     if @setting.update_tmdb_key(params.require(:setting)[:tmdb_key])
       Video.look_for_movies
-      redirect_to settings_path, notice: "Key saved. Canister is looking up your films."
+      Show.look_up
+      redirect_to settings_path, notice: "Key saved. Canister is looking up your films and shows."
     else
       # The page is about the settings as they are
       @setting.restore_attributes

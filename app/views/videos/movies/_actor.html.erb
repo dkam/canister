@@ -1,4 +1,4 @@
-<%# Locals: actor (from Movie#cast), people (see cast_people). The pictures come straight
+<%# Locals: actor (from a cast), people (see cast_people). The pictures come straight
     from TMDB, because keeping forty for each film would take a lot of room. %>
 <% person = people[actor["name"].downcase] %>
 <% picture = Tmdb::Client.image_url(actor["picture"], "w185") %>

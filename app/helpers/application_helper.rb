@@ -39,7 +39,7 @@ module ApplicationHelper
 
   # Leaves out what isn't known or isn't there
   def show_summary(show, seasons: 0, episodes: 0)
-    [show.date&.year, (pluralize(seasons, "season") if seasons.positive?), (pluralize(episodes, "episode") if episodes.positive?)].compact.join(" · ")
+    [show.known_date&.year, (pluralize(seasons, "season") if seasons.positive?), (pluralize(episodes, "episode") if episodes.positive?)].compact.join(" · ")
   end
 
   # Where to load a stored picture from. The address never changes, so browsers can

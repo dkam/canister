@@ -1,7 +1,7 @@
 require "net/http"
 
 module Tmdb
-  # Asks The Movie Database about films. It only ever reads. Titles are sent to TMDB, so
+  # Asks The Movie Database about films and shows. It only ever reads. Titles are sent to TMDB, so
   # there's no client until somebody has saved a key (Setting#tmdb).
   #
   # https://developer.themoviedb.org/reference/intro/getting-started
@@ -12,6 +12,10 @@ module Tmdb
     IMAGE = %r{\A/[\w-]+\.(?:jpe?g|png|webp)\z}i
     ID = /\A\d{1,10}\z/
     LARGEST_IMAGE = 15.megabytes
+
+    # How many other things TMDB answers along with one
+    MOST_AT_ONCE = 20
+    SHOW_EXTRAS = %w[alternative_titles content_ratings aggregate_credits].freeze
 
     OPEN_TIMEOUT = 5
     READ_TIMEOUT = 15
@@ -40,6 +44,28 @@ module Tmdb
       raise NotFound, "That isn’t a TMDB id." unless id.to_s.match?(ID)
 
       get("/movie/#{id}", {append_to_response: "credits,release_dates,alternative_titles"})
+    end
+
+    # Shows with this title, the likeliest first
+    def search_shows(title, year: nil)
+      get("/search/tv", {query: title, first_air_date_year: year, include_adult: false}.compact).fetch("results", []).grep(Hash)
+    end
+
+    # TMDB's id for a show that another database has, nil if it doesn't know.
+    # source: :tvdb_id or :imdb_id
+    def find_show(id, source)
+      return unless id.to_s.match?(/\A(?:tt)?\d{1,10}\z/)
+
+      get("/find/#{id}", {external_source: source}).fetch("tv_results", []).first&.fetch("id")
+    end
+
+    # Everything Canister uses about one show, with the seasons that were asked for as
+    # "season/1" and so on. It's one request for up to 17 seasons, and more after that.
+    def show(id, seasons: [])
+      raise NotFound, "That isn’t a TMDB id." unless id.to_s.match?(ID)
+
+      wanted = SHOW_EXTRAS + seasons.map { |number| "season/#{Integer(number)}" }
+      wanted.each_slice(MOST_AT_ONCE).map { |some| get("/tv/#{id}", {append_to_response: some.join(",")}) }.reduce(:merge)
     end
 
     # A picture's bytes, nil if TMDB no longer has it
@@ -78,7 +104,7 @@ module Tmdb
         answer = JSON.parse(response.body)
         answer.is_a?(Hash) ? answer : raise(Error, "TMDB’s answer made no sense.")
       when Net::HTTPUnauthorized then raise Unauthorized, "TMDB didn’t accept that key."
-      when Net::HTTPNotFound then raise NotFound, "TMDB doesn’t have that film."
+      when Net::HTTPNotFound then raise NotFound, "TMDB doesn’t have that."
       when Net::HTTPTooManyRequests then raise Busy, "TMDB is busy."
       else raise Error, "TMDB answered with an error (#{response.code})."
       end
