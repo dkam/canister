@@ -10,7 +10,7 @@ module TraceSampler
     up | cable | jobs/status |
     videos/[^/]+/stream(?:_.+)? |
     s/[^/]+/(?:video\.mp4 | download) |
-    jellyfin/(?:Videos/[^/]+/stream.* | Items/[^/]+/Download | System/Ping | QuickConnect/Connect | socket)
+    jellyfin/(?:Videos/[^/]+/(?:stream.* | converted\.mp4) | Items/[^/]+/Download | System/Ping | QuickConnect/Connect | socket)
   )/?\z}xi
 
   # Pictures, clips, the search box while someone types, and the player saving its place

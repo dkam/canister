@@ -187,6 +187,7 @@ Rails.application.routes.draw do
     match "Items/:id/PlaybackInfo", to: "playback#info", via: [:get, :post]
     get "Items/:id/Download", to: "playback#download"
     get "Videos/:id/stream", to: "playback#stream"
+    get "Videos/:id/converted.mp4", to: "playback#converted"
 
     post "Sessions/Playing", to: "watches#started"
     post "Sessions/Playing/Progress", to: "watches#update"

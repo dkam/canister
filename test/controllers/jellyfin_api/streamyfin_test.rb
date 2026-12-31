@@ -224,9 +224,69 @@ class JellyfinApi::StreamyfinTest < ActionDispatch::IntegrationTest
     assert_equal [200, "abcdefghijkl"], [response.status, response.body], "the rest of another file would spoil it"
   end
 
+  # What it asks before a download at a chosen quality, and before playing
+  def playback_info(video, bitrate: 2_000_000, protocol: "http", **body)
+    profile = {TranscodingProfiles: [{Type: "Video", Context: "Streaming", Protocol: protocol, Container: "mp4", VideoCodec: "h264,hevc", AudioCodec: "aac,mp3"}, {Type: "Audio", Protocol: "http", Container: "mp3"}]}
+    api(:post, "Items/#{guid(video)}/PlaybackInfo", body: {UserId: guid(@user), MediaSourceId: guid(video), MaxStreamingBitrate: bitrate, DeviceProfile: profile, **body}.compact)["MediaSources"].first
+  end
+
+  test "downloads a smaller copy when a lower quality is chosen" do
+    path = File.join(@dir, "Real.mkv")
+    system("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=2", "-f", "lavfi", "-i", "sine=440:duration=2",
+      "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", path, exception: true)
+    video = film("Real", content: File.binread(path), duration: 2, bitrate: 8_000_000, video_codec: "h264", tracks: [
+      {"index" => 0, "type" => "video", "codec" => "h264"}, {"index" => 1, "type" => "audio", "codec" => "aac"},
+      {"index" => 2, "type" => "subtitle", "codec" => "hdmv_pgs_subtitle"}
+    ])
+
+    Dir.mktmpdir do |folder|
+      stub_const(Canister, :TRANSCODE_DIRECTORY, folder) do
+        source = playback_info(video, AudioStreamIndex: 1, SubtitleStreamIndex: -1)
+        assert_equal [true, false, "mp4"], source.values_at("SupportsTranscoding", "SupportsDirectPlay", "Container")
+        assert_equal %w[Video Audio], source["MediaStreams"].pluck("Type"), "subtitles that are pictures can't come along"
+        assert_empty Dir.children(folder), "the app asks about every episode of a season before it downloads one"
+
+        # iOS fetches the address without the app, so nothing but the address says who it is
+        sign_out_browser
+        get "/jellyfin#{source["TranscodingUrl"]}"
+        assert_equal [200, "video/mp4"], [response.status, response.headers["Content-Type"]]
+        whole = response.body.b
+        assert_equal "ftyp", whole[4, 4]
+
+        get "/jellyfin#{source["TranscodingUrl"]}", headers: {"Range" => "bytes=100-"}
+        assert_equal [206, whole.byteslice(100..)], [response.status, response.body.b], "it's an ordinary file once it's finished"
+
+        get "/jellyfin#{source["TranscodingUrl"].sub(@token, "wrong")}"
+        assert_response :unauthorized
+      end
+    end
+  end
+
+  test "gets the original for a quality it already has, or to play" do
+    @film.update!(bitrate: 5_000_000)
+    assert_nil playback_info(@film, bitrate: 8_000_000)["TranscodingUrl"]
+    assert_nil playback_info(@film, bitrate: nil)["TranscodingUrl"]
+    assert_nil playback_info(@film, protocol: "hls")["TranscodingUrl"]
+    assert playback_info(@film)["TranscodingUrl"]
+    @film.update!(bitrate: nil)
+    assert playback_info(@film)["TranscodingUrl"], "it may be bigger"
+  end
+
+  test "a file that can't be converted is an error, not an empty download" do
+    Dir.mktmpdir do |folder|
+      stub_const(Canister, :TRANSCODE_DIRECTORY, folder) do
+        get "/jellyfin#{playback_info(@film)["TranscodingUrl"]}"
+        assert_response :internal_server_error
+      end
+    end
+  end
+
   test "a library that can't be copied from can't be downloaded from" do
     Library::LocalBackend.define_method(:copyable?) { false }
     api(:get, "Items/#{guid(@film)}/Download")
+    assert_response :forbidden
+    assert_nil playback_info(@film)["TranscodingUrl"]
+    api(:get, "Videos/#{guid(@film)}/converted.mp4", bitrate: 1_000_000)
     assert_response :forbidden
   ensure
     Library::LocalBackend.remove_method(:copyable?)

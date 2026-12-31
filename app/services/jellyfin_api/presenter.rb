@@ -143,6 +143,22 @@ class JellyfinApi::Presenter
     }.compact
   end
 
+  # A download that's converted to a lower quality has one audio track, and only the
+  # subtitles that are text. They keep the numbers they have in the original.
+  def converted_source(video, bitrate:, audio:, address:)
+    subtitles = DownloadConversion.subtitles(video).pluck("index")
+    source = media_source(video)
+    streams = source[:MediaStreams].filter_map do |stream|
+      case stream[:Type]
+      when "Video" then stream.merge(Codec: "h264")
+      when "Audio" then stream.merge(Codec: "aac", IsDefault: true) if audio.nil? || stream[:Index] == audio
+      when "Subtitle" then stream.merge(Codec: "mov_text") if subtitles.include?(stream[:Index])
+      end
+    end
+    source.except(:Size).merge(Container: "mp4", Bitrate: bitrate, SupportsDirectPlay: false, SupportsDirectStream: false, SupportsTranscoding: true,
+      TranscodingUrl: address, TranscodingContainer: "mp4", TranscodingSubProtocol: "http", DefaultAudioStreamIndex: audio, MediaStreams: streams).compact
+  end
+
   private
 
   def load(records)

@@ -27,6 +27,10 @@ development:
   clear_expired_shares:
     command: "Share.expired.destroy_all"
     schedule: every hour at minute 42
+  # Smaller copies made for apps to download
+  tidy_downloads:
+    command: "DownloadConversion.tidy"
+    schedule: every hour at minute 52
 
 production:
   clear_solid_queue_finished_jobs:
@@ -49,3 +53,7 @@ production:
   clear_expired_shares:
     command: "Share.expired.destroy_all"
     schedule: every hour at minute 42
+  # Smaller copies made for apps to download
+  tidy_downloads:
+    command: "DownloadConversion.tidy"
+    schedule: every hour at minute 52

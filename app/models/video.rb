@@ -24,7 +24,7 @@ class Video < MediaItem
   belongs_to :season, optional: true
   after_destroy -> { season&.remove_if_empty }
 
-  before_destroy :cleanup_hls_cache
+  before_destroy :delete_converted_files
 
   # What TMDB says about it, if it's a film
   belongs_to :movie, optional: true
@@ -504,8 +504,9 @@ class Video < MediaItem
       .order(Arel.sql("media_items.height DESC, media_items.id"))
   end
 
-  def cleanup_hls_cache
+  def delete_converted_files
     hls_dir = Rails.root.join("tmp", "hls", id.to_s)
     FileUtils.rm_rf(hls_dir) if hls_dir.exist?
+    DownloadConversion.delete_for(self)
   end
 end
