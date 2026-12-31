@@ -3,10 +3,13 @@
 #   Lost (2004)/Season 1/Lost - S01E02 - Tabula Rasa.mkv
 #   Lost.S01E02.Tabula.Rasa.1080p.WEB-DL.mkv
 #   Lost/Season 1/02 Tabula Rasa.mkv
+#   Lost/1e02-Tabula Rasa.mkv
 class EpisodeName
   NUMBERED = [
     /(?<![A-Za-z\d])S(?<season>\d{1,4})[ ._-]?E(?<number>\d{1,4})(?<more>(?:-?E\d{1,4})+|-\d{1,3}(?![\dpi]))?(?![A-Za-z\d])/i,
-    /(?<![A-Za-z\d])(?<season>\d{1,2})x(?<number>\d{2,3})(?<more>-\d{2,3}(?![\dpi]))?(?![A-Za-z\d])/i
+    /(?<![A-Za-z\d])(?<season>\d{1,2})x(?<number>\d{2,3})(?<more>-\d{2,3}(?![\dpi]))?(?![A-Za-z\d])/i,
+    # Only at the start, because ids have the likes of "-4e12-" in them
+    /\A(?<season>\d{1,2})e(?<number>\d{2,3})(?<more>(?:-?e\d{2,3})+|-\d{2,3}(?![\dpi]))?(?![A-Za-z\d])/i
   ].freeze
   # Enough for a file in a season's folder
   NUMBER_FIRST = /\A(?:episode|ep|e)?[ ._-]*(?<number>\d{1,3})(?<more>)(?![A-Za-z\d])/i

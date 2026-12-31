@@ -292,6 +292,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_160000) do
     t.float "picture_seconds"
     t.string "picture_version"
     t.json "tracks"
+    t.boolean "episode_chosen", default: false, null: false
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["kind", "created_at"], name: "index_media_items_on_kind_and_created_at"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true

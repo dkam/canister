@@ -9,5 +9,8 @@
             id: "video_kind", data: {action: "change->filter#submit"},
             class: "mt-1 w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-2 py-1 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
     <% end %>
+    <% unless video.made_from_marker? %>
+      <%= link_to video.season_id? ? "Change its show or episode" : "Add to a TV show", video_episode_path(video), class: "mt-1 inline-block text-indigo-600 dark:text-indigo-400 hover:underline" %>
+    <% end %>
   </dd>
 </div>
