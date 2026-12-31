@@ -1,0 +1,49 @@
+<% content_for :title, "Which episode is this?" %>
+<% button = "min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-4 text-sm font-medium" %>
+<% outline = "border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800" %>
+<% field = "mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100 focus:border-indigo-500 focus:ring-indigo-500" %>
+<% label = "block text-sm font-medium text-gray-700 dark:text-gray-300" %>
+<div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+  <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Which episode is this?</h1>
+  <p class="mt-1 break-words text-sm text-gray-600 dark:text-gray-400"><%= link_to @video.display_title, @video, class: "hover:underline" %><%= " · #{video_runtime(@video)}" if @video.duration %></p>
+  <%= render "videos/movies/file", video: @video %>
+
+  <%= form_with url: video_episode_path(@video), method: :patch, class: "mt-5 space-y-4" do |f| %>
+    <% if @problem %>
+      <p role="alert" class="text-sm text-amber-700 dark:text-amber-300"><%= @problem %></p>
+    <% end %>
+    <div>
+      <%= f.label :show, "Show", class: label %>
+      <% shows = Show.order(Arel.sql("title COLLATE NOCASE"), :id).map { |show| [[show.title, ("(#{show.known_date.year})" if show.known_date)].compact.join(" "), show.id] } %>
+      <% typed = @choice.show.to_s %>
+      <% shows.unshift([typed.delete_prefix("new:"), typed]) if typed.start_with?("new:") %>
+      <div class="mt-1"><%= f.select :show, options_for_select(shows, @choice.show), {include_blank: true}, placeholder: "Search shows…", data: {controller: "show-picker"} %></div>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Type a new title to add a show. Its year helps to find the right one: “Shameless (2004)”.</p>
+    </div>
+    <div class="grid grid-cols-3 gap-3">
+      <div>
+        <%= f.label :season, "Season", class: label %>
+        <%= f.number_field :season, value: @choice.season, min: 0, max: 9999, class: field %>
+      </div>
+      <div>
+        <%= f.label :number, "Episode", class: label %>
+        <%= f.number_field :number, value: @choice.number, min: 0, max: 9999, class: field %>
+      </div>
+      <div>
+        <%= f.label :last_number, "Last episode", class: label %>
+        <%= f.number_field :last_number, value: @choice.last_number, min: 0, max: 9999, class: field %>
+      </div>
+    </div>
+    <p class="text-xs text-gray-500 dark:text-gray-400">Season 0 is for specials, such as a pilot that was never broadcast. The last episode is only for a file that holds several. Scans won’t change what you save here.</p>
+    <%= f.submit "Save", name: nil, class: "#{button} bg-indigo-600 text-white hover:bg-indigo-700" %>
+  <% end %>
+
+  <% if @video.season_id %>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <% if @video.episode_chosen? %>
+        <%= button_to @video.library&.kind_jellyfin? ? "Go by the server again" : "Go by the file’s name again", video_episode_path(@video), method: :delete, class: "#{button} #{outline}" %>
+      <% end %>
+      <%= button_to "Not an episode", video_kind_path(@video), method: :patch, params: {kind: "other"}, class: "#{button} #{outline}" %>
+    </div>
+  <% end %>
+</div>

@@ -189,9 +189,48 @@ class Video < MediaItem
 
   def kind_name = KIND_NAMES[kind]
 
+  # Somebody's word for which episode it is, which scans leave alone. Without a season, it's
+  # among the show's other episodes.
+  def choose_episode(show, season_number, number, last_number = nil)
+    transaction do
+      left = season
+      # Being an episode makes it TV, unless somebody has said otherwise
+      self.kind_chosen = false unless kind_tv?
+      update!(season: show.seasons.find_or_create_by!(number: season_number), episode_number: number,
+        last_episode_number: (last_number if number && last_number.to_i > number), episode_chosen: true)
+      left&.remove_if_empty unless left == season
+    end
+  end
+
+  # Goes back to what the file or its server says, which can be that it isn't an episode
+  def forget_episode_choice
+    transaction do
+      left = season
+      update!(season: nil, episode_number: nil, last_episode_number: nil, episode_chosen: false)
+      EpisodeFiler.new(library).file(self, path)
+      left&.remove_if_empty unless left == season
+    end
+    look_up_show
+  end
+
+  # Has TMDB asked about its show, which may have no details yet for this season
+  def look_up_show
+    MatchShowJob.perform_later(season.show_id, refresh: true) if season && Setting.current.tmdb
+  end
+
+  # The show that other files in its folder are from
+  def likely_show
+    folder = File.dirname(path)
+    return if folder == "."
+
+    beside = Video.where(library_id: library_id).where("media_items.path LIKE ? ESCAPE '\\'", "#{self.class.sanitize_sql_like(folder)}/%")
+    Show.joins(seasons: :episodes).merge(beside).group("shows.id").order(Arel.sql("COUNT(*) DESC")).first
+  end
+
   # Gives it a kind that scans leave alone, or with nil, works it out again. An episode
   # that isn't TV leaves its show.
   def choose_kind(kind)
+    was = season_id
     transaction do
       filer = EpisodeFiler.new(library)
       update!(kind_chosen: kind.present?, kind: kind.presence || self.kind)
@@ -201,6 +240,7 @@ class Video < MediaItem
         filer.file(self, path)
       end
     end
+    look_up_show unless season_id == was
   end
 
   # What came with this film

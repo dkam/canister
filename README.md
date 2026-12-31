@@ -10,7 +10,7 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Images and animated GIFs, tagged and searched like videos
 - One grid for videos, GIFs and images, with tagging of several items at once
 - Movies, TV and Music Videos each on their own page, across every library, with trailers and featurettes listed under their film
-- TV shows with seasons, and the next episode when one ends, from Jellyfin or from file names such as `Lost/Season 1/Lost - S01E02 - Tabula Rasa.mkv`
+- TV shows with seasons, and the next episode when one ends, from Jellyfin or from file names such as `Lost/Season 1/Lost - S01E02 - Tabula Rasa.mkv`, or set by hand on a video's page
 - Posters, descriptions and cast for films and TV shows, with each season's and episode's details, from [TMDB](https://www.themoviedb.org) with a free key of your own
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding

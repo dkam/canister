@@ -28,6 +28,10 @@ class EpisodeNameTest < ActiveSupport::TestCase
     "Mr. Robot/Season 1/Mr. Robot - S01E01 - eps1.0_hello.mov.mkv" => ["Mr. Robot", 1, 1, nil, "eps1.0_hello.mov"],
     "Farm S01E03 Charlotte's Web.mkv" => ["Farm", 1, 3, nil, "Charlotte's Web"],
     "1923/1923 S01E01.mkv" => ["1923", 1, 1, nil, "Episode 1"],
+    "Absolute Power/1e01-History Man.mkv" => ["Absolute Power", 1, 1, nil, "History Man"],
+    "Absolute Power/1e04-Mr. Fox.mkv" => ["Absolute Power", 1, 4, nil, "Mr. Fox"],
+    "Absolute Power/2e01-e02 Finale.mkv" => ["Absolute Power", 2, 1, 2, "Finale"],
+    "Absolute Power/S01E01-History Man.mkv" => ["Absolute Power", 1, 1, nil, "History Man"],
     "24.S01E05.mkv" => ["24", 1, 5, nil, "Episode 5"]
   }.each do |path, expected|
     test("reads #{path}") { assert_equal expected, said(path) }
@@ -35,6 +39,7 @@ class EpisodeNameTest < ActiveSupport::TestCase
 
   [
     "Heat (1995).mkv", "Blade.Runner.2049.2017.1080p.x264.mkv", "clip 1920x1080.mp4", "Holiday/02 Beach.mp4", "IMG_2x04a.mp4",
+    "Clips/0b5f3c1a-77d2-4e12-9c3e-5d1f6a7b8c9d.mp4", "Clips/3e12f0a9.mp4",
     "Se7en.mkv", "Lost/Sample/Lost.S01E02.mkv", "lost.s01e02.sample.mkv", "Lost/Season 1/Trailer.mkv", "2004-09-22 12.30.mp4"
   ].each do |path|
     test("#{path} isn't an episode") { assert_nil said(path) }
