@@ -11,6 +11,8 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
 
   # GET /jellyfin/Items
   def index
+    return list(one_item) if JellyfinApi::Guid.to_ids(query["ids"]).one?
+
     items = JellyfinApi::ItemQuery.new(query, user: user)
     page = presenter.items(items.page)
     list page, total: (items.limit || items.start.positive?) ? items.total : page.size, start: items.start
@@ -26,18 +28,31 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
     render json: presenter.items(JellyfinApi::ItemQuery.new(asked, user: user).page)
   end
 
+  # GET /jellyfin/Items/Suggestions
+  # Something they haven't seen. Another page would repeat some of the first.
+  def suggestions
+    return list([]) if start.positive?
+
+    asked = {"includeitemtypes" => query["type"].presence || "Movie,Series", "sortby" => "Random", "isplayed" => "false",
+             "limit" => query["limit"].presence || LATEST}
+    list presenter.items(JellyfinApi::ItemQuery.new(asked, user: user).page)
+  end
+
+  # What Canister doesn't have, for apps that would take a 404 for a failure
+  def none
+    list []
+  end
+
   # GET /jellyfin/UserItems/Resume
   # What's part-way through. The next episodes of shows are in Shows/NextUp.
   def resume
     found = (continue_watching.films + continue_watching.shows.select(&:started?)).sort_by(&:at).reverse
-    page = found.drop(query["startindex"].to_i.clamp(0..))
-    page = page.first(query["limit"].to_i.clamp(0..)) if query["limit"].present?
-    list presenter.items(page.map(&:video)), total: found.size
+    list presenter.items(page_of(found).map(&:video)), total: found.size, start: start
   end
 
   # GET /jellyfin/Items/:id
   def show
-    render json: presenter.detail(find_item)
+    render json: detail(find_item)
   end
 
   # GET /jellyfin/Items/:id/Similar
@@ -69,6 +84,12 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
     list limited(people).map { |person| presenter.person(person) }
   end
 
+  # GET /jellyfin/Studios
+  def studios
+    studios = Studio.where(id: Video.where.not(studio_id: nil).select(:studio_id)).where.not(name: [nil, ""])
+    list named(studios).map { |studio| presenter.studio(studio) }
+  end
+
   # GET /jellyfin/Items/Filters
   def filters
     years = library_scopes.except("season").values.flat_map do |scope|
@@ -78,6 +99,18 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
   end
 
   private
+
+  # An app that asks for one thing by its id is opening its page
+  def one_item
+    JellyfinApi::ItemQuery.new(query, user: user).page.map { |record| detail(record) }
+  end
+
+  # Looking at a file on somebody's server could keep the page waiting, so that's left
+  # until it's played
+  def detail(record)
+    [record, *record.versions.without(record)].select(&:local?).each(&:learn_tracks) if record.is_a?(Video)
+    presenter.detail(record)
+  end
 
   def library_scopes
     JellyfinApi::ItemQuery.new(query.slice("parentid", "includeitemtypes"), user: user).scopes
@@ -101,7 +134,7 @@ class JellyfinApi::ItemsController < JellyfinApi::BaseController
   end
 
   def find_item
-    [Video, Show, Season, Person, Library.visible, Tag].each do |kind|
+    [Video, Show, Season, Person, Library.visible, Tag, Studio].each do |kind|
       record = kind.find_by(id: record_id)
       return record if record
     end

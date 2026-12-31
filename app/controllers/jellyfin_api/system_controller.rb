@@ -15,6 +15,17 @@ class JellyfinApi::SystemController < JellyfinApi::BaseController
     render json: JellyfinApi::PRODUCT.to_json
   end
 
+  # GET /jellyfin/Sessions
+  # Other devices to control, which Canister doesn't do
+  def sessions
+    render json: []
+  end
+
+  # POST /jellyfin/Sessions/Capabilities/Full
+  def capabilities
+    head :no_content
+  end
+
   private
 
   def details

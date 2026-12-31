@@ -36,9 +36,20 @@ class JellyfinApi::BaseController < ActionController::API
   end
 
   # Jellyfin doesn't mind about capitals in names, and apps differ
-  def query = @query ||= plain(request.query_parameters)
+  def query = @query ||= plain(joined(request.query_string))
 
   def body = @body ||= plain(request.request_parameters)
+
+  # These can have a comma in them, so Jellyfin's separator for them is a bar
+  NAMES = %w[genres tags officialratings studios].freeze
+
+  # Apps send a list as one parameter with commas, or as the same parameter several
+  # times, of which Rails would keep only the last
+  def joined(query_string)
+    Rack::Utils.parse_query(query_string).to_h do |name, value|
+      [name, value.is_a?(Array) ? value.compact.join(NAMES.include?(name.downcase) ? "|" : ",") : value]
+    end
+  end
 
   def plain(params)
     params.select { |_, value| value.is_a?(String) || value.is_a?(Numeric) || value == true || value == false }
@@ -58,9 +69,18 @@ class JellyfinApi::BaseController < ActionController::API
   end
 
   # In the library that was asked about, if there was one
+  # and far enough to include the page that was
   def continue_watching
-    limit = query["limit"].presence&.to_i&.clamp(1..100) || 24
-    ContinueWatching.new(user, videos: JellyfinApi::ItemQuery.new(query.slice("parentid"), user: user).videos, limit: limit)
+    limit = start + (query["limit"].presence&.to_i&.clamp(1..100) || 24)
+    ContinueWatching.new(user, videos: JellyfinApi::ItemQuery.new(query.slice("parentid"), user: user).videos, limit: limit.clamp(..500))
+  end
+
+  def start = query["startindex"].to_i.clamp(0..)
+
+  # The part of the list that was asked for
+  def page_of(found)
+    found = found.drop(start)
+    query["limit"].present? ? found.first(query["limit"].to_i.clamp(0..)) : found
   end
 
   def list(items, total: items.size, start: 0)

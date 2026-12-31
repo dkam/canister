@@ -75,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_140000) do
     t.datetime "last_seen_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "settings"
     t.index ["code"], name: "index_devices_on_code", unique: true
     t.index ["secret_digest"], name: "index_devices_on_secret_digest", unique: true
     t.index ["token_digest"], name: "index_devices_on_token_digest", unique: true
@@ -290,6 +291,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_140000) do
     t.datetime "movie_looked_at"
     t.float "picture_seconds"
     t.string "picture_version"
+    t.json "tracks"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["kind", "created_at"], name: "index_media_items_on_kind_and_created_at"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true

@@ -152,23 +152,35 @@ Rails.application.routes.draw do
     post "Users/AuthenticateByName", to: "sign_ins#with_password"
     post "Sessions/Logout", to: "sign_ins#destroy"
     get "Users/Me", to: "users#show"
+    post "Users/Configuration", to: "users#configure"
+    get "Localization/Cultures", to: "users#languages"
+    get "Sessions", to: "system#sessions"
+    post "Sessions/Capabilities/Full", to: "system#capabilities"
+    # Where Jellyfin's website asks for a code. The code comes after a #, which the
+    # browser takes along.
+    get "web", to: redirect("/settings/devices", status: 302)
 
     get "UserViews", to: "items#libraries"
     get "Items", to: "items#index"
     get "Items/Latest", to: "items#latest"
     get "Items/Filters", to: "items#filters"
+    get "Items/Suggestions", to: "items#suggestions"
     get "UserItems/Resume", to: "items#resume"
     get "Shows/NextUp", to: "shows#next_up"
+    get "Shows/Upcoming", to: "items#none"
     get "Shows/:id/Seasons", to: "shows#seasons"
     get "Shows/:id/Episodes", to: "shows#episodes"
     get "Genres", to: "items#genres"
     get "Persons", to: "items#people"
+    get "Studios", to: "items#studios"
+    get "MediaSegments/:id", to: "items#none"
+    get "Items/:id/Collections", to: "items#none"
     get "Items/:id", to: "items#show"
     get "Items/:id/Similar", to: "items#similar"
 
     get "Items/:id/Images/:type(/:index)", to: "images#show"
     match "Items/:id/PlaybackInfo", to: "playback#info", via: [:get, :post]
-    get "Items/:id/Download", to: "playback#stream"
+    get "Items/:id/Download", to: "playback#download"
     get "Videos/:id/stream", to: "playback#stream"
 
     post "Sessions/Playing", to: "watches#started"

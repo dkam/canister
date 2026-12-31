@@ -4,7 +4,16 @@ class JellyfinApi::Presenter
   # Jellyfin counts time in ten-millionths of a second
   TICKS = 10_000_000
 
-  def self.user(user)
+  # What an app may keep here, and what Jellyfin starts with
+  CONFIGURATION = {
+    AudioLanguagePreference: "", SubtitleLanguagePreference: "", SubtitleMode: "Default",
+    PlayDefaultAudioTrack: true, RememberAudioSelections: true, RememberSubtitleSelections: true
+  }.freeze
+
+  # Jellyfin's own names for subtitles that are pictures rather than text
+  PICTURE_SUBTITLES = {"hdmv_pgs_subtitle" => "PGSSUB", "dvd_subtitle" => "DVDSUB", "dvb_subtitle" => "DVBSUB", "xsub" => "XSUB"}.freeze
+
+  def self.user(user, settings: nil)
     {
       Name: user.label,
       Id: JellyfinApi::Guid.from_id(user.id),
@@ -13,7 +22,7 @@ class JellyfinApi::Presenter
       # Apps can't delete or change anything here
       Policy: {IsAdministrator: false, IsDisabled: false, EnableContentDeletion: false, EnableContentDownloading: true,
                EnableMediaPlayback: true, EnableAllFolders: true},
-      Configuration: {LatestItemsExcludes: [], HidePlayedInLatest: true}
+      Configuration: {LatestItemsExcludes: [], HidePlayedInLatest: true, **CONFIGURATION, **settings.to_h.symbolize_keys.slice(*CONFIGURATION.keys)}
     }
   end
 
@@ -52,6 +61,10 @@ class JellyfinApi::Presenter
     {Name: tag.name, Id: guid(tag), ServerId: server, Type: "Genre", ImageTags: {}, BackdropImageTags: []}
   end
 
+  def studio(studio)
+    {Name: studio.name, Id: guid(studio), ServerId: server, Type: "Studio", ImageTags: {}, BackdropImageTags: []}
+  end
+
   def person(person)
     {
       Name: person.name,
@@ -78,6 +91,7 @@ class JellyfinApi::Presenter
     when Library then libraries([record]).first
     when Person then person(record)
     when Tag then tag(record)
+    when Studio then studio(record)
     when Season then items([record]).first
     when Show
       items([record]).first.merge(
@@ -90,7 +104,7 @@ class JellyfinApi::Presenter
         Studios: [record.studio].compact.map { |studio| {Name: studio.name, Id: guid(studio)} },
         People: people(record.contributions),
         Chapters: chapters(record),
-        MediaSources: record.versions.map { |video| media_source(video) }
+        MediaSources: [record, *(record.versions - [record])].map { |video| media_source(video) }
       )
     end
   end
@@ -106,10 +120,14 @@ class JellyfinApi::Presenter
     [video, *(video.versions - [video])].select(&:backend_available?).map { |version| media_source(version) }
   end
 
+  # Every copy is the same file, so its name comes from the main one. Choosing one that
+  # can be read takes a query.
   def media_source(video)
+    streams = streams(video)
+    sound = streams.select { |stream| stream[:Type] == "Audio" }.max_by { |stream| stream[:IsDefault] ? 1 : 0 }
     {
       Id: guid(video),
-      Name: File.basename(video.source_path, ".*"),
+      Name: File.basename(video.path, ".*"),
       Type: "Default",
       Protocol: "File",
       Container: container(video),
@@ -120,7 +138,8 @@ class JellyfinApi::Presenter
       SupportsDirectPlay: true,
       SupportsDirectStream: true,
       SupportsTranscoding: false,
-      MediaStreams: streams(video)
+      DefaultAudioStreamIndex: sound&.fetch(:Index),
+      MediaStreams: streams
     }.compact
   end
 
@@ -136,6 +155,7 @@ class JellyfinApi::Presenter
 
     @versions = Hash.new { |_, video| [video.id] }.compare_by_identity
     load_versions(videos, seasons_of_videos)
+    @files = sources? ? Video.where(id: @versions.values.flatten.uniq).index_by(&:id) : {}
     @watches = @user_data ? watches_of(videos) : {}
     @progress = progress_of(shows.map(&:id) + seasons.map(&:show_id))
   end
@@ -317,6 +337,7 @@ class JellyfinApi::Presenter
       ImageTags: {Primary: picture(video, "Primary")}.compact
     }
     item[:Genres] = genres(video) if genres?
+    item[:MediaSources] = [video.id, *(@versions[video] - [video.id])].filter_map { |id| @files[id] }.map { |file| media_source(file) } if sources?
     item[:UserData] = progress(video) if @user_data
     item
   end
@@ -349,6 +370,8 @@ class JellyfinApi::Presenter
 
   def genres? = @fields.include?("genres")
 
+  def sources? = @fields.intersect?(%w[mediasources mediastreams])
+
   def genres(record) = record.tags.filter_map { |tag| tag.name.presence }
 
   # Apps list actors as the cast, so everyone but a director is one. Someone who did
@@ -372,15 +395,36 @@ class JellyfinApi::Presenter
     end
   end
 
-  # Canister only knows about the first of each. The app finds the rest in the file.
+  # Until its tracks are known there's only the first of each, and the app has to find
+  # the rest in the file
   def streams(video)
+    tracks = video.tracks.to_a.group_by { |track| track["type"] }
     streams = []
     if video.video_codec.present?
       streams << {Type: "Video", Codec: video.video_codec, Width: video.width, Height: video.height,
-                  RealFrameRate: video.framerate&.to_f, IsDefault: true}
+                  RealFrameRate: video.framerate&.to_f, IsDefault: true, Index: tracks["video"]&.first&.fetch("index")}
     end
-    streams << {Type: "Audio", Codec: video.audio_codec, IsDefault: true} if video.audio_codec.present?
-    streams.each_with_index.map { |stream, i| stream.merge(Index: i, IsExternal: false).compact }
+    if video.tracks
+      streams.concat(tracks.values_at("audio", "subtitle").flatten.compact.map { |track| track(track) })
+    elsif video.audio_codec.present?
+      streams << {Type: "Audio", Codec: video.audio_codec, IsDefault: true}
+    end
+    streams.each_with_index.map { |stream, i| {Index: i, IsExternal: false}.merge(stream.compact) }
+  end
+
+  # One of ProbeVideoJob.tracks. Its number is its place in the file.
+  def track(track)
+    language, title, codec = track.values_at("language", "title", "codec")
+    stream = {Index: track["index"], Language: language, Title: title, IsDefault: track["default"], IsForced: track["forced"]}
+    name = JellyfinApi.language(language)
+    if track["type"] == "audio"
+      sound = [codec&.upcase, track["layout"]&.delete_suffix("(side)")].compact.join(" ")
+      stream.merge!(Type: "Audio", Codec: codec, Channels: track["channels"], ChannelLayout: track["layout"], DisplayTitle: [title || name, sound].compact_blank.join(" - "))
+    else
+      stream.merge!(Type: "Subtitle", Codec: PICTURE_SUBTITLES.fetch(codec, codec), IsTextSubtitleStream: !PICTURE_SUBTITLES.key?(codec), DeliveryMethod: "Embed",
+        DisplayTitle: [name, title, ("Forced" if track["forced"])].compact_blank.uniq.join(" - ").presence || "Subtitles")
+    end
+    stream
   end
 
   # Any copy will do, as they are all the same file. Choosing one takes a query.

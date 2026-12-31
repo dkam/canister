@@ -14,11 +14,9 @@ class JellyfinApi::ShowsController < JellyfinApi::BaseController
     versions = seasons.flat_map { |season| season.episode_versions(JellyfinApi::ItemQuery.visible_videos) }
     started = user.watches.in_progress.where(video_id: versions.flatten.map(&:id)).pluck(:video_id, :last_watched_at).to_h
     episodes = versions.map { |videos| videos.select { |video| started[video.id] }.max_by { |video| started[video.id] } || videos.first }
+    episodes = beside(query["adjacentto"], versions, episodes) if query["adjacentto"].present?
 
-    start = query["startindex"].to_i.clamp(0..)
-    page = episodes.drop(start)
-    page = page.first(query["limit"].to_i.clamp(0..)) if query["limit"].present?
-    list presenter.items(page), total: episodes.size, start: start
+    list presenter.items(page_of(episodes)), total: episodes.size, start: start
   end
 
   # GET /jellyfin/Shows/NextUp
@@ -27,10 +25,22 @@ class JellyfinApi::ShowsController < JellyfinApi::BaseController
   def next_up
     entries = query["seriesid"].present? ? [next_in_show].compact : continue_watching.shows
     entries = entries.reject(&:started?) if query["enableresumable"] == "false"
-    list presenter.items(entries.map { |entry| entry.started? ? entry.video : entry.video.versions.first })
+    list presenter.items(page_of(entries).map { |entry| entry.started? ? entry.video : entry.video.versions.first }),
+      total: entries.size, start: start
   end
 
   private
+
+  # One episode, with the ones before and after it. The app looks for the version it's
+  # playing, so that stands for the episode.
+  def beside(guid, versions, episodes)
+    id = JellyfinApi::Guid.to_id(guid)
+    place = versions.index { |videos| videos.any? { |video| video.id == id } } or return []
+
+    episodes = episodes.dup
+    episodes[place] = versions[place].find { |video| video.id == id }
+    episodes[[place - 1, 0].max..place + 1]
+  end
 
   def show = @show ||= Show.find(record_id)
 

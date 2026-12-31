@@ -6,15 +6,16 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Connect an app</h2>
       <p class="text-sm text-gray-600 dark:text-gray-400">
-        Watch on a TV with <a href="https://apps.apple.com/app/rivulet-player/id6756892857" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Rivulet</a> on Apple TV.
-        In its settings, add a Jellyfin server with this address and choose Quick Connect. Then enter the code it shows here.
+        Watch on an iPhone, iPad or Android phone with <a href="https://apps.apple.com/app/streamyfin/id6593660679" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Streamyfin</a>,
+        which can also download videos to watch offline, or on a TV with <a href="https://apps.apple.com/app/rivulet-player/id6756892857" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Rivulet</a> on Apple TV.
+        In the app, add a Jellyfin server with this address and choose Quick Connect. Then enter the code it shows here.
       </p>
       <p><code class="font-mono text-sm break-all rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 inline-block"><%= request.base_url %>/jellyfin</code></p>
 
-      <%= form_with url: settings_devices_path, class: "flex items-end gap-3" do |f| %>
+      <%= form_with url: settings_devices_path, data: {controller: "device-code"}, class: "flex items-end gap-3" do |f| %>
         <div>
           <%= f.label :code, "Code", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
-          <%= f.text_field :code, required: true, inputmode: "numeric", autocomplete: "off", maxlength: 10,
+          <%= f.text_field :code, required: true, inputmode: "numeric", autocomplete: "off", maxlength: 10, data: {device_code_target: "code"},
                 class: "w-36 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono tracking-widest focus:ring-indigo-500 focus:border-indigo-500" %>
         </div>
         <%= f.submit "Connect", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>

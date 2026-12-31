@@ -12,8 +12,10 @@ class ProbeVideoJob < ApplicationJob
     Video.find(video_id).probe!
   end
 
-  def self.ffprobe(path)
+  # timeout: how many seconds it may take, for when somebody is waiting
+  def self.ffprobe(path, timeout: nil)
     command = [
+      *(["timeout", "-s", "KILL", timeout.to_s] if timeout),
       FFMPEG.ffprobe_binary,
       "-probesize", "1M",
       "-analyzeduration", "1M",
@@ -40,8 +42,33 @@ class ProbeVideoJob < ApplicationJob
       audio_codec: audio_stream&.dig(:codec_name),
       width: video_stream&.dig(:width),
       height: video_stream&.dig(:height),
-      framerate: framerate
+      framerate: framerate,
+      tracks: tracks(data[:streams])
     }
+  end
+
+  # The picture, sound and subtitles, for players that offer a choice. Nil if it couldn't
+  # look. Cover art is a picture too, but it isn't the video.
+  def self.tracks(streams)
+    streams&.filter_map do |stream|
+      next unless %w[video audio subtitle].include?(stream[:codec_type])
+
+      tags = stream.fetch(:tags, {}).transform_keys(&:downcase)
+      flags = stream.fetch(:disposition, {})
+      next if flags[:attached_pic] == 1
+
+      {
+        index: stream[:index],
+        type: stream[:codec_type],
+        codec: stream[:codec_name],
+        language: (tags[:language] unless tags[:language] == "und"),
+        title: tags[:title],
+        channels: stream[:channels],
+        layout: stream[:channel_layout],
+        default: flags[:default] == 1,
+        forced: flags[:forced] == 1
+      }.compact.stringify_keys
+    end
   end
 
   # Seconds of leeway when matching a keyframe to a segment-grid boundary.
