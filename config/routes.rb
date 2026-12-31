@@ -64,7 +64,6 @@ Rails.application.routes.draw do
       get :stream_hls, to: "videos/streams#stream_hls"
       get "stream_hls/:segment", to: "videos/streams#stream_hls_segment", as: :stream_hls_segment
       get :screenshot
-      get "screenshot/:seconds", to: "videos#screenshot", as: :screenshot_at
       get :preview
       get :webp
       get "vtt/chapter", to: "videos#chapter_vtt", as: :chapter_vtt
