@@ -14,13 +14,13 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - Posters, descriptions and cast for films and TV shows, with each season's and episode's details, from [TMDB](https://www.themoviedb.org) with a free key of your own
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding
-- Multiple library backends (local filesystem, WebDAV — more planned)
+- Multiple library backends: local filesystem, WebDAV, S3-compatible storage and other Jellyfin servers, with Plex planned
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
-- Watch on an Apple TV with [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), through a Jellyfin-compatible API
+- Watch on a phone or tablet with [Streamyfin](https://github.com/streamyfin/streamyfin), or on an Apple TV with [Rivulet](https://github.com/l984-451/Rivulet), through a Jellyfin-compatible API ([how to connect](#watching-on-a-phone-or-tv))
 - Share a video, or a marked part of one, through a link that expires and needs no sign-in
 - Ask Claude how your libraries, scans and jobs are doing, or why a video won't play
-- Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
+- Single sign-on (SSO) through OpenID Connect (Clinch, Authentik, Keycloak, …), which covers Streamyfin and Rivulet too, or a username and password ([how to set it up](#signing-in))
 
 ## Requirements
 
@@ -126,7 +126,7 @@ A `.env.example` is provided as a reference for available environment variables.
 
 ## Signing In
 
-Every page and stream needs a sign-in, through an OpenID Connect provider such as [Clinch](https://github.com/dkam/clinch) or with a username and password. Until somebody has signed in, the web server prints a setup code in its log each time it starts:
+Every page and stream needs a sign-in: single sign-on (SSO) through an OpenID Connect provider such as [Clinch](https://github.com/dkam/clinch) or a username and password. Until somebody has signed in, the web server prints a setup code in its log each time it starts:
 
 1. Open Canister and enter the setup code. `bin/rails canister:setup_code` shows it again.
 2. Register Canister with your provider, using the redirect URI on the page (`https://your-canister/auth/callback`).
@@ -155,6 +155,8 @@ Canister answers apps made for Jellyfin. It has been built for two free ones: [S
 1. In the app, add a Jellyfin server with the address shown in Canister under **Settings > Devices**, such as `https://your-canister/jellyfin`.
 2. Choose Quick Connect. The app shows a code.
 3. Enter the code under **Settings > Devices**.
+
+This works with single sign-on, because you approve the app from a browser that's signed in to Canister. The app never asks for a password, and stays connected until you remove it under **Settings > Devices**.
 
 Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
 
