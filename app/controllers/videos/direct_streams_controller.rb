@@ -10,12 +10,15 @@ class Videos::DirectStreamsController < ApplicationController
 
   def show
     video = Video.find(params[:id])
+    # A Download link says so, because the browser's requests don't
+    transfer = {video: video, viewer: Transfer::Viewer.browser(Current.session, request), kind: params[:download] ? :download : :stream}
 
     if (url = video.direct_url)
+      Transfer.start(**transfer, via: :bucket)
       return redirect_to url, allow_other_host: true
     end
 
-    send_byte_range(size: video.stream_file_size, type: video.direct_mime_type, max: MAX_RANGE_BYTES) do |range|
+    send_byte_range(size: video.stream_file_size, type: video.direct_mime_type, max: MAX_RANGE_BYTES, transfer: transfer) do |range|
       video.each_stream_chunk(range)
     end
   end

@@ -20,10 +20,11 @@ class JellyfinApi::PlaybackController < JellyfinApi::BaseController
     @video = version_of(@video, query["mediasourceid"])
     # A player takes its Authorization header along to the bucket, which refuses it
     if request.headers["Authorization"].blank? && (url = @video.backend&.direct_url(@video.source_path))
+      Transfer.start(video: @video, viewer: viewer, kind: :stream, via: :bucket)
       return redirect_to url, allow_other_host: true
     end
 
-    send_original
+    send_original :stream
   end
 
   # GET /jellyfin/Items/:id/Download
@@ -32,13 +33,16 @@ class JellyfinApi::PlaybackController < JellyfinApi::BaseController
   def download
     return head :forbidden unless @video.library.nil? || @video.backend.copyable?
 
-    send_original version: @video.original_file_version
+    send_original :download, version: @video.original_file_version
   end
 
   private
 
-  def send_original(**options)
+  def viewer = Transfer::Viewer.device(@device)
+
+  def send_original(kind, **options)
     type = Marcel::MimeType.for(name: @video.source_path)
-    send_byte_range(size: @video.original_file_size, type: type, **options) { |range| @video.each_original_chunk(range) }
+    transfer = {video: @video, viewer: viewer, kind: kind}
+    send_byte_range(size: @video.original_file_size, type: type, transfer: transfer, **options) { |range| @video.each_original_chunk(range) }
   end
 end

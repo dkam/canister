@@ -22,7 +22,7 @@ class SharedVideosController < ApplicationController
   # GET /s/:token/video.mp4
   # Relayed even if the file is in a bucket, whose own address would outlive the link
   def video
-    send_byte_range(size: @share.file_size, type: @share.file_type, max: Videos::DirectStreamsController::MAX_RANGE_BYTES) do |range|
+    send_byte_range(size: @share.file_size, type: @share.file_type, max: Videos::DirectStreamsController::MAX_RANGE_BYTES, transfer: transfer(:stream)) do |range|
       @share.each_file_chunk(range)
     end
   end
@@ -30,7 +30,7 @@ class SharedVideosController < ApplicationController
   # GET /s/:token/download
   def download
     response.headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(disposition: "attachment", filename: @share.file_name)
-    send_byte_range(size: @share.file_size, type: @share.file_type) { |range| @share.each_file_chunk(range) }
+    send_byte_range(size: @share.file_size, type: @share.file_type, transfer: transfer(:download)) { |range| @share.each_file_chunk(range) }
   end
 
   # GET /s/:token/preview.mp4
@@ -56,6 +56,8 @@ class SharedVideosController < ApplicationController
 
     render :gone, status: :not_found
   end
+
+  def transfer(kind) = {video: @share.video, viewer: Transfer::Viewer.visitor(@share, request), kind: kind}
 
   def keep_private
     response.headers["X-Robots-Tag"] = "noindex, nofollow"

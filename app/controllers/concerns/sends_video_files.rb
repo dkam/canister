@@ -6,7 +6,8 @@ module SendsVideoFiles
   # Yields the Range of bytes to send, and the block returns something to send them
   # from. No answer is longer than max, if that's given. With a version, a download that
   # was cut off can carry on, as long as the file is still the one it started with.
-  def send_byte_range(size:, type:, max: nil, version: nil)
+  # transfer is the video, viewer and kind of a Transfer to count it as.
+  def send_byte_range(size:, type:, max: nil, version: nil, transfer: nil)
     return head :not_found unless size
 
     response.headers["Accept-Ranges"] = "bytes"
@@ -36,6 +37,10 @@ module SendsVideoFiles
 
     response.headers["Content-Type"] = type
     response.headers["Content-Length"] = range.size.to_s
-    self.response_body = request.head? ? [] : yield(range)
+    return self.response_body = [] if request.head?
+
+    chunks = yield(range)
+    transfer &&= Transfer.start(**transfer, size: size, from: range.begin)
+    self.response_body = transfer ? Transfer::Meter.new(chunks, transfer, from: range.begin) : chunks
   end
 end

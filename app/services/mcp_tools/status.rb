@@ -12,6 +12,7 @@ class McpTools::Status < McpTools::Base
       jobs: JobQueue.counts,
       workers: workers,
       scans_in_progress: Scan.unfinished.count,
+      streams_and_downloads: ::Activity.new.current.size,
       errors_in_the_last_day: ErrorReport.where(last_seen_at: 1.day.ago..).count,
       libraries: Library.visible.count,
       videos: Video.count,

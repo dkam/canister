@@ -7,7 +7,7 @@ class TraceSamplerTest < ActiveSupport::TestCaseWithoutFixtures
       0.05 => %w[/search /s/abc/picture.jpg /s/abc/preview.mp4 /s/abc/play /images/abc/thumbnail /images/abc/file /videos/abc/screenshot /videos/abc/preview /videos/abc/vtt/sprite
         /videos/abc/watch /galleries/abc/3 /jellyfin/Items/abc/Images/Primary /jellyfin/Sessions/Playing/Progress
         /rails/active_storage/blobs/redirect/abc/a.jpg],
-      0.0 => %w[/up /s/abc/video.mp4 /s/abc/download /cable /jobs/status /videos/abc/stream /videos/abc/stream_mp4 /videos/abc/stream_hls
+      0.0 => %w[/up /s/abc/video.mp4 /s/abc/download /cable /jobs/status /settings/activity /videos/abc/stream /videos/abc/stream_mp4 /videos/abc/stream_hls
         /videos/abc/stream_hls/12 /jellyfin/Videos/abc/stream /jellyfin/videos/abc/stream.mkv /jellyfin/System/Ping]
     }.each do |rate, paths|
       paths.each { |path| assert_equal rate, sample("http.server", path), path }
