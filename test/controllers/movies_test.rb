@@ -129,6 +129,17 @@ class MoviesTest < ActionDispatch::IntegrationTest
     assert_select "p", /Nothing needs matching/
   end
 
+  test "a film to match says which file it is" do
+    connect_tmdb
+    stub_tmdb
+    video = match(video_of("Dredd 2012/KINGDOM_RG.mkv", minutes: 0.4))
+    get movies_matching_path
+    assert_select "p", "Movies: Dredd 2012/KINGDOM_RG.mkv"
+    assert_select "p", /It runs for less than a minute\./
+    get video_movie_path(video)
+    assert_select "p", "Movies: Dredd 2012/KINGDOM_RG.mkv"
+  end
+
   test "a video on the list that isn't a film leaves it" do
     connect_tmdb
     stub_tmdb

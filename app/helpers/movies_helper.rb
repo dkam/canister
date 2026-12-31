@@ -7,6 +7,11 @@ module MoviesHelper
     [("#{hours}h" if hours.positive?), ("#{minutes}m" if minutes.positive? || hours.zero?)].compact.join(" ")
   end
 
+  # How long the file itself is
+  def video_runtime(video)
+    (video.duration < 60) ? "less than a minute" : format_runtime((video.duration / 60).round)
+  end
+
   # The line under a film's title. How long it is comes from the file, because cuts differ.
   def film_summary(video, movie)
     minutes = video.duration ? (video.duration / 60).round : movie.runtime

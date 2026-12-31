@@ -8,7 +8,8 @@
       <section class="grid gap-x-10 gap-y-4 border-t border-gray-200 dark:border-gray-700 py-6 lg:grid-cols-[2fr_3fr]">
         <div class="min-w-0">
           <h2 class="break-words font-semibold text-gray-900 dark:text-gray-100"><%= link_to video.display_title, video, class: "hover:underline" %></h2>
-          <p class="mb-3 mt-1 text-sm text-gray-600 dark:text-gray-400"><%= [match_problem(video), ("It runs for #{format_runtime((video.duration / 60).round)}." if video.duration)].compact.join(" ") %></p>
+          <%= render "videos/movies/file", video: video %>
+          <p class="mb-3 mt-1 text-sm text-gray-600 dark:text-gray-400"><%= [match_problem(video), ("It runs for #{video_runtime(video)}." if video.duration)].compact.join(" ") %></p>
           <div class="flex flex-wrap gap-3">
             <%= link_to "Search TMDB", video_movie_path(video), class: button if Setting.current.tmdb %>
             <%= button_to "Not a film", video_kind_path(video), method: :patch, params: {kind: "other", from: "matching"}, class: button %>
