@@ -129,7 +129,7 @@ The details on a video's page (`.video-panel` in `videos/show`) sit below the pl
 
 ## Page Refreshes
 
-A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements. Anything else a script builds on a page that refreshes needs the same care.
+A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements, and `remote_select.js` does the same for the boxes that pick tags and people. Anything else a script builds on a page that refreshes needs the same care.
 
 ## Watch Progress
 
