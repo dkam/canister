@@ -77,7 +77,7 @@
     </div>
 
     <%# Videos grid %>
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 min-w-0" data-controller="endless">
       <% if @person.kind_group? && @person.members.any? %>
         <div class="mb-8">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Members</h2>
@@ -110,10 +110,10 @@
           <% if (markers_count = @person.video_markers.count).positive? %>
             <%= link_to pluralize(markers_count, "marker"), markers_path(filter_people: [@person.id]), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
           <% end %>
-          <p><%= raw @pagy.info_tag %></p>
+          <p><%= render "shared/grid_count", pagy: @pagy %></p>
         </div>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div data-endless-list="grid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         <% @videos.each do |video| %>
           <%= render "shared/video_card", video: video %>
         <% end %>
@@ -121,11 +121,7 @@
       <% if @videos.empty? %>
         <p class="text-gray-400 dark:text-gray-500 py-8 text-center">No videos found.</p>
       <% end %>
-      <% if @pagy.pages > 1 %>
-        <div class="mt-6 flex justify-center">
-          <%= raw @pagy.series_nav %>
-        </div>
-      <% end %>
+      <%= render "shared/load_more", pagy: @pagy %>
     </div>
 
   </div>

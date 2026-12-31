@@ -135,6 +135,15 @@ The details on a video's page (`.video-panel` in `videos/show` and `videos/film`
 - The place is `data-video-panel` on `<html>` (`bottom`, `left` or `hidden`), kept in the browser's `localStorage`. Only the stylesheet moves things, so the video keeps playing and page refreshes don't undo it.
 - Below 64rem wide the details are always underneath. What's in the panel goes by the window's width, so use the `beside:` variant for how it should look in the narrow column.
 
+## Loading More
+
+The grids load their next page as you scroll (`endless_controller.js`). `shared/_load_more` is an ordinary link to that page, which the script follows and which works without it.
+
+- Mark the element that holds the cards with `data-endless-list`, and put the controller on something around it and the link. Each card needs a link in it, because that's how one already shown is recognised.
+- Turbo's copy of the page brings Back to the same place. Reloading starts again from the top.
+- A script that reads the cards needs `endless:loaded` too, as `queue_controller.js` does.
+- Every order must be the same from one page to the next. `Shuffling` does that for Random, with a seed in the link.
+
 ## Page Refreshes
 
 A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements, and `keepOnRefresh` does the same for the filmstrip, an open marker editor and the boxes that pick tags and people. Anything else a script builds on a page that refreshes needs it too.
@@ -162,7 +171,7 @@ A `Watch` is one user's place in one video: `position`, `play_count` and `last_w
 Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV and [Streamyfin](https://github.com/streamyfin/streamyfin) on phones, and has the routes they ask for. Their source shows what they need, but neither licence is MIT, so read it and copy nothing.
 
 - `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
-- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed. `/jellyfin/web` leads to that page, because Streamyfin opens it with the code after the `#`. The page fills the code in, and somebody still has to press Connect.
+- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed. `/jellyfin/web` leads to that page, because Streamyfin opens it with the code after the `#`. The page fills the code in, which the sign-in page keeps for it (`sessionStorage`) if nobody is signed in, and somebody still has to press Connect.
 - **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
 - **Mapping** (`JellyfinApi::Presenter`): shows, seasons and episodes are Jellyfin's Series, Season and Episode, and any other video is a Movie. A library is `movies` or `tvshows` if it holds only one of those, and has no type if it holds both. Tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet. A film matched with TMDB has its poster and backdrop.
 - **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).

@@ -12,7 +12,7 @@ class VideosController < ApplicationController
     when "movie" then Movie.where.not(title: nil).exists?
     when "tv" then Show.where.not(tmdb: nil).exists?
     end
-    @pagy, @cards = grid_page(Video, grid_filters, **(@posters ? {limit: 48} : {}))
+    @pagy, @cards = grid_page(Video, grid_filters, limit: 48)
 
     @filters_active = video_filter_params.except(*("video_kind" if @kind)).any? || params[:q].present? || params[:sort].present?
     @libraries = Library.visible.order(:name)

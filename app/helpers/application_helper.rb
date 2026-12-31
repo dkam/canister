@@ -18,6 +18,11 @@ module ApplicationHelper
     end
   end
 
+  # Carries the seed of a random order along. See Shuffling.
+  def next_page_path(pagy)
+    pagy.page_url(:next, querify: ->(query) { query["seed"] = @seed if @seed })
+  end
+
   # The pages that show one kind of video
   def video_kind_page(kind)
     {"movie" => ["Movies", movies_path], "tv" => ["TV", tv_path], "music_video" => ["Music videos", music_videos_path], "clip" => ["Clips", clips_path]}
