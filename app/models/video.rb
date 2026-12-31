@@ -334,10 +334,6 @@ class Video < MediaItem
     File.join(Canister::TRANSCODE_DIRECTORY, "#{id}.mp4")
   end
 
-  def screenshot(seconds: nil, width: nil)
-    ScreenshotService.generate_bytes(path: ffmpeg_input, seconds: seconds, width: width)
-  end
-
   def start_cast_check
     return if checking_cast?
 

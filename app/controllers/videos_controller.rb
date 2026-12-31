@@ -54,13 +54,6 @@ class VideosController < ApplicationController
   end
 
   def screenshot
-    if params[:seconds]
-      expires_in 1.week
-      data = @video.screenshot(seconds: params[:seconds], width: params[:width])
-      send_data data, filename: "screenshot.jpg", disposition: "inline", type: "image/jpeg"
-      return
-    end
-
     screenshot = @video.screenshots.first
     unless screenshot&.image&.attached?
       # Don't cache the fallback — once the real screenshot is generated, the

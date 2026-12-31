@@ -4,7 +4,7 @@ class TraceSamplerTest < ActiveSupport::TestCaseWithoutFixtures
   test "times every page, a few of the pictures, and no streams or polling" do
     {
       1.0 => %w[/ /s/abc /media /videos/abc /videos /jobs /libraries/abc /mcp /jellyfin/Items /jellyfin/Items/abc/PlaybackInfo],
-      0.05 => %w[/s/abc/picture.jpg /s/abc/preview.mp4 /s/abc/play /images/abc/thumbnail /images/abc/file /videos/abc/screenshot/12.5 /videos/abc/preview /videos/abc/vtt/sprite
+      0.05 => %w[/s/abc/picture.jpg /s/abc/preview.mp4 /s/abc/play /images/abc/thumbnail /images/abc/file /videos/abc/screenshot /videos/abc/preview /videos/abc/vtt/sprite
         /videos/abc/watch /galleries/abc/3 /jellyfin/Items/abc/Images/Primary /jellyfin/Sessions/Playing/Progress
         /rails/active_storage/blobs/redirect/abc/a.jpg],
       0.0 => %w[/up /s/abc/video.mp4 /s/abc/download /cable /jobs/status /videos/abc/stream /videos/abc/stream_mp4 /videos/abc/stream_hls
