@@ -9,7 +9,7 @@
     <% if poster&.attached? %>
       <img src="<%= picture_path(poster) %>" alt="" loading="lazy" class="h-full w-full object-cover">
     <% else %>
-      <% frame = screenshot_video_path(video) %>
+      <% frame = video_still_path(video) %>
       <img src="<%= frame %>" alt="" loading="lazy" class="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-lg">
       <img src="<%= frame %>" alt="" loading="lazy" class="relative h-full w-full object-contain">
       <% if video.movie_match_unsure? || video.movie_match_nothing? %>

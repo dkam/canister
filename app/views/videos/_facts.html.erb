@@ -52,3 +52,4 @@
     </div>
   <% end %>
 </dl>
+<%= render "shared/picked_picture", seconds: video.picture_seconds, url: video_picture_path(video) if video.picture_seconds %>

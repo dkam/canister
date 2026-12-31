@@ -1,0 +1,5 @@
+<%# Locals: seconds, where the picked picture is, and url, which goes back to the usual one %>
+<div class="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-gray-500 dark:text-gray-400">
+  Picture from <%= format_duration(seconds) %>
+  <%= button_to "Use the usual picture", url, method: :delete, class: "text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer" %>
+</div>

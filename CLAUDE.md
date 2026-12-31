@@ -138,6 +138,15 @@ The details on a video's page (`.video-panel` in `videos/show` and `videos/film`
 
 A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements, and `keepOnRefresh` does the same for the filmstrip, an open marker editor and the boxes that pick tags and people. Anything else a script builds on a page that refreshes needs it too.
 
+## Picked Pictures
+
+"Use this frame", on the player while it's paused, makes the frame on screen the picture of the video, or of the marker on a marker's page.
+
+- `picture_seconds` on a video or marker is where that frame is, and nil means the usual picture: a frame a fifth of the way in (or the media server's picture) for a video, the start of its clip for a marker. `PictureChoosing` sets it, and saving it queues the job that takes the picture from the file.
+- A video has one `Screenshot`, replaced each time. Show it with `video_still_path`, whose address changes with `picture_version`, because browsers keep pictures for a week.
+- A picked frame that the file no longer has falls back to the usual one.
+- A film's TMDB poster and backdrop still win. A clip made from a marker takes the marker's frame with it, and new shared links use the picked frame.
+
 ## Watch Progress
 
 A `Watch` is one user's place in one video: `position`, `play_count` and `last_watched_at`. It belongs to the video, not to a copy of its file.
@@ -229,7 +238,7 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 - Naming someone on a marker also adds them to the video.
 - `video_markers/_list` carries the markers as JSON, and the `markers` controller hands it to the player, which draws dots for spots and stacked bars for stretches.
 - `/markers` (`MarkersController`) is the first of two tabs, with Clips (`markers/_tabs`). It shows them all as playing clips. `GenerateMarkerClipJob` cuts a marker's clip when it's made or moved, and "Generate missing marker clips" on the Jobs page catches any without one.
-- `/markers/:id` plays only that marker, in the ordinary player (`videos/_player` with a `marker`), and "View in video" opens the film there. A spot plays for ten seconds. Until it plays it shows the first frame of the marker's clip (`marker_picture_path`), and nothing if there's no clip yet.
+- `/markers/:id` plays only that marker, in the ordinary player (`videos/_player` with a `marker`), and "View in video" opens the film there. A spot plays for ten seconds. Until it plays it shows the frame picked for it, or the first of the marker's clip (`marker_still_path`), and nothing if there's no clip yet.
 - The loop button repeats a marker that has an end. The player does the looping, and seeking outside the marker ends it. With `loop_markers` on, opening a marker's page or jumping to one starts the loop.
 - "Make video" promotes a marker with an end (`MarkerPromoter`): it's re-encoded into its own file and becomes an ordinary `Video` with `made_from_marker` set. The marker keeps `promoted_video`, and changing the marker doesn't change the video.
 - Those files go to the film's `Library#clips_destination`: the built-in Clips library (`Library.clips`, in `storage/clips`), or a writable local library's `clips/` folder. "Move to…" on a clip's page moves one (`ClipMover`). Canister only ever moves or deletes files it made.

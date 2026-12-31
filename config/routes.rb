@@ -72,6 +72,7 @@ Rails.application.routes.draw do
       get :sprite
     end
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
+    resource :picture, only: [:create, :destroy], controller: "videos/pictures"
     resource :kind, only: :update, controller: "videos/kinds"
     # Which film it is, according to TMDB
     resource :movie, only: [:show, :update, :destroy], controller: "videos/movies"
@@ -98,7 +99,9 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :markers, only: [:index, :show]
+  resources :markers, only: [:index, :show] do
+    resource :picture, only: [:create, :destroy], controller: "markers/pictures"
+  end
 
   resources :images, only: [:index, :show, :update] do
     member do

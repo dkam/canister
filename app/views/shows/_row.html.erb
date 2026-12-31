@@ -1,7 +1,7 @@
 <%# Locals: card (a MediaGrid::Card), for the list view %>
 <% show = card.show %>
 <div class="flex items-center gap-4 p-3 hover:bg-gray-50 dark:hover:bg-gray-700">
-  <img src="<%= show.poster.attached? ? picture_path(show.poster) : screenshot_video_path(card.episode) %>" alt="" loading="lazy"
+  <img src="<%= show.poster.attached? ? picture_path(show.poster) : video_still_path(card.episode) %>" alt="" loading="lazy"
        class="w-24 aspect-video <%= show.poster.attached? ? "object-contain" : "object-cover" %> rounded shrink-0">
   <div class="flex-1 min-w-0">
     <%= link_to show.title, show_path(show), data: {turbo_frame: "_top"},

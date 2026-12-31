@@ -46,6 +46,12 @@ class MarkerPromoter
         "-map_metadata", "-1", "-map_chapters", "-1"])
   end
 
+  # The frame picked for the marker, if it's in the clip
+  def picture_seconds
+    at = @marker.picture_seconds
+    at - @marker.seconds.to_f if at&.between?(@marker.seconds, @marker.end_seconds)
+  end
+
   def save_video(library, path, file)
     require "open_subtitles_hash"
 
@@ -54,7 +60,7 @@ class MarkerPromoter
       video = Video.find_or_initialize_by(path: path, library: library)
       # and taken it for a copy of something else, which mustn't become the clip
       library.media_files.find_by(path: path)&.destroy! if video.new_record?
-      video.assign_attributes(title: @marker.label, tags: @marker.tags, people: @marker.people, made_from_marker: true)
+      video.assign_attributes(title: @marker.label, tags: @marker.tags, people: @marker.people, made_from_marker: true, picture_seconds: picture_seconds)
       video.checksums.find_or_initialize_by(checksum_type: :opensubtitles, hash_value: OpenSubtitlesHash.compute_hash(file).downcase)
       video.probe!
       @marker.update_columns(promoted_video_id: video.id, promotion: nil)

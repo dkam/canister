@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -288,6 +288,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
     t.string "movie_match"
     t.json "movie_guesses"
     t.datetime "movie_looked_at"
+    t.float "picture_seconds"
+    t.string "picture_version"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["kind", "created_at"], name: "index_media_items_on_kind_and_created_at"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
@@ -516,6 +518,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
     t.uuid "video_id", null: false
     t.uuid "promoted_video_id"
     t.string "promotion"
+    t.float "picture_seconds"
     t.index ["promoted_video_id"], name: "index_video_markers_on_promoted_video_id"
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end

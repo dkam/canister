@@ -76,7 +76,9 @@ class SharePreparer
   end
 
   def take_picture(path)
-    run("-ss", (duration * 0.2).to_s, "-i", input, "-map", "0:V:0", "-frames:v", "1",
+    picked = @video.picture_seconds
+    picked = nil if picked && picked >= duration
+    run("-ss", (picked || duration * 0.2).to_s, "-i", input, "-map", "0:V:0", "-frames:v", "1",
       "-vf", "scale='min(#{PICTURE_WIDTH},iw)':-2,format=yuvj420p", "-q:v", "3", path)
   end
 

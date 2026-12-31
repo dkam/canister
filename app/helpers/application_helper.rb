@@ -44,9 +44,18 @@ module ApplicationHelper
     rails_storage_proxy_path(attachment)
   end
 
-  # The first frame of a marker's clip, made when it's first asked for. Nil until there's
-  # a clip, because the video's own picture is of another moment.
-  def marker_picture_path(marker)
+  # The still that stands for a video. Browsers keep it for a week, so its address
+  # changes when the picture does.
+  def video_still_path(video)
+    screenshot_video_path(video, {v: video.picture_version}.compact)
+  end
+
+  # The frame somebody picked, or else the first one of the marker's clip, made when it's
+  # first asked for. Nil until there's a clip, because the video's own picture is of
+  # another moment.
+  def marker_still_path(marker)
+    return picture_path(marker.picture) if marker.picture.attached?
+
     rails_storage_proxy_path(marker.clip.preview({})) if marker.clip.attached?
   end
 
