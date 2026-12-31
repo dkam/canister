@@ -6,7 +6,7 @@ module ApplicationHelper
     # "page" is only for the page the link goes to, and "true" for the ones beneath it
     current = (request.path == path || request.path == root_path) ? "page" : "true" if active
 
-    link_to name, path, aria: {current: current}, class: ["flex h-full items-center border-b-2 pt-0.5 text-sm font-medium transition-colors", current_link_class(active)], **options
+    link_to name, path, aria: {current: current}, class: ["flex items-center border-l-2 px-3 min-h-11 xl:min-h-0 xl:h-full xl:border-l-0 xl:border-b-2 xl:px-0 xl:pt-0.5 text-sm font-medium transition-colors", current_link_class(active)], **options
   end
 
   # Shared by the top navigation and the settings tabs, so both mark the current page alike

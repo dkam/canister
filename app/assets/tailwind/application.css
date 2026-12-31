@@ -23,6 +23,54 @@
   }
 }
 
+/* The links in the header: a row where there's room, and otherwise a menu under the header.
+   A popover is hidden by the browser's own styles, which the row has to undo. */
+.nav-links {
+  @media (width >= 80rem) {
+    position: static;
+    display: flex;
+    gap: 1.5rem;
+    width: auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+    white-space: nowrap;
+  }
+
+  @media (width < 80rem) {
+    /* Follows the header when it scrolls away. See hiding_header_controller. */
+    inset: calc(4rem + 1px + var(--header-offset, 0px)) 0 auto 0;
+    width: auto;
+    max-height: calc(100dvh - 4rem - 1px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: 0 solid var(--color-gray-200);
+    border-bottom-width: 1px;
+    background: white;
+    box-shadow: var(--shadow-lg);
+
+    &:popover-open {
+      display: grid;
+    }
+
+    &:where(.dark, .dark *) {
+      border-color: var(--color-gray-700);
+      background: var(--color-gray-900);
+    }
+  }
+
+  @media (40rem <= width < 80rem) {
+    max-width: 24rem;
+    border-right-width: 1px;
+  }
+}
+
 /* Pagy pagination */
 .pagy.series-nav {
   display: flex;

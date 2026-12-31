@@ -4,7 +4,7 @@
         class: "text-sm text-indigo-600 dark:text-indigo-400 hover:underline" %>
 
   <div class="mt-4 flex items-center justify-between gap-4 flex-wrap">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+    <h1 class="min-w-0 break-words text-2xl font-bold text-gray-900 dark:text-gray-100">
       <%= @failed_job.class_name %>
     </h1>
     <div class="flex gap-2">
@@ -16,7 +16,7 @@
     </div>
   </div>
 
-  <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+  <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm *:min-w-0">
     <% if (item = @failed_job.media_item) %>
       <div>
         <dt class="text-gray-500 dark:text-gray-400"><%= item.class.model_name.human %></dt>
@@ -25,11 +25,11 @@
     <% end %>
     <div>
       <dt class="text-gray-500 dark:text-gray-400">Exception</dt>
-      <dd class="font-mono text-gray-900 dark:text-gray-100"><%= @failed_job.exception_class %></dd>
+      <dd class="break-words font-mono text-gray-900 dark:text-gray-100"><%= @failed_job.exception_class %></dd>
     </div>
     <div>
       <dt class="text-gray-500 dark:text-gray-400">Queue</dt>
-      <dd class="font-mono text-gray-900 dark:text-gray-100"><%= @failed_job.queue_name %></dd>
+      <dd class="break-words font-mono text-gray-900 dark:text-gray-100"><%= @failed_job.queue_name %></dd>
     </div>
     <div>
       <dt class="text-gray-500 dark:text-gray-400">Failed at</dt>
@@ -49,11 +49,11 @@
 
   <% if @failed_job.app_backtrace.any? %>
     <h2 class="mt-6 text-sm font-semibold text-gray-700 dark:text-gray-300">App backtrace</h2>
-    <pre class="mt-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-xs font-mono whitespace-pre-wrap text-gray-900 dark:text-gray-100"><%= @failed_job.app_backtrace.join("\n") %></pre>
+    <pre class="mt-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-xs font-mono whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100"><%= @failed_job.app_backtrace.join("\n") %></pre>
   <% end %>
 
   <details class="mt-6">
     <summary class="text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">Full backtrace</summary>
-    <pre class="mt-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-xs font-mono whitespace-pre-wrap text-gray-900 dark:text-gray-100"><%= @failed_job.backtrace.join("\n") %></pre>
+    <pre class="mt-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-xs font-mono whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100"><%= @failed_job.backtrace.join("\n") %></pre>
   </details>
 </div>

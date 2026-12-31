@@ -83,9 +83,9 @@
         <div class="space-y-2 mb-6">
           <% @running.each do |ce| %>
             <% args = ce.job.arguments.is_a?(Hash) ? ce.job.arguments["arguments"] : ce.job.arguments %>
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 flex items-center gap-4">
+            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <span class="text-sm font-semibold text-gray-900 dark:text-gray-100 font-mono"><%= ce.job.class_name %></span>
-              <span class="text-xs text-gray-500 dark:text-gray-400 font-mono truncate flex-1"><%= Array(args).inspect[0, 120] %></span>
+              <span class="text-xs text-gray-500 dark:text-gray-400 font-mono truncate max-sm:order-last max-sm:w-full sm:flex-1"><%= Array(args).inspect[0, 120] %></span>
               <span class="text-xs text-gray-400 dark:text-gray-500 font-mono shrink-0">
                 <%= distance_of_time_in_words(ce.created_at, Time.current) %> ago
               </span>
@@ -100,8 +100,8 @@
         </h3>
         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
           <% @pending_by_class.each do |klass, count| %>
-            <div class="px-4 py-2 flex items-center justify-between text-sm">
-              <span class="font-mono text-gray-900 dark:text-gray-100"><%= klass %></span>
+            <div class="px-4 py-2 flex items-center justify-between gap-3 text-sm">
+              <span class="min-w-0 break-words font-mono text-gray-900 dark:text-gray-100"><%= klass %></span>
               <span class="font-mono text-gray-500 dark:text-gray-400"><%= count %></span>
             </div>
           <% end %>

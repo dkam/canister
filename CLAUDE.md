@@ -120,6 +120,13 @@ Detection and embedding run in-process from the models in `vendor/models` (`bin/
 
 The player is as wide as the window and never taller than it, with black bars where the video's shape doesn't fit. `#video-player .video-js` in the stylesheet sizes it from `--video-shape`, which the page sets from the database and the player corrects once the video loads. Video.js's own `fluid` sizing has no limit on height, so leave it off.
 
+## Narrow Windows
+
+Pages are used on phones, so nothing may be wider than the window: a browser zooms the whole page out to fit it. Check a new page at 320 and 390 pixels wide.
+
+- The links in the header (`#nav-links`) are a row from 80rem wide, and below that a menu, which is a popover the browser opens and closes. Both are the same elements, styled by `.nav-links`. A new link needs the row to still fit at 80rem, or a wider breakpoint.
+- Tables leave out columns on a phone (`max-md:hidden`) if the same details are on the page they link to.
+
 ## Details Panel
 
 The details on a video's page (`.video-panel` in `videos/show` and `videos/film`) sit below the player, or in a column at the left that scrolls by itself and can shrink to a strip. A film's poster and title aren't part of it, and stay above or below the player. The buttons are in `videos/_panel_buttons`.
