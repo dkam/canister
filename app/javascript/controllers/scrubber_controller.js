@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { parseSpriteVtt } from "sprite_vtt"
+import { keepOnRefresh } from "keep_on_refresh"
 
 const STRIP_HEIGHT = 90
 
@@ -22,13 +23,16 @@ export default class extends Controller {
     this._boundDown = this._onMouseDown.bind(this)
     this._boundMove = this._onMouseMove.bind(this)
     this._boundUp = this._onMouseUp.bind(this)
-    this._boundResize = () => this._measure()
     this._boundReady = (e) => this._attachPlayer(e.detail.player)
 
     this.contentTarget.addEventListener("mousedown", this._boundDown)
     this.contentTarget.addEventListener("mousemove", this._boundMove)
     window.addEventListener("mouseup", this._boundUp)
-    window.addEventListener("resize", this._boundResize)
+    // Not the window's size, because a film's page hides the strip until it plays, and the
+    // details can move beside it
+    this._resizes = new ResizeObserver(() => this._measure())
+    this._resizes.observe(this.contentTarget)
+    this._stopKeeping = keepOnRefresh(this.element)
     document.addEventListener("canister:player-ready", this._boundReady)
 
     this._load()
@@ -40,7 +44,8 @@ export default class extends Controller {
     this.contentTarget.removeEventListener("mousedown", this._boundDown)
     this.contentTarget.removeEventListener("mousemove", this._boundMove)
     window.removeEventListener("mouseup", this._boundUp)
-    window.removeEventListener("resize", this._boundResize)
+    this._resizes.disconnect()
+    this._stopKeeping()
     document.removeEventListener("canister:player-ready", this._boundReady)
     if (this.player && this._boundTimeUpdate) {
       this.player.off("timeupdate", this._boundTimeUpdate)

@@ -11,6 +11,7 @@ pin "tom-select", to: "https://cdn.jsdelivr.net/npm/tom-select@2.4.3/+esm"
 pin "/npm/", to: "https://cdn.jsdelivr.net/npm/", preload: false
 pin "vtt_thumbnails", to: "vtt_thumbnails.js"
 pin "sprite_vtt", to: "sprite_vtt.js"
+pin "keep_on_refresh", to: "keep_on_refresh.js"
 pin "remote_select", to: "remote_select.js"
 pin "people_select", to: "people_select.js"
 pin "video_time", to: "video_time.js"

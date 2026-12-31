@@ -1,4 +1,5 @@
 import TomSelect from "tom-select"
+import { keepOnRefresh } from "keep_on_refresh"
 
 const headers = () => ({
   "Content-Type": "application/json",
@@ -28,18 +29,7 @@ export function remoteSelect(select, { searchUrl, createUrl, ...options }) {
     },
     ...options,
   })
-  keepOnRefresh(ts, select.parentElement)
+  // The server's version has only the plain <select>
+  ts.on("destroy", keepOnRefresh(select.parentElement))
   return ts
-}
-
-// When a page refreshes in place, the server's version has only the plain <select>, and
-// would replace the box. The box has what was picked, and maybe something half typed,
-// so leave everything around it alone.
-function keepOnRefresh(ts, around) {
-  const keep = (event) => {
-    // Without a newElement, it's being removed for good
-    if (event.target === around && event.detail.newElement) event.preventDefault()
-  }
-  around.addEventListener("turbo:before-morph-element", keep)
-  ts.on("destroy", () => around.removeEventListener("turbo:before-morph-element", keep))
 }
