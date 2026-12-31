@@ -1,0 +1,12 @@
+<%# Locals: marker. Goes over the player when B marks a moment, and away again if it's ignored.
+    It's always dark, like the player's own controls. %>
+<div data-controller="quick-tags"
+     data-quick-tags-url-value="<%= video_video_marker_tags_path(marker.video, marker) %>"
+     data-quick-tags-search-url-value="<%= search_tags_path(format: :json) %>"
+     data-quick-tags-create-url-value="<%= tags_path %>"
+     data-action="keydown@document->quick-tags#shortcut focusin->quick-tags#stay focusout->quick-tags#wait mouseenter->quick-tags#stay mouseleave->quick-tags#wait"
+     class="quick-tags dark">
+  <p data-quick-tags-target="message" role="status">Marked <%= format_duration(marker.seconds) %>. Press T to tag it.</p>
+  <%# What's already on the video is offered before you type %>
+  <%= select_tag "quick_tag_ids", options_from_collection_for_select(marker.video.tags | marker.tags, :id, :name, marker.tag_ids), multiple: true, placeholder: "Search or add tags…", "aria-label": "Tags" %>
+</div>

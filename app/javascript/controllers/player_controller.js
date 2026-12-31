@@ -26,7 +26,7 @@ export default class extends Controller {
     loopMarkers: Boolean, // the "Loop markers by default" setting
   }
 
-  static targets = ["overlay", "playBtn", "unavailable", "upNext", "countdown", "playNext"]
+  static targets = ["overlay", "playBtn", "unavailable", "upNext", "countdown", "playNext", "quickTags"]
 
   connect() {
     const videoEl = this.element.querySelector("video")
@@ -163,6 +163,7 @@ export default class extends Controller {
     // Someone who goes back into the video isn't finished with it
     this.player.on(["play", "seeking"], () => this.cancelNext())
     if (this.hasUpNextTarget) this.player.el().appendChild(this.upNextTarget)
+    if (this.hasQuickTagsTarget) this.player.el().appendChild(this.quickTagsTarget)
 
     // Stall recovery — if the player sits in "waiting" too long on an HLS
     // source, rebuild the source and resume at currentTime. Catches the
@@ -473,7 +474,7 @@ export default class extends Controller {
 
     clearInterval(this._saveInterval)
     clearTimeout(this._endedTimeout)
-    this._returnUpNext()
+    this._takeBackParts()
     clearTimeout(this._overlayTimeout)
     clearTimeout(this._stallTimeout)
     cancelAnimationFrame(this._followFrame)
@@ -730,7 +731,7 @@ export default class extends Controller {
     if (this.player) {
       this._savePosition()
       this.player.pause()
-      this._returnUpNext()
+      this._takeBackParts()
       this.player.dispose()
       this.player = null
     }
@@ -830,9 +831,10 @@ export default class extends Controller {
   }
 
   // Disposing of the player would take it along
-  _returnUpNext() {
+  _takeBackParts() {
     this.cancelNext()
     if (this.hasUpNextTarget) this.element.appendChild(this.upNextTarget)
+    if (this.hasQuickTagsTarget) this.element.appendChild(this.quickTagsTarget)
   }
 
   _offerNext() {

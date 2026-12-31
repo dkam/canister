@@ -16,12 +16,26 @@ class VideoMarkersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 12.35.to_d, @video.video_markers.last.seconds
     assert_select "turbo-stream[target=marker-list]"
     assert_select "turbo-stream[target=marker-editor]", 0
+    assert_select "turbo-stream[target=quick-tags] [data-quick-tags-url-value='#{video_video_marker_tags_path(@video, @video.video_markers.last)}']"
   end
 
   test "marks a moment and opens it for editing" do
     post video_video_markers_path(@video), params: {seconds: "12", edit: "1"}
 
     assert_select "turbo-stream[target=marker-editor] input[name='video_marker[start_time]'][value='0:12']"
+    assert_select "turbo-stream[target=quick-tags]", 0
+  end
+
+  test "tags a marker without touching the rest of it or an open editor" do
+    patch video_video_marker_tags_path(@video, @marker), params: {video_marker: {tag_ids: [tags(:tag_1).id], title: "Other"}}, as: :json
+
+    assert_response :success
+    assert_equal ["Marker", [tags(:tag_1)]], [@marker.reload.title, @marker.tags.to_a]
+    assert_select "turbo-stream[target=marker-list]", /Tag 1/
+    assert_select "turbo-stream[target=marker-editor]", 0
+
+    patch video_video_marker_tags_path(@video, @marker), params: {video_marker: {tag_ids: []}}, as: :json
+    assert_empty @marker.reload.tags
   end
 
   test "keeps a new marker within the video" do

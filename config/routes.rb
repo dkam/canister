@@ -86,6 +86,7 @@ Rails.application.routes.draw do
     resources :video_markers, only: [:create, :edit, :update, :destroy] do
       resource :promotion, only: [:create, :destroy], controller: "video_markers/promotions"
       resource :share, only: [:show, :create], controller: "video_markers/shares"
+      resource :tags, only: :update, controller: "video_markers/tags"
     end
   end
 
