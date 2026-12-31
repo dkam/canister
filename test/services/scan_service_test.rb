@@ -62,6 +62,18 @@ class ScanServiceTest < ActiveSupport::TestCase
     assert_equal "Lost", video.reload.show.title
   end
 
+  test "a file that's renamed as an episode joins its show" do
+    write(@one, "History Man.mkv", "a" * 100)
+    scan(@one, "History Man.mkv")
+    video = Video.find_by!(path: "History Man.mkv")
+    assert_nil video.season
+
+    FileUtils.mkdir_p(file(@one, "Absolute Power"))
+    FileUtils.mv(file(@one, "History Man.mkv"), file(@one, "Absolute Power/S01E01-History Man.mkv"))
+    scan(@one, "Absolute Power/S01E01-History Man.mkv")
+    assert_equal ["Absolute Power", "S1 E1", "History Man"], [video.reload.show.title, video.episode_label, video.display_title]
+  end
+
   test "a library that's told it has no shows makes its episodes ordinary videos again" do
     write(@one, "Lost S01E01 Pilot.mp4", "a" * 100)
     scan(@one, "Lost S01E01 Pilot.mp4")

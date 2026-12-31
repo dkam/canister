@@ -11,7 +11,7 @@ class EpisodeFiler
   # When copies of a video disagree about where it belongs, its main copy decides
   def file(video, path)
     # A clip from an episode is often named after it
-    return if video.made_from_marker? || (video.kind_chosen? && !video.kind_tv?)
+    return if video.made_from_marker? || (video.episode_chosen? && video.season_id) || (video.kind_chosen? && !video.kind_tv?)
 
     episode = @library&.backend&.episode(path) or return
     main = video.library_id == @library.id && video.path == path
@@ -35,7 +35,7 @@ class EpisodeFiler
   def take_out(video, episode = @library&.backend&.episode(video.path))
     return unless video.season_id
 
-    video.assign_attributes(season: nil, episode_number: nil, last_episode_number: nil)
+    video.assign_attributes(season: nil, episode_number: nil, last_episode_number: nil, episode_chosen: false)
     video.title = nil if episode && video.title == episode.title && !@library.kind_jellyfin?
     save(video, nil)
   end

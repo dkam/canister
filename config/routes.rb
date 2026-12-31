@@ -77,6 +77,8 @@ Rails.application.routes.draw do
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
     resource :picture, only: [:create, :destroy], controller: "videos/pictures"
     resource :kind, only: :update, controller: "videos/kinds"
+    # Which show it's an episode of
+    resource :episode, only: [:show, :update, :destroy], controller: "videos/episodes"
     # Which film it is, according to TMDB
     resource :movie, only: [:show, :update, :destroy], controller: "videos/movies"
     resource :watched, only: [:create, :destroy], controller: "videos/watched"
