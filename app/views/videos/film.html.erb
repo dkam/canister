@@ -57,9 +57,11 @@
     </div>
   </section>
 
-  <div class="mx-auto max-w-screen-2xl space-y-10 px-4 py-8 sm:px-6">
+  <%# Beside the film, what can be edited comes before the cast %>
+  <div class="video-panel relative mx-auto max-w-screen-2xl space-y-10 px-4 py-8 sm:px-6 beside:flex beside:flex-col beside:border-r border-gray-200 dark:border-gray-700" data-controller="video-panel">
+    <%= render "videos/panel_buttons" %>
     <% if movie.cast.any? %>
-      <section aria-labelledby="cast">
+      <section aria-labelledby="cast" class="beside:order-1">
         <h2 id="cast" class="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">Cast</h2>
         <% people = cast_people(movie, video) %>
         <% grid = "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4 gap-y-6" %>
@@ -73,7 +75,7 @@
       </section>
     <% end %>
 
-    <div class="grid gap-10 lg:grid-cols-3">
+    <div class="grid gap-10 lg:grid-cols-3 beside:grid-cols-1 beside:gap-6">
       <div class="min-w-0">
         <%= render "video_markers/panel", video: video %>
         <%= render "shared/item_tags", item: video %>

@@ -18,7 +18,7 @@ export default class extends Controller {
     window.scrollTo({ top: 0, behavior: "instant" })
     this.element.scrollTop = 0
 
-    // The filmstrip and the boxes around faces measure the player when the window changes
+    // The boxes around faces are placed again when the window changes
     window.dispatchEvent(new Event("resize"))
 
     // The button that was pressed may have gone. preventScroll keeps the video in view.
