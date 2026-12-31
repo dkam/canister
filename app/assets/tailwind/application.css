@@ -460,6 +460,29 @@ html[data-film-playing] .film-cover {
   border-color: var(--color-indigo-600);
 }
 
+/* Tags for the marker that was just made. It's inside the player for the same reason. */
+.video-js .quick-tags {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 30;
+  width: 20rem;
+  max-width: calc(100% - 2rem);
+  box-sizing: border-box;
+  padding: 12px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.4;
+  color: white;
+  background: var(--color-gray-900);
+  border: 1px solid var(--color-gray-600);
+  border-radius: 8px;
+}
+
+.video-js .quick-tags p {
+  margin: 0 0 8px;
+}
+
 /* Filmstrip scrubber */
 .scrubber-wrapper {
   height: 90px;

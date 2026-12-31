@@ -66,6 +66,10 @@
       </button>
     </div>
   <% end %>
+  <% unless marker %>
+    <%# Filled when B marks a moment. It's moved into the player too, for full screen. %>
+    <div id="quick-tags" data-player-target="quickTags"></div>
+  <% end %>
   <% if next_episode %>
     <%# Shown at the end. The controller moves it into the player, so it's there in full screen. %>
     <div data-player-target="upNext" hidden

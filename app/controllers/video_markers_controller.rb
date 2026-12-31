@@ -3,14 +3,15 @@ class VideoMarkersController < ApplicationController
   before_action :set_video_marker, except: :create
 
   # POST /videos/:video_id/video_markers
-  # Takes the time in seconds. Opens the new marker for editing if asked to.
+  # Takes the time in seconds. Opens the new marker for editing if asked to, or else
+  # offers to tag it over the player.
   def create
     seconds = [params[:seconds].to_f, 0].max
     seconds = [seconds, @video.duration.to_f].min if @video.duration
     marker = @video.video_markers.create!(seconds: seconds.round(2))
 
     streams = [list_stream]
-    streams << editor_stream(marker) if params[:edit].present?
+    streams << (params[:edit].present? ? editor_stream(marker) : quick_tags_stream(marker))
     render turbo_stream: streams, status: :created
   end
 
@@ -63,6 +64,10 @@ class VideoMarkersController < ApplicationController
 
   def editor_stream(marker)
     turbo_stream.replace("marker-editor", partial: "video_markers/editor", locals: {marker: marker})
+  end
+
+  def quick_tags_stream(marker)
+    turbo_stream.update("quick-tags", partial: "video_markers/quick_tags", locals: {marker: marker})
   end
 
   def people_streams
