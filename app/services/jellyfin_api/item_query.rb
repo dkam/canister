@@ -33,7 +33,7 @@ class JellyfinApi::ItemQuery
   SORTS = {
     "sortname" => :name, "name" => :name, "datecreated" => :added, "datelastcontentadded" => :newest,
     "premieredate" => :date, "productionyear" => :date, "communityrating" => :rating, "runtime" => :runtime,
-    "dateplayed" => :played, "playcount" => :plays, "isfolder" => :folder, "random" => :random
+    "dateplayed" => :played, "seriesdateplayed" => :played, "playcount" => :plays, "isfolder" => :folder, "random" => :random
   }.freeze
 
   # A video that this user hasn't finished, or an episode they haven't in any version
@@ -130,7 +130,13 @@ class JellyfinApi::ItemQuery
 
   # Without a type, it's whatever is directly inside
   def default_kinds(inside)
-    return inside if @params["ids"].present? || @params["recursive"].to_s.casecmp?("true")
+    return inside if @params["ids"].present?
+
+    if @params["recursive"].to_s.casecmp?("true")
+      # A library with every episode among its films would be hard to browse
+      return inside unless inside.include?("movie")
+      return list("filters").include?("isnotfolder") ? %w[movie episode] : %w[movie series]
+    end
 
     inside.include?("movie") ? %w[movie series] : inside.first(1)
   end
@@ -149,13 +155,16 @@ class JellyfinApi::ItemQuery
   def filter(kind, scope)
     scope = scope.where(id: ids("ids")) if @params["ids"].present?
     scope = search(kind, scope) if @params["searchterm"].present?
-    scope = tagged(kind, scope) if @params["genreids"].present?
+    scope = tagged(kind, scope, ids("genreids")) if @params["genreids"].present?
+    scope = tagged(kind, scope, Tag.where(name: names("genres")).select(:id)) if @params["genres"].present?
+    scope = certified(kind, scope) if @params["officialratings"].present?
     scope = by_video(kind, scope) { |videos| videos.filter_people(ids("personids")) } if @params["personids"].present?
     scope = by_video(kind, scope) { |videos| videos.where(studio_id: ids("studioids")) } if @params["studioids"].present?
     scope = in_years(kind, scope) if @params["years"].present?
 
     name = "(#{COLUMNS[kind][:name]}) COLLATE NOCASE"
     scope = scope.where("#{name} LIKE ? ESCAPE '\\'", "#{Video.sanitize_sql_like(@params["namestartswith"])}%") if @params["namestartswith"].present?
+    scope = scope.where("#{name} >= ?", @params["namestartswithorgreater"]) if @params["namestartswithorgreater"].present?
     scope = scope.where("#{name} < ?", @params["namelessthan"]) if @params["namelessthan"].present?
 
     states = list("filters")
@@ -176,11 +185,16 @@ class JellyfinApi::ItemQuery
     end
   end
 
-  def tagged(kind, scope)
+  def tagged(kind, scope, tags)
     return scope.none if kind == "season"
 
     type = (kind == "series") ? "Show" : "MediaItem"
-    scope.where(id: Tagging.where(taggable_type: type, tag_id: ids("genreids")).select(:taggable_id))
+    scope.where(id: Tagging.where(taggable_type: type, tag_id: tags).select(:taggable_id))
+  end
+
+  # Only films from TMDB have a certificate
+  def certified(kind, scope)
+    (kind == "movie") ? scope.where(movie_id: Movie.where(certificate: names("officialratings")).select(:id)) : scope.none
   end
 
   def in_years(kind, scope)
@@ -244,6 +258,9 @@ class JellyfinApi::ItemQuery
   def user_id = User.type_for_attribute(:id).serialize(@user.id)
 
   def list(name) = @params[name].to_s.downcase.split(/[,|]/).map(&:strip).compact_blank
+
+  # As they were typed, commas and all
+  def names(name) = @params[name].to_s.split("|").compact_blank
 
   def ids(name) = JellyfinApi::Guid.to_ids(@params[name])
 end
