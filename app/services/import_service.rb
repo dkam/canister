@@ -239,6 +239,7 @@ class ImportService
         video.url = json["url"]
         video.date = json["date"]
         video.rating = json["rating"]
+        video.picture_seconds = json["picture_seconds"]
         video.assign_attributes(kind: json["kind"], kind_chosen: true) if Video.kinds.key?(json["kind"])
 
         studio = get_studio(json["studio"])
@@ -274,6 +275,7 @@ class ImportService
             new_marker.title = marker["title"]
             new_marker.seconds = marker["seconds"]
             new_marker.end_seconds = marker["end_seconds"] if marker["end_seconds"]
+            new_marker.picture_seconds = marker["picture_seconds"]
 
             # Exports from before markers were simplified name a main tag separately
             marker_tags = get_tags([marker["primary_tag"], *marker["tags"]].compact.uniq)

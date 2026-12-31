@@ -32,6 +32,10 @@
     </div>
   <% end %>
 
+  <% if @marker.picture_seconds %>
+    <div class="mt-4"><%= render "shared/picked_picture", seconds: @marker.picture_seconds, url: marker_picture_path(@marker) %></div>
+  <% end %>
+
   <% if @marker.end_seconds %>
     <div class="mt-4 text-sm"><%= render "video_markers/promotion", marker: @marker %></div>
   <% end %>

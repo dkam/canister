@@ -9,6 +9,8 @@ class VideoMarker < ApplicationRecord
   belongs_to :video, touch: true
   has_and_belongs_to_many :people
   has_one_attached :clip
+  # Only if somebody picked a frame, which is at picture_seconds
+  has_one_attached :picture
 
   # The video made from this marker, if one has been
   belongs_to :promoted_video, class_name: "Video", optional: true
@@ -41,6 +43,8 @@ class VideoMarker < ApplicationRecord
 
   after_commit -> { GenerateMarkerClipJob.perform_later(id) }, on: [:create, :update],
     if: -> { saved_change_to_seconds? || saved_change_to_end_seconds? }
+
+  after_commit :change_picture, on: [:create, :update], if: :saved_change_to_picture_seconds?
 
   # The same as label, for sorting
   LABEL_SQL = <<~SQL.squish
@@ -96,6 +100,12 @@ class VideoMarker < ApplicationRecord
   end
 
   private
+
+  def change_picture
+    return picture.purge_later unless picture_seconds
+
+    GenerateMarkerPictureJob.set(priority: JobQueue::HURRIED_PRIORITY).perform_later(id)
+  end
 
   def format_time(value)
     return unless value

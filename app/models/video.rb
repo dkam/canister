@@ -52,6 +52,10 @@ class Video < MediaItem
   after_commit -> { MatchMovieJob.perform_later(id) }, on: [:create, :update],
     if: -> { needs_movie? && (saved_changes.keys & %w[kind duration path]).any? && probed? && Setting.current.tmdb }
 
+  # Somebody picked the frame at picture_seconds for its picture, or went back to the usual one
+  after_commit -> { GenerateScreenshotJob.set(priority: JobQueue::HURRIED_PRIORITY).perform_later(id) }, on: :update,
+    if: :saved_change_to_picture_seconds?
+
   # Where the look for who else is in this video has got to. Nil if never asked.
   enum :cast_check, {waiting: "waiting", running: "running", done: "done", failed: "failed"}, prefix: true
 

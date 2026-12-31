@@ -13,7 +13,7 @@
 
   <%# Thumbnail / preview %>
   <div data-card-picture class="relative aspect-video bg-gray-100 dark:bg-gray-700 overflow-hidden">
-    <img src="<%= screenshot_video_path(video) %>"
+    <img src="<%= video_still_path(video) %>"
          alt="<%= video.display_title %>"
          loading="lazy"
          class="w-full h-full object-cover">

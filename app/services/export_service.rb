@@ -38,6 +38,7 @@ class ExportService
       json[:url] = video.url if video.url
       json[:date] = video.date.to_s if video.date
       json[:rating] = video.rating if video.rating
+      json[:picture_seconds] = video.picture_seconds if video.picture_seconds
       json[:kind] = video.kind if video.kind_chosen?
       json[:details] = video.details if video.details
       json[:gallery_id] = video.gallery.id if video.gallery
@@ -59,6 +60,7 @@ class ExportService
             person_ids: marker.person_ids
           }
           marker_json[:end_seconds] = marker.end_seconds if marker.end_seconds.present?
+          marker_json[:picture_seconds] = marker.picture_seconds if marker.picture_seconds
           json[:markers].push(marker_json)
         }
       elsif !json[:markers].nil?

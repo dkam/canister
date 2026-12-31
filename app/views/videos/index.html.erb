@@ -68,7 +68,7 @@
               <% next concat(render("shows/row", card: card)) if card.is_a?(MediaGrid::Card) %>
               <% video = card %>
               <div class="flex items-center gap-4 p-3 hover:bg-gray-50 dark:hover:bg-gray-700">
-                <img src="<%= screenshot_video_path(video) %>"
+                <img src="<%= video_still_path(video) %>"
                      alt=""
                      loading="lazy"
                      class="w-24 aspect-video object-cover rounded shrink-0">

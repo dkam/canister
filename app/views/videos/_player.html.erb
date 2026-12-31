@@ -8,12 +8,13 @@
 <% next_episode, previous_episode = video.next_episode, video.previous_episode unless marker %>
 <% start = marker ? marker.seconds.to_f : params[:t].presence&.to_f %>
 <div id="video-player"
-     data-controller="player <%= "frame-faces" unless marker %> scroll-notch"
+     data-controller="player <%= "frame-faces" unless marker %> frame-picture scroll-notch"
      data-action="canister:play@document->player#playFrom canister:loop-marker@document->player#toggleMarkerLoop canister:go-to-marker@document->player#goToMarker scrubber:connected@document->player#showSeekPreviews"
      data-player-loop-markers-value="<%= Setting.current.loop_markers? %>"
      data-frame-faces-url-value="<%= video_frame_faces_path(video) %>"
+     data-frame-picture-url-value="<%= marker ? marker_picture_path(marker) : video_picture_path(video) %>"
      data-player-streams-value="<%= streams.to_json %>"
-     data-player-poster-value="<%= marker ? marker_picture_path(marker) : screenshot_video_path(video) %>"
+     data-player-poster-value="<%= marker ? marker_still_path(marker) : video_still_path(video) %>"
      data-player-vtt-value="<%= chapter_vtt_video_path(video) %>"
      data-player-problem-url-value="<%= video_playback_problem_path(video) %>"
      data-player-video-id-value="<%= video.id %>"
@@ -53,10 +54,21 @@
     </button>
     <% end %>
   </div>
-  <% if streams.any? && !marker %>
-    <div class="absolute inset-0 z-20 pointer-events-none" data-frame-faces-target="layer" hidden></div>
+  <% if streams.any? %>
+    <% unless marker %>
+      <div class="absolute inset-0 z-20 pointer-events-none" data-frame-faces-target="layer" hidden></div>
+    <% end %>
     <%# Only once a real frame is showing. The thumbnail is from another moment. %>
-    <div class="absolute top-2 right-2 z-30 hidden group-has-[.vjs-has-started]/player:flex items-center gap-2">
+    <div class="absolute top-2 right-2 z-30 hidden group-has-[.vjs-has-started]/player:flex flex-wrap justify-end items-center gap-2">
+      <span data-frame-picture-target="message" role="status" class="px-2 py-1 text-xs rounded bg-black/70 text-white" hidden></span>
+      <button type="button"
+              data-action="frame-picture#use"
+              data-frame-picture-target="button"
+              title="Make this the picture of the <%= marker ? "marker" : "video" %>"
+              class="hidden group-has-[.vjs-paused]/player:block px-4 py-2 text-sm font-medium rounded bg-black/60 text-white hover:bg-black/80 disabled:opacity-60">
+        Use this frame
+      </button>
+      <% unless marker %>
       <span data-frame-faces-target="message" role="status" class="px-2 py-1 text-xs rounded bg-black/70 text-white" hidden></span>
       <button type="button"
               data-action="frame-faces#toggle"
@@ -64,6 +76,7 @@
               class="px-2 py-1 text-xs font-medium rounded bg-black/60 text-white hover:bg-black/80 group-has-[.vjs-paused]/player:px-4 group-has-[.vjs-paused]/player:py-2 group-has-[.vjs-paused]/player:text-sm group-has-[.vjs-paused]/player:bg-indigo-600 group-has-[.vjs-paused]/player:hover:bg-indigo-700">
         Who’s this?
       </button>
+      <% end %>
     </div>
   <% end %>
   <% unless marker %>
@@ -75,7 +88,7 @@
     <div data-player-target="upNext" hidden
          class="up-next">
       <div class="up-next-episode">
-        <img src="<%= screenshot_video_path(next_episode) %>" alt="" loading="lazy">
+        <img src="<%= video_still_path(next_episode) %>" alt="" loading="lazy">
         <div>
           <p data-player-target="countdown">Next episode</p>
           <p class="up-next-title"><%= next_episode.display_title %></p>

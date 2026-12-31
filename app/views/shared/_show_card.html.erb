@@ -10,7 +10,7 @@
       <img src="<%= poster %>" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover scale-110 blur-lg opacity-60">
       <img src="<%= poster %>" alt="<%= show.title %>" loading="lazy" class="relative w-full h-full object-contain">
     <% else %>
-      <img src="<%= screenshot_video_path(card.episode) %>" alt="<%= show.title %>" loading="lazy" class="w-full h-full object-cover">
+      <img src="<%= video_still_path(card.episode) %>" alt="<%= show.title %>" loading="lazy" class="w-full h-full object-cover">
     <% end %>
     <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded"><%= pluralize(card.episodes, "episode") %></span>
   </div>

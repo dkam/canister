@@ -4,15 +4,16 @@ require "vips"
 class ScreenshotService
   # Generate a screenshot and attach it to a Screenshot model via ActiveStorage
   def self.generate(video, seconds: nil, width: nil)
-    picture = video.backend.picture(video.source_path) if seconds.nil? && video.library
-    return attach(video, StringIO.new(picture), "picture.jpg") if picture
+    chosen = video.picture_seconds unless seconds
+    picture = video.backend.picture(video.source_path) if seconds.nil? && chosen.nil? && video.library
+    return attach(video, StringIO.new(picture), "picture.jpg", chosen: chosen) if picture
 
     video.probe! unless video.probed?
     return unless video.duration
 
     Tempfile.create(["screenshot", ".jpg"]) do |tmp|
       # A damaged film, or one that was only partly copied, may still have a start
-      moments = seconds ? [seconds] : [0.2, 0.05, 0].map { |part| video.duration * part }
+      moments = seconds ? [seconds] : [chosen, *[0.2, 0.05, 0].map { |part| video.duration * part }].compact
       begin
         seconds = moments.shift
         grab(video, seconds, tmp.path, width: width)
@@ -20,11 +21,11 @@ class ScreenshotService
         video.check_library_reachable
         raise if moments.empty?
 
-        Rails.logger.warn("#{e.message}. Trying earlier...")
+        Rails.logger.warn("#{e.message}. Trying another moment...")
         retry
       end
 
-      attach(video, File.open(tmp.path), "screenshot_#{(seconds * 1000).to_i}ms.jpg", timecode: seconds)
+      attach(video, File.open(tmp.path), "screenshot_#{(seconds * 1000).to_i}ms.jpg", timecode: seconds, chosen: chosen)
     end
   end
 
@@ -40,13 +41,21 @@ class ScreenshotService
     # ffmpeg doesn't count finding no frame as a failure
     raise FfmpegCommand::Error, "#{failure}: there's no frame there" unless File.size?(path)
   end
-  private_class_method :grab
 
   # timecode: nil for a picture that isn't known to be from the video
-  def self.attach(video, io, filename, timecode: nil)
+  # chosen: the video's picture_seconds when this started
+  def self.attach(video, io, filename, chosen:, timecode: nil)
+    # Another frame was picked meanwhile, so another job is on its way with it
+    return unless Video.where(id: video.id).pick(:picture_seconds) == chosen
+
+    old = video.screenshots.to_a
     screenshot = video.screenshots.build(timecode: timecode)
     screenshot.image.attach(io: io, filename: filename, content_type: "image/jpeg")
-    screenshot.save!
+    Video.transaction do
+      screenshot.save!
+      old.each(&:destroy!)
+      video.update_columns(picture_version: screenshot.id)
+    end
   end
   private_class_method :attach
 
