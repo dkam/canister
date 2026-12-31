@@ -135,6 +135,15 @@ The details on a video's page (`.video-panel` in `videos/show` and `videos/film`
 - The place is `data-video-panel` on `<html>` (`bottom`, `left` or `hidden`), kept in the browser's `localStorage`. Only the stylesheet moves things, so the video keeps playing and page refreshes don't undo it.
 - Below 64rem wide the details are always underneath. What's in the panel goes by the window's width, so use the `beside:` variant for how it should look in the narrow column.
 
+## Loading More
+
+The grids load their next page as you scroll (`endless_controller.js`). `shared/_load_more` is an ordinary link to that page, which the script follows and which works without it.
+
+- Mark the element that holds the cards with `data-endless-list`, and put the controller on something around it and the link. Each card needs a link in it, because that's how one already shown is recognised.
+- Turbo's copy of the page brings Back to the same place. Reloading starts again from the top.
+- A script that reads the cards needs `endless:loaded` too, as `queue_controller.js` does.
+- Every order must be the same from one page to the next. `Shuffling` does that for Random, with a seed in the link.
+
 ## Page Refreshes
 
 A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements, and `keepOnRefresh` does the same for the filmstrip, an open marker editor and the boxes that pick tags and people. Anything else a script builds on a page that refreshes needs it too.

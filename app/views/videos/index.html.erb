@@ -18,11 +18,11 @@
       <%= turbo_stream_from "videos" %>
 
       <%# A filter change replaces only this frame, so whatever depends on the results goes in it %>
-      <turbo-frame id="videos" data-turbo-action="advance" data-controller="queue">
+      <turbo-frame id="videos" data-turbo-action="advance" data-controller="queue endless">
         <%# Toolbar: result count + view mode toggle %>
         <div class="flex items-center justify-between mb-4">
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            <%= raw @pagy.info_tag %>
+            <%= render "shared/grid_count", pagy: @pagy %>
           </p>
           <div class="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
             <button data-action="click->view-mode#grid"
@@ -55,6 +55,7 @@
         <%# Grid view (default) %>
         <div data-view-mode-target="gridContainer"
              id="videos_grid"
+             data-endless-list="grid"
              class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 xl:grid-cols-4 gap-4">
           <% @cards.each do |card| %>
             <%= render "videos/card", card: card %>
@@ -63,7 +64,7 @@
 
         <%# List view %>
         <div data-view-mode-target="listContainer" class="hidden">
-          <div class="<%= "hidden" if @cards.empty? %> bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+          <div data-endless-list="list" class="<%= "hidden" if @cards.empty? %> bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
             <% @cards.each do |card| %>
               <% next concat(render("shows/row", card: card)) if card.is_a?(MediaGrid::Card) %>
               <% video = card %>
@@ -92,7 +93,7 @@
         </div>
 
         <%# Wall view (masonry-like via CSS columns) %>
-        <div data-view-mode-target="wallContainer" class="hidden columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
+        <div data-view-mode-target="wallContainer" data-endless-list="wall" data-endless-whole class="hidden [&+&]:mt-3 columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
           <% @cards.each do |card| %>
             <div class="break-inside-avoid pt-1.5">
               <%= render "videos/card", card: card %>
@@ -121,11 +122,7 @@
           </div>
         <% end %>
 
-        <% if @pagy.pages > 1 %>
-          <div class="mt-6 flex justify-center">
-            <%= raw @pagy.series_nav %>
-          </div>
-        <% end %>
+        <%= render "shared/load_more", pagy: @pagy %>
       </turbo-frame>
     </div>
   </div>

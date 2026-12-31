@@ -1,0 +1,7 @@
+<%# Locals: pagy. How many there are. Only a link to a later page starts part-way through them. %>
+<% if pagy.previous || pagy.count.zero? %>
+  <%= raw pagy.info_tag %>
+  <%= link_to "Start from the beginning", pagy.page_url(:first), class: "ml-2 text-indigo-600 dark:text-indigo-400 hover:underline" if pagy.previous %>
+<% else %>
+  <%= number_with_delimiter(pagy.count) %> <%= "item".pluralize(pagy.count) %>
+<% end %>
