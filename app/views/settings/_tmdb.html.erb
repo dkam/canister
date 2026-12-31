@@ -1,0 +1,28 @@
+<%# Locals: setting. The key itself is never shown. %>
+<% link = "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+<section id="tmdb" class="mt-10 max-w-lg space-y-4">
+  <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Film details</h2>
+  <p class="text-sm text-gray-600 dark:text-gray-400">
+    Canister can get posters, descriptions and cast from <%= link_to "The Movie Database", "https://www.themoviedb.org", target: "_blank", rel: "noopener noreferrer", class: link %> (TMDB).
+    It sends the title and year of each film, and nothing until you add a key. Your browser loads pictures of the cast from TMDB as well.
+  </p>
+
+  <%= form_with model: setting, url: settings_tmdb_path, method: :patch, class: "space-y-2" do |f| %>
+    <%= f.label :tmdb_key, setting.tmdb ? "New TMDB key" : "TMDB key", class: "block text-sm font-medium text-gray-700 dark:text-gray-300" %>
+    <div class="flex gap-3">
+      <%= f.password_field :tmdb_key, value: nil, autocomplete: "off", placeholder: ("Saved" if setting.tmdb),
+            class: "min-w-0 flex-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm font-mono focus:ring-indigo-500 focus:border-indigo-500" %>
+      <%= f.submit "Save key", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
+    </div>
+    <% if setting.errors[:tmdb_key].any? %>
+      <p role="alert" class="text-xs text-red-700 dark:text-red-300"><%= setting.errors[:tmdb_key].first %></p>
+    <% end %>
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+      Get one free from <%= link_to "your TMDB account", "https://www.themoviedb.org/settings/api", target: "_blank", rel: "noopener noreferrer", class: link %>. The API key and the read access token both work.
+    </p>
+  <% end %>
+
+  <% if setting.tmdb %>
+    <%= button_to "Remove key", settings_tmdb_path, method: :delete, class: "cursor-pointer text-sm #{link}" %>
+  <% end %>
+</section>

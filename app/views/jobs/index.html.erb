@@ -22,6 +22,10 @@
             blurb: "Find images without a thumbnail, enqueue GenerateThumbnailJob." %>
       <%= render "task_card", name: "marker_clips", title: "Generate missing marker clips",
             blurb: "Find markers without a clip, enqueue GenerateMarkerClipJob." %>
+      <% if Setting.current.tmdb %>
+        <%= render "task_card", name: "movies", title: "Match films",
+              blurb: "Find films that TMDB hasn’t been asked about, enqueue MatchMovieJob." %>
+      <% end %>
       <%= render "task_card", name: "cleanup",  title: "Cleanup orphans",
             blurb: "Remove orphaned generated files and records of deleted files." %>
     </div>

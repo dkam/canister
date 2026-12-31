@@ -12,7 +12,7 @@ class JellyfinApi::ItemQuery
   WATCHED = "FROM watches WHERE watches.user_id = :user AND watches.video_id"
   EPISODES = "SELECT episodes.id FROM media_items episodes JOIN seasons ON seasons.id = episodes.season_id WHERE seasons.show_id = shows.id"
   VIDEO_SORTS = {
-    added: "media_items.created_at", date: "media_items.date", rating: "media_items.rating", runtime: "media_items.duration",
+    added: "media_items.created_at", date: MediaItem::DATE_SQL, rating: "media_items.rating", runtime: "media_items.duration",
     played: "(SELECT last_watched_at #{WATCHED} = media_items.id)", plays: "(SELECT play_count #{WATCHED} = media_items.id)"
   }.freeze
 

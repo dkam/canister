@@ -96,10 +96,11 @@ class Library < ApplicationRecord
       VideoKind.from(path: path, library: self, episode: season_id.present?, clip: clip, source: source)
     }.each do |kind, videos|
       ids = videos.filter_map { |id, was| id if was != kind }
-      ids.each_slice(500) { |some| Video.where(id: some).update_all(kind: kind) }
+      ids.each_slice(500) { |some| Video.where(id: some).update_all(kind: kind, **(kind == "movie" ? {} : Video::NO_MOVIE)) }
       # A music video's file is named differently from a film's
       Video.parse_titles(ids)
     end
+    Video.look_for_movies(self)
   end
 
   # The folders that hold videos and those they're in, for suggestions. The top few levels

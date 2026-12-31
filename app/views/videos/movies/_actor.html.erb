@@ -1,0 +1,18 @@
+<%# Locals: actor (from Movie#cast), people (see cast_people). The pictures come straight
+    from TMDB, because keeping forty for each film would take a lot of room. %>
+<% person = people[actor["name"].downcase] %>
+<% picture = Tmdb::Client.image_url(actor["picture"], "w185") %>
+<div class="relative min-w-0">
+  <div class="aspect-4/5 overflow-hidden rounded-lg bg-gray-200 dark:bg-gray-800">
+    <% if picture %>
+      <img src="<%= picture %>" alt="" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover">
+    <% else %>
+      <svg viewBox="0 0 24 24" fill="currentColor" class="h-full w-full p-6 text-gray-400 dark:text-gray-600" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg>
+    <% end %>
+  </div>
+  <p class="mt-2 text-sm font-medium leading-snug text-gray-900 dark:text-gray-100"><%= actor["name"] %></p>
+  <p class="text-xs text-gray-500 dark:text-gray-400"><%= actor["role"] %></p>
+  <% if person %>
+    <%= link_to "In your people", person_path(person), "aria-label": "#{actor["name"]}, in your people", class: "text-xs text-indigo-600 dark:text-indigo-400 after:absolute after:inset-0 hover:underline" %>
+  <% end %>
+</div>

@@ -1,0 +1,54 @@
+<%# Locals: video %>
+<dl class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800 rounded-lg p-4 mb-4 text-sm">
+  <%= render "shared/item_libraries", item: video %>
+  <%= render "videos/kind", video: video %>
+  <div data-controller="inline-edit"
+       data-inline-edit-url-value="<%= video_path(video) %>"
+       data-inline-edit-field-value="date"
+       class="rounded transition-all">
+    <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Date</dt>
+    <dd data-inline-edit-target="display"
+        data-action="click->inline-edit#edit"
+        data-placeholder="—"
+        class="font-medium text-gray-900 dark:text-gray-100 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[1.5em]">
+      <%= video.release_date&.strftime("%b %-d, %Y") || "—" %>
+    </dd>
+    <input type="date"
+           data-inline-edit-target="input"
+           data-action="blur->inline-edit#save keydown->inline-edit#keydown"
+           data-original-value="<%= video.release_date %>"
+           value="<%= video.release_date %>"
+           class="w-full text-sm bg-transparent border border-indigo-400 rounded px-1 py-0.5 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+           hidden>
+  </div>
+  <% if video.duration.present? %>
+    <div>
+      <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Duration</dt>
+      <dd class="font-medium text-gray-900 dark:text-gray-100"><%= format_duration(video.duration) %></dd>
+    </div>
+  <% end %>
+  <% if video.height.present? %>
+    <div>
+      <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Resolution</dt>
+      <dd class="font-medium text-gray-900 dark:text-gray-100"><%= video.width %>×<%= video.height %></dd>
+    </div>
+  <% end %>
+  <% if video.size.present? %>
+    <div>
+      <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Size</dt>
+      <dd class="font-medium text-gray-900 dark:text-gray-100"><%= format_filesize(video.size) %></dd>
+    </div>
+  <% end %>
+  <% if video.video_codec.present? %>
+    <div>
+      <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Video</dt>
+      <dd class="font-medium text-gray-900 dark:text-gray-100 text-xs"><%= video.video_codec %> · <%= video.framerate&.round %>fps</dd>
+    </div>
+  <% end %>
+  <% if video.audio_codec.present? %>
+    <div>
+      <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Audio</dt>
+      <dd class="font-medium text-gray-900 dark:text-gray-100 text-xs"><%= video.audio_codec %></dd>
+    </div>
+  <% end %>
+</dl>

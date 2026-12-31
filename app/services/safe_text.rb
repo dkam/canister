@@ -43,7 +43,7 @@ class SafeText
       Rails.application.secret_key_base,
       ENV["SENTRY_DSN"],
       (Setup.code if Setup.open?),
-      *Setting.pluck(:oidc_client_secret),
+      *Setting.pluck(:oidc_client_secret, :tmdb_key).flatten,
       *JellyfinServer.pluck(:access_token),
       *Share.pluck(:token),
       *Library.pluck(:password),

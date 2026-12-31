@@ -140,7 +140,7 @@ Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It'
 - `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
 - **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed.
 - **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
-- **Mapping** (`JellyfinApi::Presenter`): shows, seasons and episodes are Jellyfin's Series, Season and Episode, and any other video is a Movie. A library is `movies` or `tvshows` if it holds only one of those, and has no type if it holds both. Tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet.
+- **Mapping** (`JellyfinApi::Presenter`): shows, seasons and episodes are Jellyfin's Series, Season and Episode, and any other video is a Movie. A library is `movies` or `tvshows` if it holds only one of those, and has no type if it holds both. Tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet. A film matched with TMDB has its poster and backdrop.
 - **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).
 - **Playback** is always the original file, never the transcode. Ranges are answered in full, because many players take a short answer for the end of the file.
 - `JellyfinApi::ItemQuery` answers `/Items`. It filters films, shows, seasons and episodes each in their own table, then sorts and pages them in one query.
@@ -190,6 +190,21 @@ What a card shows is `MediaItem#display_title`: `title`, which somebody typed or
 - `FileTitle` makes `parsed_title` from the path: "2.Guns.2013.1080p.x264" is "2 Guns (2013)", with the cut after it ("Director's Cut"). It cuts only at a year in brackets or a release tag, because an ugly name is better than a wrong one. The film's folder can add the year or the cut if it has the same title.
 - Music videos only lose their YouTube id and "(Official Video)". Episodes, clips and images have no `parsed_title`.
 - `Video` sets it before saving, whenever the path or kind changes. Code that changes those without saving calls `Video.parse_titles`. Changing `FileTitle`'s rules needs a migration that does the same for the videos already there.
+
+## Films from TMDB
+
+With a TMDB key in Settings, each film gets a poster, a backdrop, a description, a certificate and its cast. Nothing is sent without a key.
+
+- A `Movie` is what TMDB says about a film, and any number of videos (cuts, copies) can be of it. A video's own `title`, `details` and `date` always win: use `Video#film_title`, `film_details` and `release_date`. `parsed_title` uses TMDB's title once there's a match, so grids and searches have it too.
+- `MovieMatcher` picks a film by itself only when the title, the year and the running time agree. The rest are `unsure` or `nothing`, with its guesses saved on the video, and wait under Movies > Needs matching (`Video.needing_a_pick`). `Video#movie_match` says how it was settled: `picked` and `removed` are somebody's choice, and nothing automatic may change them.
+- `MatchMovieJob` is queued when a video becomes a film, or its path or length changes. "Match films" on the Jobs page does the ones without a match.
+- `Tmdb::Client` is the API. The key can be in the address, so its errors never include one. Tests use `test/support/tmdb_test_helper.rb` and never the real thing.
+- TMDB's terms are said to limit keeping its details to six months. `RefreshMoviesJob` fetches them again after five, and forgets them after six if it can't. The match stays.
+- The cast is a list on the `Movie` and never makes a `Person`. "In your people" goes by name. Their pictures load from TMDB in the browser.
+- The notice in Settings > About is a condition of using the API.
+- `/movies` is a wall of posters (`videos/posters`) once any film is matched, and before that it's the usual grid. Its filters are the sidebar's, from `shared/_filter_sections`.
+- A matched film's page is `videos/film`: the poster and backdrop, with the player hidden behind them until it plays. `film_page_controller.js` keeps which one shows on `<html>`, so that a page refresh doesn't undo it. The buttons send `canister:play` to the player.
+- Jellyfin apps get the posters, backdrops, descriptions and TMDB ids.
 
 ## Markers
 

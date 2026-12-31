@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_110000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -284,12 +284,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
     t.boolean "kind_chosen", default: false, null: false
     t.string "source_kind"
     t.string "parsed_title"
+    t.uuid "movie_id"
+    t.string "movie_match"
+    t.json "movie_guesses"
+    t.datetime "movie_looked_at"
     t.index ["created_at", "id"], name: "index_media_items_on_created_at_and_id"
     t.index ["kind", "created_at"], name: "index_media_items_on_kind_and_created_at"
     t.index ["library_id", "path"], name: "index_media_items_on_library_id_and_path", unique: true
+    t.index ["movie_id"], name: "index_media_items_on_movie_id"
+    t.index ["movie_match"], name: "index_media_items_on_movie_match"
     t.index ["season_id", "episode_number"], name: "index_media_items_on_season_id_and_episode_number"
     t.index ["studio_id"], name: "index_media_items_on_studio_id"
     t.index ["type", "created_at"], name: "index_media_items_on_type_and_created_at"
+  end
+
+  create_table "movies", id: :uuid, force: :cascade do |t|
+    t.string "tmdb_id", null: false
+    t.string "imdb_id"
+    t.string "title"
+    t.string "original_title"
+    t.date "date"
+    t.integer "runtime"
+    t.string "details"
+    t.string "certificate"
+    t.json "genres", default: [], null: false
+    t.json "directors", default: [], null: false
+    t.json "cast", default: [], null: false
+    t.string "poster_path"
+    t.string "backdrop_path"
+    t.datetime "fetched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tmdb_id"], name: "index_movies_on_tmdb_id", unique: true
   end
 
   create_table "people", id: :uuid, force: :cascade do |t|
@@ -399,6 +425,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
     t.string "oidc_client_id"
     t.string "oidc_client_secret"
     t.boolean "loop_markers", default: false, null: false
+    t.string "tmdb_key"
   end
 
   create_table "shares", id: :uuid, force: :cascade do |t|

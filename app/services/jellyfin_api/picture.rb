@@ -2,7 +2,7 @@
 # that Canister gave it out. Jellyfin puts a tag in the address, which changes when
 # the picture does. Here the tag is signed as well.
 module JellyfinApi::Picture
-  # Nil if there's no picture. Only a show has a backdrop of its own.
+  # Nil if there's no picture. Only shows and films have a backdrop of their own.
   def self.tag(record, type = "Primary")
     blob = attachment(record, type)&.blob
     sign(record.id, blob.id) if blob
@@ -16,7 +16,10 @@ module JellyfinApi::Picture
 
   def self.attachment(record, type)
     case record
-    when Video then record.screenshots.min_by(&:id)&.image_attachment
+    when Video
+      movie = record.known_movie
+      own = type.casecmp?("Backdrop") ? movie&.backdrop_attachment : movie&.poster_attachment
+      own || record.screenshots.min_by(&:id)&.image_attachment
     when Person then record.image_attachment
     when Show
       own = type.casecmp?("Backdrop") ? record.backdrop_attachment : record.poster_attachment
