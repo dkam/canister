@@ -54,6 +54,10 @@ module Canister
       Rails.event.debug_mode = true
     end
 
+    # A video's preview picture is its first frame. By default Rails takes the next
+    # keyframe or cut after that, which in a marker's clip is another moment.
+    config.active_storage.video_preview_arguments = "-y -frames:v 1 -f image2"
+
     # Use UUID primary keys for all new tables
     config.generators do |g|
       g.orm :active_record, primary_key_type: :uuid

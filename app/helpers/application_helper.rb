@@ -44,6 +44,12 @@ module ApplicationHelper
     rails_storage_proxy_path(attachment)
   end
 
+  # The first frame of a marker's clip, made when it's first asked for. Nil until there's
+  # a clip, because the video's own picture is of another moment.
+  def marker_picture_path(marker)
+    rails_storage_proxy_path(marker.clip.preview({})) if marker.clip.attached?
+  end
+
   # What to save a video as. Browsers replace characters that aren't allowed.
   def download_name(video)
     "#{video.full_title}#{File.extname(video.path)}"

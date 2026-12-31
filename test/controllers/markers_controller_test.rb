@@ -32,6 +32,26 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", "Make video"
   end
 
+  test "a marker's page shows the first frame of its clip, and not the video's picture" do
+    get marker_path(@chase)
+    assert_select "#video-player[data-player-poster-value='']"
+
+    # Red for a second, and then blue
+    Dir.mktmpdir do |dir|
+      clip = File.join(dir, "clip.mp4")
+      assert system("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:size=64x36:rate=5:duration=1",
+        "-f", "lavfi", "-i", "color=blue:size=64x36:rate=5:duration=1", "-filter_complex", "concat", "-pix_fmt", "yuv420p", clip)
+      File.open(clip) { |file| @chase.clip.attach(io: file, filename: "clip.mp4", content_type: "video/mp4") }
+    end
+    get marker_path(@chase)
+    get css_select("#video-player").first["data-player-poster-value"]
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+    red, _, blue = Vips::Image.new_from_buffer(response.body, "").getpoint(32, 18)
+    assert_operator red, :>, 200
+    assert_operator blue, :<, 50
+  end
+
   test "the player follows the setting to loop by default" do
     get marker_path(@chase)
     assert_select "#video-player[data-player-loop-markers-value=false]"
