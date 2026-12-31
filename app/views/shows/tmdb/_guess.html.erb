@@ -1,0 +1,14 @@
+<%# Locals: guess (see ShowMatcher.guess), show, from (optional) %>
+<% picture = Tmdb::Client.image_url(guess["picture"], "w92") %>
+<li class="flex items-center gap-4 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+  <div class="aspect-2/3 w-14 shrink-0 overflow-hidden rounded bg-gray-200 dark:bg-gray-800">
+    <% if picture %><img src="<%= picture %>" alt="" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover"><% end %>
+  </div>
+  <div class="min-w-0 flex-1">
+    <p class="font-medium text-gray-900 dark:text-gray-100"><%= link_to guess["title"], "https://www.themoviedb.org/tv/#{guess["id"]}", target: "_blank", rel: "noopener noreferrer", class: "hover:underline" %></p>
+    <p class="text-sm text-gray-500 dark:text-gray-400"><%= [guess["year"], guess["country"]].compact.join(" · ") %></p>
+    <p class="line-clamp-2 text-sm text-gray-600 dark:text-gray-400"><%= guess["details"] %></p>
+  </div>
+  <%= button_to "Use this", show_tmdb_path(show), method: :patch, params: {tmdb_id: guess["id"], from: local_assigns[:from]}.compact, "aria-label": "Use #{guess["title"]} #{guess["year"]}",
+        class: "min-h-11 cursor-pointer whitespace-nowrap rounded-lg border border-gray-300 dark:border-gray-600 px-4 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800" %>
+</li>

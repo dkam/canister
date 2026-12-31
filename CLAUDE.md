@@ -143,6 +143,15 @@ The details on a video's page (`.video-panel` in `videos/show` and `videos/film`
 - The place is `data-video-panel` on `<html>` (`bottom`, `left` or `hidden`), kept in the browser's `localStorage`. Only the stylesheet moves things, so the video keeps playing and page refreshes don't undo it.
 - Below 64rem wide the details are always underneath. What's in the panel goes by the window's width, so use the `beside:` variant for how it should look in the narrow column.
 
+## Loading More
+
+The grids load their next page as you scroll (`endless_controller.js`). `shared/_load_more` is an ordinary link to that page, which the script follows and which works without it.
+
+- Mark the element that holds the cards with `data-endless-list`, and put the controller on something around it and the link. Each card needs a link in it, because that's how one already shown is recognised.
+- Turbo's copy of the page brings Back to the same place. Reloading starts again from the top.
+- A script that reads the cards needs `endless:loaded` too, as `queue_controller.js` does.
+- Every order must be the same from one page to the next. `Shuffling` does that for Random, with a seed in the link.
+
 ## Page Refreshes
 
 A video's page refreshes in place (a Turbo morph) when its thumbnail or preview is made. The player keeps its own part of the page out of that (`_keepPlayer`), because Video.js has changed those elements, and `keepOnRefresh` does the same for the filmstrip, an open marker editor and the boxes that pick tags and people. Anything else a script builds on a page that refreshes needs it too.
@@ -170,7 +179,7 @@ A `Watch` is one user's place in one video: `position`, `play_count` and `last_w
 Apps made for Jellyfin can use Canister through `/jellyfin` (`JellyfinApi`). It's built for [Rivulet](https://github.com/l984-451/Rivulet) on Apple TV and [Streamyfin](https://github.com/streamyfin/streamyfin) on phones, and has the routes they ask for. Their source shows what they need, but neither licence is MIT, so read it and copy nothing.
 
 - `JellyfinApi::BaseController` isn't an `ApplicationController`: it takes a `Device`'s token and never a browser's cookie. A new route that needs no token goes in `PUBLIC` in `sessions_controller_test.rb`.
-- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed. `/jellyfin/web` leads to that page, because Streamyfin opens it with the code after the `#`. The page fills the code in, and somebody still has to press Connect.
+- **Connecting**: the app shows a code (Quick Connect), and someone signed in types it under Settings > Devices. `Device` keeps only digests of its secret and token, and stays connected until it's removed. `/jellyfin/web` leads to that page, because Streamyfin opens it with the code after the `#`. The page fills the code in, which the sign-in page keeps for it (`sessionStorage`) if nobody is signed in, and somebody still has to press Connect.
 - **Ids** are Canister's own in hex (`JellyfinApi::Guid`), so there's no table of them. The server's id comes from `secret_key_base`.
 - **Mapping** (`JellyfinApi::Presenter`): shows, seasons and episodes are Jellyfin's Series, Season and Episode, and any other video is a Movie. A library is `movies` or `tvshows` if it holds only one of those, and has no type if it holds both. Tags are genres, markers are chapters, and ratings are out of 10. Images aren't included yet. A film matched with TMDB has its poster and backdrop.
 - **Pictures** are asked for without a token, so their `tag` is signed (`JellyfinApi::Picture`).
@@ -223,7 +232,7 @@ Every video has a `kind`, shown as its Type: `movie`, `tv`, `music_video`, `extr
 What a card shows is `MediaItem#display_title`: `title`, which somebody typed or a media server gave, then `parsed_title`, then the file's name. Use it instead of `title` for anything people read. `DISPLAY_TITLE_SQL` is the same for sorting.
 
 - `FileTitle` makes `parsed_title` from the path: "2.Guns.2013.1080p.x264" is "2 Guns (2013)", with the cut after it ("Director's Cut"). It cuts only at a year in brackets or a release tag, because an ugly name is better than a wrong one. The film's folder can add the year or the cut if it has the same title.
-- Music videos only lose their YouTube id and "(Official Video)". Episodes, clips and images have no `parsed_title`.
+- Music videos only lose their YouTube id and "(Official Video)". An episode's is what `EpisodeName` or TMDB calls it. Clips and images have none.
 - `Video` sets it before saving, whenever the path or kind changes. Code that changes those without saving calls `Video.parse_titles`. Changing `FileTitle`'s rules needs a migration that does the same for the videos already there.
 
 ## Films from TMDB
@@ -240,6 +249,19 @@ With a TMDB key in Settings, each film gets a poster, a backdrop, a description,
 - `/movies` is a wall of posters (`videos/posters`) once any film is matched, and before that it's the usual grid. Its filters are the sidebar's, from `shared/_filter_sections`.
 - A matched film's page is `videos/film`: the poster and backdrop, with the player hidden behind them until it plays. `film_page_controller.js` keeps which one shows on `<html>`, so that a page refresh doesn't undo it. The buttons send `canister:play` to the player.
 - Jellyfin apps get the posters, backdrops, descriptions and TMDB ids.
+
+## TV Shows from TMDB
+
+With a TMDB key, each show gets a poster, a backdrop, a description and its cast, and its seasons and episodes get their titles and descriptions.
+
+- `Show#tmdb` is what TMDB says about the show, and `Season#tmdb` has the season's and its episodes'. Use `Show#known_details` and `known_date`, and a video's `film_details` and `release_date`, which put what somebody typed or a media server gave first.
+- A show's `title` becomes TMDB's only if it came from the files. `former_title` keeps theirs, and goes back when the match does. `Show.matching` goes by `former_title`.
+- An episode's title from its file is in `parsed_title`, never `title`. Once there's a match, that's TMDB's title, unless TMDB only has a number.
+- `ShowMatcher` trusts an id from a folder or a media server. Otherwise the title has to be the same and TMDB has to have the same episodes, and the year and the episodes' titles settle the rest. Others wait under TV > Needs matching (`Show.needing_a_pick`). `tmdb_match` says how it was settled, as `movie_match` does for a film.
+- It's one job for each show (`MatchShowJob`), queued at the end of a scan by `Show.look_up`, never for each episode. One request gets the show with up to 17 seasons.
+- `RefreshShowsJob` asks again about shows with new episodes, whose details TMDB often gets late, and about any older than five months. It forgets them after six.
+- `FetchShowPicturesJob` takes a media server's pictures first. TMDB's have `tmdb` in the blob's metadata, so that only those go with the match.
+- `/tv` is a wall of posters (`videos/posters`) once any show is matched.
 
 ## Markers
 

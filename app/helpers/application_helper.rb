@@ -18,6 +18,11 @@ module ApplicationHelper
     end
   end
 
+  # Carries the seed of a random order along. See Shuffling.
+  def next_page_path(pagy)
+    pagy.page_url(:next, querify: ->(query) { query["seed"] = @seed if @seed })
+  end
+
   # The pages that show one kind of video
   def video_kind_page(kind)
     {"movie" => ["Movies", movies_path], "tv" => ["TV", tv_path], "music_video" => ["Music videos", music_videos_path], "clip" => ["Clips", clips_path]}
@@ -34,7 +39,7 @@ module ApplicationHelper
 
   # Leaves out what isn't known or isn't there
   def show_summary(show, seasons: 0, episodes: 0)
-    [show.date&.year, (pluralize(seasons, "season") if seasons.positive?), (pluralize(episodes, "episode") if episodes.positive?)].compact.join(" · ")
+    [show.known_date&.year, (pluralize(seasons, "season") if seasons.positive?), (pluralize(episodes, "episode") if episodes.positive?)].compact.join(" · ")
   end
 
   # Where to load a stored picture from. The address never changes, so browsers can

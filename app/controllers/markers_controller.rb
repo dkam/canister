@@ -1,5 +1,7 @@
 # Every marker in the library, as playing clips, and each on a page of its own
 class MarkersController < ApplicationController
+  include Shuffling
+
   # GET /markers
   def index
     markers = VideoMarker.filter(filter_params)
@@ -24,7 +26,7 @@ class MarkersController < ApplicationController
     direction = params[:direction] == "asc" ? :asc : :desc
 
     case params[:sort]
-    when "random" then markers.reorder(Arel.sql("RANDOM()"))
+    when "random" then shuffle(markers)
     when "title" then markers.reorder(Arel.sql("#{VideoMarker::LABEL_SQL} COLLATE NOCASE #{direction}, video_markers.id #{direction}"))
     else markers.reorder(created_at: direction, id: direction)
     end

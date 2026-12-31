@@ -1,4 +1,6 @@
 module MediaSorting
+  include Shuffling
+
   private
 
   # A page of cards. See MediaGrid.
@@ -17,7 +19,7 @@ module MediaSorting
 
     case sort
     when "random"
-      scope.reorder(Arel.sql("RANDOM()"))
+      shuffle(scope)
     when "size"
       scope.reorder(Arel.sql("CAST(media_items.size AS INTEGER) #{direction}, media_items.id #{direction}"))
     when "title"

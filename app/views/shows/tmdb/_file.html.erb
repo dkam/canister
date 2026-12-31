@@ -1,0 +1,5 @@
+<%# Locals: show. Where one of its episodes is, because a title can say too little to go on. %>
+<% video = show.episodes.includes(:library).order(:path).first %>
+<% if video %>
+  <p class="mt-1 text-sm text-gray-600 dark:text-gray-400 wrap-anywhere"><%= "#{video.library.name}: " if video.library %><span class="font-mono text-xs"><%= video.path %></span></p>
+<% end %>

@@ -100,8 +100,8 @@ class MovieMatcher
 
   def same_title?(film)
     others = film.dig("alternative_titles", "titles").to_a.map { |other| other["title"] }
-    wanted = plain(@clues.title)
-    wanted.present? && [film["title"], film["original_title"], *others].any? { |title| plain(title) == wanted }
+    wanted = Tmdb.plain(@clues.title)
+    wanted.present? && [film["title"], film["original_title"], *others].any? { |title| Tmdb.plain(title) == wanted }
   end
 
   # A film can open at a festival the year before it's released
@@ -120,12 +120,4 @@ class MovieMatcher
   end
 
   def year_of(film) = Movie.date_in(film)&.year
-
-  # "The Good, the Bad & the Ugly" and "Good the Bad and the Ugly" are the same
-  def plain(title)
-    title = title.to_s.unicode_normalize(:nfkc).downcase
-    plain = I18n.transliterate(title, replacement: "").gsub("&", " and ").sub(/\A\s*the /, "").gsub(/[^a-z0-9]/, "")
-    # Nothing is left of a title in another alphabet
-    title.match?(/[^\p{Latin}\p{Common}]/) ? title.gsub(/[^\p{L}\p{N}]/, "") : plain
-  end
 end

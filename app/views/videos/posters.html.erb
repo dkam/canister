@@ -1,42 +1,45 @@
-<%# The Movies page once there are posters to show. See videos/index for every other kind. %>
-<% content_for :title, "Movies" %>
-<h1 class="sr-only">Movies</h1>
+<%# The Movies and TV pages once there are posters to show. See videos/index for every other kind. %>
+<% title, page = video_kind_page(@kind) %>
+<% content_for :title, title %>
+<h1 class="sr-only"><%= title %></h1>
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
-  <%= form_with url: movies_path, method: :get, data: {controller: "filter", turbo_frame: "videos"}, class: "relative mb-6 flex flex-wrap items-end gap-3" do |f| %>
+  <%= form_with url: page, method: :get, data: {controller: "filter", turbo_frame: "videos"}, class: "relative mb-6 flex flex-wrap items-end gap-3" do |f| %>
     <div class="w-full sm:w-64"><%= render "shared/filter_search", f: f, frame: "videos" %></div>
     <%= render "shared/filter_sort", f: f, sorts: video_sort_options %>
     <%# On a phone the filters are as wide as the page, wherever their button has wrapped to %>
     <details class="sm:relative">
       <summary class="cursor-pointer list-none rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Filters</summary>
       <div class="absolute inset-x-0 top-full z-30 mt-2 sm:right-auto sm:w-72 max-h-[70vh] space-y-5 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-lg">
-        <%= render "shared/filter_sections", f: f, frame: "videos", url: movies_path, sorts: nil %>
+        <%= render "shared/filter_sections", f: f, frame: "videos", url: page, sorts: nil %>
       </div>
     </details>
     <% if @unmatched.to_i.positive? %>
-      <%= link_to "#{@unmatched} #{@unmatched == 1 ? "needs" : "need"} matching", movies_matching_path, class: "ml-auto py-2 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+      <%= link_to "#{@unmatched} #{@unmatched == 1 ? "needs" : "need"} matching", @kind == "tv" ? shows_matching_path : movies_matching_path, class: "ml-auto py-2 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
     <% end %>
   <% end %>
 
-  <turbo-frame id="videos" data-turbo-action="advance" data-controller="queue">
-    <p class="mb-4 text-sm text-gray-500 dark:text-gray-400"><%= raw @pagy.info_tag %></p>
-    <div class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
-      <% @cards.each do |video| %>
-        <%= render "shared/poster_card", video: video, watch: @watches[video.id] %>
+  <turbo-frame id="videos" data-turbo-action="advance" data-controller="queue endless">
+    <p class="mb-4 text-sm text-gray-500 dark:text-gray-400"><%= render "shared/grid_count", pagy: @pagy %></p>
+    <div data-endless-list="grid" class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+      <% @cards.each do |card| %>
+        <% if card.is_a?(MediaGrid::Card) %>
+          <%= render "shows/poster_card", card: card %>
+        <% else %>
+          <%= render "shared/poster_card", video: card, watch: @watches[card.id] %>
+        <% end %>
       <% end %>
     </div>
 
     <% if @cards.empty? %>
       <div class="py-16 text-center text-gray-500 dark:text-gray-400">
-        <p class="text-lg">No movies found.</p>
+        <p class="text-lg"><%= @kind == "tv" ? "No shows found." : "No movies found." %></p>
         <% if @filters_active %>
-          <%= link_to "Clear filters", movies_path, data: {turbo_frame: "_top"}, class: "mt-2 inline-block text-sm text-indigo-600 dark:text-indigo-400 hover:underline" %>
+          <%= link_to "Clear filters", page, data: {turbo_frame: "_top"}, class: "mt-2 inline-block text-sm text-indigo-600 dark:text-indigo-400 hover:underline" %>
         <% end %>
       </div>
     <% end %>
 
-    <% if @pagy.pages > 1 %>
-      <div class="mt-6 flex justify-center"><%= raw @pagy.series_nav %></div>
-    <% end %>
+    <%= render "shared/load_more", pagy: @pagy %>
   </turbo-frame>
 </div>

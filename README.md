@@ -11,16 +11,16 @@ Originally forked from [StashServer](https://github.com/stashapp/StashServer) by
 - One grid for videos, GIFs and images, with tagging of several items at once
 - Movies, TV and Music Videos each on their own page, across every library, with trailers and featurettes listed under their film
 - TV shows with seasons, and the next episode when one ends, from Jellyfin or from file names such as `Lost/Season 1/Lost - S01E02 - Tabula Rasa.mkv`
-- Posters, descriptions and cast for films, from [TMDB](https://www.themoviedb.org) with a free key of your own
+- Posters, descriptions and cast for films and TV shows, with each season's and episode's details, from [TMDB](https://www.themoviedb.org) with a free key of your own
 - HLS streaming with in-browser playback
 - Background processing: thumbnails, sprite sheets, preview clips, transcoding
-- Multiple library backends (local filesystem, WebDAV — more planned)
+- Multiple library backends: local filesystem, WebDAV, S3-compatible storage and other Jellyfin servers, with Plex planned
 - SQLite-only — no Redis, no Postgres, no external services
 - Metadata import/export (JSON)
-- Watch on an Apple TV with [Rivulet](https://apps.apple.com/app/rivulet-player/id6756892857), through a Jellyfin-compatible API
+- Watch on a phone or tablet with [Streamyfin](https://github.com/streamyfin/streamyfin), or on an Apple TV with [Rivulet](https://github.com/l984-451/Rivulet), through a Jellyfin-compatible API ([how to connect](#watching-on-a-phone-or-tv))
 - Share a video, or a marked part of one, through a link that expires and needs no sign-in
 - Ask Claude how your libraries, scans and jobs are doing, or why a video won't play
-- Sign-in through OpenID Connect (Clinch, Authentik, Keycloak, …)
+- Single sign-on (SSO) through OpenID Connect (Clinch, Authentik, Keycloak, …), which covers Streamyfin and Rivulet too, or a username and password ([how to set it up](#signing-in))
 
 ## Requirements
 
@@ -126,7 +126,7 @@ A `.env.example` is provided as a reference for available environment variables.
 
 ## Signing In
 
-Every page and stream needs a sign-in, through an OpenID Connect provider such as [Clinch](https://github.com/dkam/clinch) or with a username and password. Until somebody has signed in, the web server prints a setup code in its log each time it starts:
+Every page and stream needs a sign-in: single sign-on (SSO) through an OpenID Connect provider such as [Clinch](https://github.com/dkam/clinch) or a username and password. Until somebody has signed in, the web server prints a setup code in its log each time it starts:
 
 1. Open Canister and enter the setup code. `bin/rails canister:setup_code` shows it again.
 2. Register Canister with your provider, using the redirect URI on the page (`https://your-canister/auth/callback`).
@@ -140,13 +140,13 @@ You can change the provider later under Settings. If nobody can sign in any more
 
 Behind a reverse proxy, pass on `Host` (with its port) and `X-Forwarded-Proto`, or the redirect URI will be wrong.
 
-## Film details
+## Film and TV details
 
-Canister can look up your films on [TMDB](https://www.themoviedb.org). Get a free key from [your TMDB account](https://www.themoviedb.org/settings/api) and add it under **Settings > General**. The films you already have are matched straight away, and new ones as they're found.
+Canister can look up your films and TV shows on [TMDB](https://www.themoviedb.org). Get a free key from [your TMDB account](https://www.themoviedb.org/settings/api) and add it under **Settings > General**. What you already have is matched straight away, new films as they're found, and new shows and episodes at the end of a scan.
 
-A film is matched by itself only when its title, year and running time agree. The others wait under **Movies > Needs matching** for you to pick. Anything you type yourself is kept, and **Wrong film?** on a film's page undoes a match.
+A film is matched by itself only when its title, year and running time agree. The others wait under **Movies > Needs matching** for you to pick. A show is matched when its title fits and TMDB has the same episodes, going by the year and the episodes' titles too if the files say them. The others wait under **TV > Needs matching**. Anything you type yourself is kept, and **Wrong film?** or **Wrong show?** on its page undoes a match.
 
-Canister sends TMDB the title and year of each film, and your browser loads pictures of the cast from there. Nothing is sent without a key. This product uses the TMDB API but is not endorsed or certified by TMDB.
+Canister sends TMDB the title and year of each film and show, and your browser loads pictures of the cast from there. Nothing is sent without a key. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Watching on a Phone or TV
 
@@ -155,6 +155,8 @@ Canister answers apps made for Jellyfin. It has been built for two free ones: [S
 1. In the app, add a Jellyfin server with the address shown in Canister under **Settings > Devices**, such as `https://your-canister/jellyfin`.
 2. Choose Quick Connect. The app shows a code.
 3. Enter the code under **Settings > Devices**.
+
+This works with single sign-on, because you approve the app from a browser that's signed in to Canister. The app never asks for a password, and stays connected until you remove it under **Settings > Devices**.
 
 Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
 

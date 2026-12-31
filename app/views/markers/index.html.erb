@@ -12,10 +12,10 @@
     </aside>
 
     <div class="flex-1 min-w-0">
-      <turbo-frame id="markers" data-turbo-action="advance">
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= raw @pagy.info_tag %></p>
+      <turbo-frame id="markers" data-turbo-action="advance" data-controller="endless">
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= render "shared/grid_count", pagy: @pagy %></p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div data-endless-list="grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
           <%= render partial: "markers/card", collection: @markers, as: :marker %>
         </div>
 
@@ -31,9 +31,7 @@
           </div>
         <% end %>
 
-        <% if @pagy.pages > 1 %>
-          <div class="mt-6 flex justify-center"><%= raw @pagy.series_nav %></div>
-        <% end %>
+        <%= render "shared/load_more", pagy: @pagy %>
       </turbo-frame>
     </div>
   </div>
