@@ -19,3 +19,8 @@
     <%= f.submit "Sign in", class: "w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium cursor-pointer" %>
   <% end %>
 <% end %>
+<%# An app opens Settings > Devices with its code after a #, which doesn't survive going to
+    the provider and back. device_code_controller.js picks it up from here. %>
+<script>
+  if (location.hash.startsWith("#/quickconnect?")) sessionStorage.setItem("device-link", location.hash)
+</script>
