@@ -44,6 +44,8 @@ export default class extends Controller {
 
     const distance = this.element.getBoundingClientRect().top
     if (distance < 1 || this.scrollsItself(event.target)) return
+    // Beside its details, the player can fit in the window with nothing to scroll to
+    if (document.documentElement.scrollHeight - window.innerHeight - window.scrollY < distance) return
 
     event.preventDefault()
     if (event.deltaY < distance) {

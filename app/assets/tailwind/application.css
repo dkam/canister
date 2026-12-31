@@ -4,6 +4,19 @@
    set by the theme controller / no-FOUC head script (system|light|dark). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The details of a video are beside the player, and shrunk to a strip there. Only on a
+   window wide enough for both. See video_panel_controller. */
+@custom-variant beside {
+  @media (width >= 64rem) {
+    html:is([data-video-panel="left"], [data-video-panel="hidden"]) & { @slot; }
+  }
+}
+@custom-variant panel-hidden {
+  @media (width >= 64rem) {
+    html[data-video-panel="hidden"] & { @slot; }
+  }
+}
+
 @layer base {
   html {
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -96,6 +109,76 @@
   appearance: revert;
   cursor: pointer;
   line-height: 1;
+}
+
+/* The details of a video: below the player, or in a column of their own at the left that
+   scrolls by itself, so the player stays put. */
+.video-panel-buttons {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  display: flex;
+}
+
+@media (width >= 64rem) {
+  html:is([data-video-panel="left"], [data-video-panel="hidden"]) body:has(.video-panel) {
+    --panel-width: clamp(20rem, 26vw, 28rem);
+    --header-height: calc(4rem + 1px);
+
+    > main,
+    > nav ~ div:not(#mini-player) {
+      padding-left: var(--panel-width);
+    }
+
+    > main {
+      padding-bottom: 0;
+    }
+
+    .video-panel {
+      position: fixed;
+      top: calc(var(--header-height) + var(--header-offset, 0px));
+      bottom: 0;
+      left: 0;
+      width: var(--panel-width);
+      padding: 0 1rem 1.5rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .video-panel-buttons {
+      position: static;
+      justify-content: flex-end;
+      margin-right: -0.5rem;
+      padding: 0.25rem 0;
+    }
+
+    #extras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Leaves room for the header and the filmstrip */
+    #video-player .video-js:not(.vjs-full-window) {
+      max-height: calc(100svh - var(--header-height) - 90px);
+    }
+  }
+
+  html[data-video-panel="hidden"] body:has(.video-panel) {
+    --panel-width: 2.75rem;
+
+    .video-panel {
+      padding: 0;
+    }
+
+    .video-panel > :not(.video-panel-buttons) {
+      display: none;
+    }
+
+    .video-panel-buttons {
+      justify-content: center;
+      margin: 0;
+    }
+  }
 }
 
 /* The player is as wide as the window and the shape of its video, but never taller
