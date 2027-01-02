@@ -138,6 +138,13 @@ Pages are used on phones, so nothing may be wider than the window: a browser zoo
 - Safari on an iPhone zooms in on a field whose text is under 16px. The stylesheet makes `text-xs` and `text-sm` fields 16px on touchscreens. A field sized any other way needs adding there. Never turn off zooming in the viewport tag instead.
 - Tables leave out columns on a phone (`max-md:hidden`) if the same details are on the page they link to.
 
+## Light and Dark
+
+The menu in the header (`shared/_theme_menu`, the `theme` controller) has Light, Dark and Auto, which follows the device and is the default. The choice is kept in the browser's `localStorage`.
+
+- `dark:` goes by a `dark` class on `<html>`, not by the device. `shared/_theme_script` sets it before the page is drawn, so a new layout needs that too.
+- Everything with a colour needs a `dark:` one. Shared links' public pages are always dark.
+
 ## Search Box
 
 The box in the header (`searches/_box`, the `quick-search` controller) opens with a click, `/`, or Cmd or Ctrl and K. It finds things while someone types, and Enter without a choice goes to All with the same words.

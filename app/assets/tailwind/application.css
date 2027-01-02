@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Manual dark mode: `dark:` utilities key off a `.dark` class on <html>,
-   set by the theme controller / no-FOUC head script (system|light|dark). */
+   set by the theme menu / no-FOUC head script (system|light|dark). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* The details of a video are beside the player, and shrunk to a strip there. Only on a
@@ -38,6 +38,11 @@
   .video-js .vjs-text-track-settings select {
     font-size: 16px;
   }
+}
+
+/* Under its button, which is at the right of the header's content. */
+.theme-menu {
+  inset: 4rem max(1rem, (100vw - var(--breakpoint-2xl)) / 2 + 1.5rem) auto auto;
 }
 
 /* The links in the header: a row where there's room, and otherwise a menu under the header.
