@@ -1,0 +1,8 @@
+<%# Locals: url. Shown while anyone is ticked, by the combine-faces controller. %>
+<%= form_with url: url, id: "combine-faces", hidden: true, data: {combine_faces_target: "bar"},
+      class: "sticky bottom-2 z-10 mt-3 flex flex-wrap items-center gap-3 p-3 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 shadow-lg [&[hidden]]:hidden" do |f| %>
+  <p role="status" data-combine-faces-target="status" class="flex-1 min-w-32 text-sm text-gray-700 dark:text-gray-200"></p>
+  <button type="button" data-action="combine-faces#clear" class="text-sm px-2 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">Cancel</button>
+  <%= f.button "They’re the same person", type: :submit, name: nil, disabled: true, data: {combine_faces_target: "button"},
+        class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-50" %>
+<% end %>

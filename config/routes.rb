@@ -91,6 +91,7 @@ Rails.application.routes.draw do
     resource :playback_problem, only: :create, controller: "videos/playback_problems"
     resource :seek_previews, only: :create, controller: "videos/seek_previews"
     resource :cast_check, only: :create, controller: "videos/cast_checks"
+    resource :face_combination, only: :create, controller: "videos/face_combinations"
     resources :contributions, only: :update, param: :person_id, controller: "videos/contributions"
     resources :video_markers, only: [:create, :edit, :update, :destroy] do
       resource :promotion, only: [:create, :destroy], controller: "video_markers/promotions"

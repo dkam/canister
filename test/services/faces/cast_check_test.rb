@@ -139,6 +139,40 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
     assert_equal 1, open_questions.last
   end
 
+  test "people combined while it runs stay combined, and keep being counted" do
+    @video.update_columns(duration: 40)
+    combined = false
+    combine = -> {
+      next if combined || @video.face_groups.count < 2
+      FaceGroup.combine(FaceGroup.all.to_a)
+      combined = true
+    }
+
+    check((0..39).index_with { |i| [1 + i % 2] }, after_frames: combine)
+
+    assert_equal 40, @video.face_groups.sole.appearances
+  end
+
+  test "people combined while it runs aren't asked about again once they're skipped" do
+    @video.update_columns(duration: 40)
+    skip_both = -> { FaceGroup.combine(FaceGroup.all.to_a).destroy! if @video.face_groups.count == 2 }
+
+    check((0..39).index_with { |i| [1 + i % 2] }, after_frames: skip_both)
+
+    assert_equal 0, @video.face_groups.count
+  end
+
+  test "looking again keeps people combined, whether or not it finds them" do
+    found = FaceGroup.combine([group_of(@video, 1), group_of(@video, 2)])
+    missed = FaceGroup.combine([group_of(@video, 3), group_of(@video, 4)])
+
+    check((0..9).index_with { |i| [1 + i % 2, 9] })
+
+    assert_empty [found.id, missed.id] - @video.face_groups.ids
+    assert_equal 3, @video.face_groups.count
+    assert_equal [10, 4], [found, missed].map { |group| group.reload.appearances }
+  end
+
   test "gives up early when nothing can be read" do
     @video.update_columns(duration: 810)
     tries = Queue.new

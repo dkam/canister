@@ -1,6 +1,13 @@
 <%# Locals: group %>
 <div id="<%= dom_id(group) %>" data-question class="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-  <%= render "face_groups/faces", group: group %>
+  <div class="flex items-start gap-3">
+    <%# Only when there's someone to combine them with %>
+    <label class="hidden group-has-[[data-question]~[data-question]]/cast:block -m-2 p-2">
+      <%= check_box_tag "face_group_ids[]", group.id, false, id: nil, form: "combine-faces", autocomplete: "off", aria: {label: "Combine this person with another"},
+            data: {combine_faces_target: "tick", action: "combine-faces#refresh"}, class: "block w-5 h-5 rounded text-indigo-600" %>
+    </label>
+    <%= render "face_groups/faces", group: group %>
+  </div>
   <div class="flex flex-wrap items-start gap-3">
     <div class="flex-1 min-w-48">
       <%= render "faces/name_form", record: group, form_url: face_group_path(group), embedding: group.embedding, ask_url: ask_visage_face_group_path(group) %>
