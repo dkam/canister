@@ -1,0 +1,38 @@
+<%# Locals: stranger, lookalikes %>
+<div id="<%= dom_id(stranger) %>" class="min-w-0 p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+  <div class="flex items-start gap-3">
+    <label class="-m-2 p-2">
+      <%= check_box_tag "stranger_ids[]", stranger.id, false, id: nil, form: "combine-faces", autocomplete: "off", aria: {label: "Combine this person with another"},
+            data: {combine_faces_target: "tick", action: "combine-faces#refresh"}, class: "block w-5 h-5 rounded text-indigo-600" %>
+    </label>
+    <div class="min-w-0 flex-1">
+      <%= render "strangers/faces", stranger: stranger, size: "w-20 h-20" %>
+      <%# The links go to this person's question, so no two cards have the same one. Loading more needs that. %>
+      <p class="my-3 text-sm text-gray-500 dark:text-gray-400 break-words">
+        In <%= safe_join(stranger.face_groups.map { |group|
+          link_to(group.video.full_title, video_path(group.video, anchor: dom_id(group)), class: "text-indigo-600 dark:text-indigo-400 hover:underline")
+        }, ", ") %>
+      </p>
+    </div>
+  </div>
+
+  <% lookalikes.to_a.each do |other| %>
+    <div class="lookalike-<%= other.id %> mb-3 p-2 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p class="min-w-0 text-sm text-gray-700 dark:text-gray-200 break-words">Is this them in <%= other.face_groups.map { |group| group.video.full_title }.to_sentence %>?</p>
+        <%= button_to "Same person", combine_strangers_path, params: {stranger_ids: [stranger.id, other.id]},
+              class: "text-sm font-medium px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700" %>
+      </div>
+      <%= render "strangers/faces", stranger: other, size: "w-14 h-14" %>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap items-start gap-3">
+    <div class="flex-1 min-w-48">
+      <%= render "faces/name_form", record: stranger, form_url: stranger_path(stranger), embedding: stranger.embedding, ask_url: ask_visage_stranger_path(stranger) %>
+    </div>
+    <%= button_to "Skip", stranger_path(stranger), method: :delete,
+          form: {data: {turbo_confirm: ("Skip this person in all #{stranger.face_groups.size} videos?" if stranger.face_groups.many?)}.compact},
+          class: "text-sm px-2 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200" %>
+  </div>
+</div>

@@ -3,32 +3,46 @@
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6" data-controller="endless">
 
   <%# Search bar %>
-  <%= form_with url: people_path, method: :get, class: "mb-6 flex flex-wrap gap-3" do |f| %>
-    <%= f.text_field :q, value: params[:q], placeholder: "Search people by any of their names…",
-          class: "w-full sm:w-auto sm:flex-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
-    <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2">
-      <%= f.check_box :favorites, checked: params[:favorites] == "true", class: "text-indigo-600" %>
-      Favorites only
-    </label>
-    <%= f.submit "Search", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium" %>
-  <% end %>
-
-  <%# Count %>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= render "shared/grid_count", pagy: @pagy %></p>
-
-  <%# Grid %>
-  <div data-endless-list="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-    <% @people.each do |person| %>
-      <%= render "shared/person_card", person: person, show_note: true %>
+  <%= form_with url: people_path, method: :get, class: "mb-6 flex flex-wrap gap-3", data: {controller: "filter"} do |f| %>
+    <%# Nobody can be searched for without a name %>
+    <% unless @strangers %>
+      <%= f.text_field :q, value: params[:q], placeholder: "Search people by any of their names…",
+            class: "w-full sm:w-auto sm:flex-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-4 py-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" %>
+      <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2">
+        <%# Unticked, it sends nothing. It would find only the others if it sent "0". %>
+        <%= f.check_box :favorites, {checked: params[:favorites] == "true", include_hidden: false, class: "text-indigo-600"}, "true" %>
+        Favorites only
+      </label>
     <% end %>
-  </div>
-
-  <% if @people.empty? %>
-    <div class="text-center py-16 text-gray-400">
-      <p class="text-lg">No people found.</p>
-    </div>
+    <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2">
+      <%= f.check_box :unnamed, {checked: params[:unnamed] == "true", include_hidden: false, class: "text-indigo-600", data: {action: "filter#submit"}}, "true" %>
+      Unnamed people
+    </label>
+    <% unless @strangers %>
+      <%= f.submit "Search", class: "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium" %>
+    <% end %>
   <% end %>
 
-  <%= render "shared/load_more", pagy: @pagy %>
+  <% if @strangers %>
+    <%= render "strangers/list", strangers: @strangers, lookalikes: @lookalikes, more: @more %>
+  <% else %>
+    <%# Count %>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= render "shared/grid_count", pagy: @pagy %></p>
+
+    <%# Grid %>
+    <div data-endless-list="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+      <% @people.each do |person| %>
+        <%= render "shared/person_card", person: person, show_note: true %>
+      <% end %>
+    </div>
+
+    <% if @people.empty? %>
+      <div class="text-center py-16 text-gray-400">
+        <p class="text-lg">No people found.</p>
+      </div>
+    <% end %>
+
+    <%= render "shared/load_more", pagy: @pagy %>
+  <% end %>
 
 </div>

@@ -31,7 +31,8 @@ module Faces
 
     def initialize(video)
       @video = video
-      # The faces behind each FaceGroup this check has asked about, by its id
+      # The faces behind each FaceGroup this check has asked about, by its id. They're
+      # in several groups if somebody combined them.
       @asked = {}
     end
 
@@ -100,14 +101,18 @@ module Faces
     # applies keeps its place on the page, as someone may be answering it.
     def ask_about(groups)
       @video.people.reset
-      open_ids = @video.face_groups.ids
-      wanted = groups.select { |group| group.size >= min_appearances }
-        .map { |group| [group, asked_as(group)] }
-        .reject { |group, ids| (ids - open_ids).any? || already_in_video?(group) }
+      questions = @video.face_groups.includes(:faces).to_a
+      open_ids = questions.map(&:id)
+      wanted = people_among(groups, questions.select(&:combined?))
+        .select { |looks, _| looks.sum(&:size) >= min_appearances }
+        .reject { |looks, ids| (ids - open_ids).any? || already_in_video?(looks.flatten(1)) }
         .first(MAX_GROUPS)
 
-      kept = wanted.map { |group, ids| ids.any? ? add_sightings(ids.first, group) : ask(group) }
+      kept = wanted.map { |looks, ids| ids.any? ? add_sightings(ids.first, looks) : ask(looks.first) }
       @video.face_groups.where(id: open_ids - kept).find_each do |record|
+        # Somebody combined these, and a check can't put that back together
+        next if record.combined?
+
         # Closed here, not answered, so it mustn't stop anyone being asked about
         @asked.delete(record.id)
         record.destroy!
@@ -115,11 +120,37 @@ module Faces
       end
     end
 
-    # The questions already asked about this person: those with most of their faces
-    # here. One that is no longer open has been answered or skipped.
+    # Puts groups together where somebody has said they're one person. Returns each
+    # person's groups, or looks, with the questions already asked about them. The most
+    # seen come first.
+    def people_among(groups, combined)
+      moved_to = combined.flat_map { |record| record.combined_from.map { |id| [id, record.id] } }.to_h
+      combined_ids = combined.map(&:id)
+
+      groups.map { |group| [group, asked_as(group).map { |id| moved_to.fetch(id, id) }.uniq] }
+        .map { |group, ids| [group, ids.any? ? ids : [combined_like(group, combined)&.id].compact] }
+        .group_by { |group, ids| (combined_ids & ids).first || group.object_id }
+        .map { |id, found| [found.map(&:first), combined_ids.include?(id) ? [id] : found.first.last] }
+        .sort_by { |looks, _| -looks.sum(&:size) }
+    end
+
+    # The questions already asked about this person: those with most of the faces of
+    # one look here. One that is no longer open has been answered or skipped.
     def asked_as(group)
       members = group.to_set.compare_by_identity
-      @asked.filter_map { |id, faces| id if faces.count { |face| members.include?(face) } * 2 > faces.size }
+      @asked.filter_map do |id, looks|
+        id if looks.any? { |faces| faces.count { |face| members.include?(face) } * 2 > faces.size }
+      end
+    end
+
+    # People combined before this check began are known only by their saved faces. Their
+    # looks can have little in common, so each face is compared by itself.
+    def combined_like(group, combined)
+      typical = Similarity.average(group.map(&:embedding))
+      record, likeness = combined
+        .map { |other| [other, other.faces.map { |face| Similarity.between(face.embedding, typical) }.max.to_f] }
+        .max_by(&:last)
+      record if record && likeness >= Similarity::STRONG
     end
 
     def already_in_video?(group)
@@ -131,19 +162,19 @@ module Faces
       record = FaceGroup.transaction do
         @video.face_groups.create!(appearances: group.size).tap { |created| save_faces(created, group) }
       end
-      @asked[record.id] = group
+      @asked[record.id] = [group]
       record.broadcast_append_to @video, target: "cast-check-questions", partial: "face_groups/question", locals: {group: record}
       record.id
     end
 
-    def add_sightings(id, group)
-      grew = group.size > @asked[id].size
-      @asked[id] = group
+    def add_sightings(id, looks)
+      @asked[id] = looks
+      faces = looks.flatten(1)
       # Gone if it was answered a moment ago
-      record = FaceGroup.find_by(id: id) if grew
-      if record
-        record.update!(appearances: group.size)
-        save_faces(record, group)
+      record = FaceGroup.find_by(id: id)
+      if record && faces.size > record.appearances
+        record.update!(appearances: faces.size)
+        save_faces(record, faces)
         record.broadcast_replace_to @video, target: [record, :faces], partial: "face_groups/faces", locals: {group: record}
       end
       id

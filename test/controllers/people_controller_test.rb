@@ -33,6 +33,17 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href^='/people/0']", 1
   end
 
+  test "favorites only finds favorites, and everyone is found without it" do
+    robyn = person_named("Robyn")
+    robyn.update!(favorite: true)
+
+    get people_path
+    box = css_select("input[name=favorites]").sole
+    get people_path, params: {favorites: box["value"]}
+    assert_select "a[href=?]", person_path(robyn)
+    assert_select "a[href=?]", person_path(@annie), count: 0
+  end
+
   test "names and the note are edited on their own page" do
     get edit_person_path(@annie)
     assert_select "textarea", text: "Anne Lilia Berge Strand"

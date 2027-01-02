@@ -164,6 +164,32 @@ class FacesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["Annie"], @video.reload.people.map(&:name)
   end
 
+  test "unnamed people can be combined, and named as one later" do
+    first, second, other = group_of(@video, 1, count: 3), group_of(@video, 2), group_of(@video, 3)
+    get video_path(@video)
+    assert_select "#cast-check input[type=checkbox][name='face_group_ids[]'][form='combine-faces']", 3
+    assert_select "form#combine-faces[action='#{video_face_combination_path(@video)}']"
+
+    post video_face_combination_path(@video), params: {face_group_ids: [first.id, second.id]}, as: :turbo_stream
+
+    assert_select "turbo-stream[target='cast-check'] [id^=face_group_][data-question]", 2
+    assert_equal [5, 5], [first.reload.appearances, first.faces.count]
+    assert_equal [first, other].map(&:id).sort, @video.face_groups.ids.sort
+
+    patch face_group_path(first), params: {name: "Annie"}, as: :turbo_stream
+    assert_equal 5, Person.find_by!(name: "Annie").faces.count
+  end
+
+  test "combining leaves out anyone from another video, and anyone already answered" do
+    mine, theirs = group_of(@video, 1), group_of(Video.create!(path: "other.mp4"), 2)
+
+    post video_face_combination_path(@video), params: {face_group_ids: [mine.id, theirs.id, "gone"]}, as: :turbo_stream
+
+    assert_response :success
+    assert_equal 2, FaceGroup.count
+    refute mine.reload.combined?
+  end
+
   test "starting a check shows that it's running" do
     assert_enqueued_with(job: CastCheckJob) { post video_cast_check_path(@video), as: :turbo_stream }
     assert_select "turbo-stream[target='cast-check'] [role=status]"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_120000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -104,6 +104,9 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
     t.integer "appearances", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "combined_from", default: [], null: false
+    t.uuid "stranger_id", null: false
+    t.index ["stranger_id"], name: "index_face_groups_on_stranger_id"
     t.index ["video_id"], name: "index_face_groups_on_video_id"
   end
 
@@ -481,6 +484,11 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
     t.index ["tvdb_id"], name: "index_shows_on_tvdb_id"
   end
 
+  create_table "strangers", id: :uuid, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "studios", id: :uuid, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name"
@@ -578,6 +586,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
   add_foreign_key "contributions", "people"
   add_foreign_key "devices", "users"
   add_foreign_key "face_groups", "media_items", column: "video_id"
+  add_foreign_key "face_groups", "strangers"
   add_foreign_key "faces", "face_groups"
   add_foreign_key "faces", "media_items", column: "video_id"
   add_foreign_key "faces", "people"

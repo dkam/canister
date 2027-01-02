@@ -19,6 +19,9 @@ class Face < ApplicationRecord
   # Found in a paused frame and never named
   scope :leftover, -> { where(person_id: nil, face_group_id: nil) }
 
+  # How clearly it can be seen
+  def quality = score.to_f * width * height
+
   def self.create_from!(found, **attributes)
     face = create!(
       at_ms: found.at_ms, score: found.score, embedding: found.embedding,
