@@ -167,6 +167,18 @@ module ApplicationHelper
     safe_join(["Last failed ", time_ago_tag(last), ", first ", time_ago_tag(first)])
   end
 
+  # "about 20 min left", rounded more the longer it is, because it's a guess
+  def scan_time_left(scan)
+    return unless (seconds = scan.time_left)
+
+    minutes = (seconds / 60.0).ceil
+    return "less than a minute left" if minutes <= 1
+
+    step = [[10, 1], [60, 5], [300, 15]].find { |limit, _| minutes <= limit }&.last || 60
+    hours, minutes = ((minutes / step.to_f).round * step).divmod(60)
+    "about #{[("#{hours} hr" if hours.positive?), ("#{minutes} min" if minutes.positive?)].compact.join(" ")} left"
+  end
+
   # How a library's last scan ended
   def scan_result(scan)
     count = "#{number_with_delimiter(scan.done)} of #{number_with_delimiter(scan.total)} files" if scan.total

@@ -231,6 +231,19 @@ class LibrariesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Scan", count: 0
   end
 
+  test "shows about how long a scan has left, unless it has stalled" do
+    scan = scanning(done: 28, total: 412, seconds_left: 1130)
+    [library_path(@library), libraries_path, jobs_path].each do |page|
+      get page
+      assert_select ".scan-time-left", "· about 20 min left"
+    end
+
+    scan.update_columns(updated_at: 2.minutes.ago)
+    get library_path(@library)
+    assert_select "p", /Scanning: 28 of 412/
+    assert_select ".scan-time-left", count: 0
+  end
+
   test "DELETE scan stops it" do
     scan = scanning(done: 28, total: 412)
     delete scan_library_path(@library)
