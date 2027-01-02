@@ -21,4 +21,12 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "[data-queue-status-target=jobs]", text: "2 jobs"
     assert_select "[data-queue-status-target=running].max-sm\\:hidden", text: "· 1 running"
   end
+
+  test "the theme menu offers light, dark and auto, and starts on auto" do
+    get tags_path
+
+    assert_select "nav button[popovertarget=theme-menu]"
+    assert_equal %w[Light Dark Auto], css_select("#theme-menu button").map { |choice| choice.text.strip }
+    assert_select "#theme-menu button[aria-pressed=true]", "Auto"
+  end
 end

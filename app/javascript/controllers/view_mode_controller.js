@@ -37,7 +37,7 @@ export default class extends Controller {
   }
 
   _mark(button, mode) {
-    button.classList.toggle("bg-white", mode === this._mode)
-    button.classList.toggle("text-gray-900", mode === this._mode)
+    const chosen = ["bg-white", "dark:bg-gray-600", "text-gray-900", "dark:text-white"]
+    chosen.forEach(name => button.classList.toggle(name, mode === this._mode))
   }
 }

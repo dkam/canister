@@ -7,7 +7,7 @@
       <video src="<%= picture_path(marker.clip) %>" data-marker-card-target="clip" preload="none" muted loop playsinline
              class="w-full h-full object-cover"></video>
     <% else %>
-      <p class="w-full h-full flex items-center justify-center text-sm text-gray-400 dark:text-gray-500">Clip not ready yet</p>
+      <p class="w-full h-full flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">Clip not ready yet</p>
     <% end %>
     <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">
       <%= format_duration(marker.seconds) %><%= " → #{format_duration(marker.end_seconds)}" if marker.end_seconds %>

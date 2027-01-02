@@ -1,16 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
 
 const KEY = "canister-theme"
-const ORDER = ["light", "dark", "system"]
 
+// The Light, Dark and Auto menu in the header. Auto ("system") follows the device, and is what
+// a browser starts with. shared/_theme_script does the same before the page is first drawn.
 export default class extends Controller {
-  static targets = ["light", "dark", "system"]
+  static targets = ["icon", "choice", "menu"]
 
   connect() {
     this.media = window.matchMedia("(prefers-color-scheme: dark)")
-    this._onMedia = () => { if (this.current === "system") this._apply() }
+    this._onMedia = () => this.render()
     this.media.addEventListener("change", this._onMedia)
-    this._render()
+    this.render()
   }
 
   disconnect() {
@@ -21,25 +22,22 @@ export default class extends Controller {
     return localStorage.getItem(KEY) || "system"
   }
 
-  toggle() {
-    const next = ORDER[(ORDER.indexOf(this.current) + 1) % ORDER.length]
-    localStorage.setItem(KEY, next)
-    this._render()
+  choose({ params }) {
+    localStorage.setItem(KEY, params.choice)
+    this.render()
+    this.menuTarget.hidePopover()
   }
 
-  _apply() {
-    const dark = this.current === "dark" || (this.current === "system" && this.media.matches)
+  // Also runs after a page refresh, which puts the menu back as the server sent it, and when
+  // another tab changes the choice.
+  render() {
+    const current = this.current
+    const dark = current === "dark" || (current === "system" && this.media.matches)
     const root = document.documentElement
     root.classList.toggle("dark", dark)
     root.style.colorScheme = dark ? "dark" : "light"
-  }
 
-  _render() {
-    this._apply()
-    ORDER.forEach(t => {
-      if (this[`has${t[0].toUpperCase()}${t.slice(1)}Target`]) {
-        this[`${t}Target`].classList.toggle("hidden", t !== this.current)
-      }
-    })
+    this.iconTargets.forEach(icon => icon.classList.toggle("hidden", icon.dataset.theme !== current))
+    this.choiceTargets.forEach(choice => choice.setAttribute("aria-pressed", choice.dataset.themeChoiceParam === current))
   }
 }
