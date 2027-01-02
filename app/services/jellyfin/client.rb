@@ -154,11 +154,7 @@ module Jellyfin
         request.body = body.to_json
       end
 
-      http = Net::HTTP.new(uri.hostname, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      http.open_timeout = OPEN_TIMEOUT
-      http.read_timeout = timeout
-      http.request(request)
+      HttpConnections.request(uri, request, open_timeout: OPEN_TIMEOUT, read_timeout: timeout)
     rescue *NETWORK_ERRORS => e
       raise Error, "The server didn’t answer (#{e.class.name.demodulize.underscore.humanize.downcase})."
     end

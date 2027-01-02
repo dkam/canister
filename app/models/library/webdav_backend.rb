@@ -31,15 +31,13 @@ class Library::WebdavBackend < Library::HttpBackend
 
   def propfind(path, depth: "infinity")
     uri = URI.join(library.path, path)
-    http = http_client(uri)
-
     request = Net::HTTP::Propfind.new(uri.request_uri)
     request.basic_auth(library.username, library.password) if library.username.present?
     request["Depth"] = depth
     request["Content-Type"] = "application/xml"
     request.body = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>'
 
-    http.request(request)
+    send_request(uri, request)
   end
 
   def parse_propfind_response(body, extensions)
