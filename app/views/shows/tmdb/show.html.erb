@@ -6,16 +6,17 @@
   <%= render "shows/tmdb/file", show: @show %>
 
   <%= form_with url: show_tmdb_path(@show), method: :get, class: "mt-5 flex gap-3" do |f| %>
-    <%= f.search_field :q, value: @query, "aria-label": "Show’s title, and the year it started if you know it", autofocus: true,
+    <%= f.search_field :q, value: @query, "aria-label": "Show’s title and year, or its TMDB id or link", autofocus: true,
           class: "min-w-0 flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100 focus:border-indigo-500 focus:ring-indigo-500" %>
     <%= f.submit "Search TMDB", name: nil, class: "#{button} bg-indigo-600 text-white hover:bg-indigo-700" %>
   <% end %>
+  <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Search by title, or paste the show’s TMDB id, its link on themoviedb.org, or its IMDb id.</p>
 
   <% guesses = @guesses || @show.tmdb_guesses.to_h["shows"].to_a %>
   <% if guesses.any? %>
     <ul class="mt-5 space-y-3"><%= render partial: "shows/tmdb/guess", collection: guesses, locals: {show: @show} %></ul>
   <% elsif @guesses %>
-    <p class="mt-5 text-gray-600 dark:text-gray-400">TMDB has nothing by that name.</p>
+    <p class="mt-5 text-gray-600 dark:text-gray-400">TMDB has no show like that.</p>
   <% end %>
 
   <% if @show.known? %>

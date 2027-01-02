@@ -96,6 +96,29 @@ class Shows::TmdbControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", "Which show is this?"
   end
 
+  test "finds a show by its id or its link" do
+    show = lost
+    stub_shows
+    stub_request(:get, %r{/tv/99\?}).to_return_json(body: series(99, "Found", "2011-06-23", {}))
+    stub_request(:get, %r{/tv/404\?}).to_return_json(status: 404, body: {})
+    stub_request(:get, %r{/find/tt1632701\?}).to_return_json(body: {tv_results: [{id: 99}]})
+
+    ["https://www.themoviedb.org/tv/99-found/season/3?language=en", "tt1632701", "https://www.imdb.com/title/tt1632701/"].each do |query|
+      get show_tmdb_path(show, q: query)
+      assert_select "input[name=tmdb_id][value='99']", 1, query
+    end
+    assert_not_requested :get, %r{/search/tv.*query=(?:http|tt)}
+
+    stub_shows(series(24, "24", "2001-11-06", {}))
+    stub_request(:get, %r{/tv/99\?}).to_return_json(body: series(99, "Found", "2011-06-23", {}))
+    get show_tmdb_path(show, q: " 99 ")
+    assert_equal %w[99 24], css_select("input[name=tmdb_id]").map { |field| field["value"] }
+
+    stub_shows
+    get show_tmdb_path(show, q: "404")
+    assert_select "p", "TMDB has no show like that."
+  end
+
   test "without a key there's nothing to pick from" do
     show = show_of("Lost/Lost.S01E01.mkv")
     get show_tmdb_path(show)
