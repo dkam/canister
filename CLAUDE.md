@@ -182,6 +182,10 @@ A video's page refreshes in place (a Turbo morph) when its thumbnail or preview 
 - A picked frame that the file no longer has falls back to the usual one.
 - A film's TMDB poster and backdrop still win. A clip made from a marker takes the marker's frame with it, and new shared links use the picked frame.
 
+## Studios
+
+A video has one `Studio` or none, picked under its tags on its page (`videos/_studio_picker`), where typing a new name adds it. Only the name is required. `Studio.named` ignores case, so the same studio isn't added twice. Images have a `studio_id` too, which only an import sets.
+
 ## Watch Progress
 
 A `Watch` is one user's place in one video: `position`, `play_count` and `last_watched_at`. It belongs to the video, not to a copy of its file.
