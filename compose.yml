@@ -28,6 +28,7 @@ x-app: &app
     - ${STORAGE_DIR:-./storage}:/app/storage
   environment:
     - TRANSCODE_PATH=/transcodes
+    # Where exports of the library go, and imports come from. In storage, so they're kept.
     - STASH_PATH=/app/storage/metadata
     # Passed through if set in the shell or .env
     - SECRET_KEY_BASE

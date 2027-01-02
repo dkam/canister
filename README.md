@@ -177,7 +177,7 @@ To have something to show, Canister keeps the last 500 different errors in its d
 | `VIDEO_PATH` | `/videos` | Default library path (used by `db:seed`) |
 | `TRANSCODE_PATH` | `./transcodes` | Directory for transcoded video files |
 | `CANISTER_DOWNLOADS_MAX_SIZE_GB` | `20` | How much space smaller copies for apps can take up |
-| `STASH_PATH` | `./metadata` | Metadata directory (screenshots, VTT, JSON exports) |
+| `STASH_PATH` | `./metadata` | Where metadata exports (JSON) go and imports come from |
 | `RAILS_ENV` | `development` | Set to `production` for Docker/deployment |
 | `RAILS_LOG_TO_STDOUT` | — | Enable for Docker (logs go to stdout instead of files) |
 | `SECRET_KEY_BASE` | made on first run in Docker | Signs sessions and links |
