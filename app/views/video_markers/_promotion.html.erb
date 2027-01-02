@@ -5,7 +5,7 @@
   <% if (clip = marker.promoted_video) %>
     <%= link_to "Open video", video_path(clip), class: action %>
     <%= link_to "Share", video_shares_path(clip), class: action %>
-    <%= link_to "Download", stream_video_path(clip), download: download_name(clip), class: action %>
+    <%= link_to "Download", stream_video_path(clip, download: 1), download: download_name(clip), class: action %>
     <%= button_to "Delete video", url, method: :delete, class: "text-gray-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer",
           form: {data: {turbo_confirm: "Delete the video made from this marker? The marker stays."}} %>
   <% elsif marker.promotion_waiting? %>

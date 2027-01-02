@@ -9,7 +9,7 @@
           Made from a marker
         <% end %>
       </p>
-      <%= link_to "Download", stream_video_path(video), download: download_name(video),
+      <%= link_to "Download", stream_video_path(video, download: 1), download: download_name(video),
             class: "shrink-0 px-3 py-1 font-medium rounded bg-indigo-600 text-white hover:bg-indigo-700" %>
     </div>
     <p class="mt-1 text-gray-500 dark:text-gray-400">Saved in <%= link_to video.library.name, library_path(video.library), class: "text-indigo-600 dark:text-indigo-400 hover:underline" %></p>

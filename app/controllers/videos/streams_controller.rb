@@ -29,6 +29,8 @@ class Videos::StreamsController < ApplicationController
       response.headers["Content-Range"] = "bytes 0-999999999/1000000000"
     end
 
+    transfer = start_transfer
+
     Open3.popen3(*cmd) do |stdin, stdout, stderr, wait_thr|
       bytes_written = 0
 
@@ -40,8 +42,9 @@ class Videos::StreamsController < ApplicationController
       end
 
       # Stream to browser
-      until stdout.eof?
-        chunk = stdout.readpartial(16_384)
+      chunks = Enumerator.new { |out| out << stdout.readpartial(16_384) until stdout.eof? }
+      chunks = Transfer::Meter.new(chunks, transfer) if transfer
+      chunks.each do |chunk|
         bytes_written += chunk.length
         response.stream.write(chunk)
       end
@@ -78,7 +81,9 @@ class Videos::StreamsController < ApplicationController
     result = Hls::StreamManager.instance.request_segment(@video, segment, config)
     case result
     when :ok
-      send_file Hls::StreamManager.instance.cache.hls_dir(@video.id).join("#{segment}.ts"),
+      file = Hls::StreamManager.instance.cache.hls_dir(@video.id).join("#{segment}.ts")
+      start_transfer&.sent(file.size)
+      send_file file,
         disposition: "inline", type: "video/MP2T"
     when Hls::StreamManager::TranscodeFailure
       Rails.logger.error "[HLS] video=#{@video.id} seg=#{segment} respond=502 #{result.message}"
@@ -98,6 +103,10 @@ class Videos::StreamsController < ApplicationController
 
   def set_video
     @video = Video.find(params[:id])
+  end
+
+  def start_transfer
+    Transfer.start(video: @video, viewer: Transfer::Viewer.browser(Current.session, request), kind: :stream, via: :conversion)
   end
 
   def build_ffmpeg_command(config, start_time)

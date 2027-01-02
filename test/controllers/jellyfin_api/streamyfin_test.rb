@@ -252,6 +252,8 @@ class JellyfinApi::StreamyfinTest < ActionDispatch::IntegrationTest
         assert_equal [200, "video/mp4"], [response.status, response.headers["Content-Type"]]
         whole = response.body.b
         assert_equal "ftyp", whole[4, 4]
+        transfer = Transfer.sole
+        assert_equal ["download", whole.bytesize, whole.bytesize, :finished], [transfer.kind, transfer.size, transfer.position, transfer.state]
 
         get "/jellyfin#{source["TranscodingUrl"]}", headers: {"Range" => "bytes=100-"}
         assert_equal [206, whole.byteslice(100..)], [response.status, response.body.b], "it's an ordinary file once it's finished"

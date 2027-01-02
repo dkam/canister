@@ -139,6 +139,7 @@ Rails.application.routes.draw do
   resource :settings, only: [:show, :update] do
     resource :sign_in, only: [:show, :update, :destroy], module: :settings
     resource :tmdb, only: [:update, :destroy], controller: "settings/tmdb"
+    resource :activity, only: :show, module: :settings
     resources :devices, only: [:index, :create, :destroy], module: :settings
     resources :mcp_connections, only: :destroy, module: :settings
     resources :shares, only: [:index, :update, :destroy], module: :settings

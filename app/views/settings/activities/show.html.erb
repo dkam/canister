@@ -1,0 +1,29 @@
+<% content_for :title, "Activity" %>
+<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6">
+  <%= render "settings/tabs" %>
+
+  <div class="max-w-2xl">
+    <%= turbo_frame_tag "activity", refresh: "morph", target: "_top", class: "block space-y-8", data: {controller: "reload", reload_url_value: settings_activity_path} do %>
+      <section>
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Now</h2>
+        <% if @activity.current.any? %>
+          <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700"><%= render partial: "transfer", collection: @activity.current %></ul>
+        <% else %>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Nobody is watching or downloading anything.</p>
+        <% end %>
+      </section>
+
+      <% if @activity.earlier_downloads.any? %>
+        <section>
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Downloads in the last week</h2>
+          <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700"><%= render partial: "transfer", collection: @activity.earlier_downloads %></ul>
+        </section>
+      <% end %>
+    <% end %>
+
+    <p class="mt-8 text-xs text-gray-500 dark:text-gray-400">
+      This is what Canister has sent. A device can be a little behind that, or a long way behind if a proxy in between, such as NGINX, stores what it passes on.
+      Speeds are an average of the last few seconds, and the time left is a guess from that. Opening a video’s page loads the start of the video, so that shows here for a moment too.
+    </p>
+  </div>
+</div>

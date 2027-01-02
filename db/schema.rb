@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -505,6 +505,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_160000) do
     t.index ["name"], name: "index_tags_on_name"
   end
 
+  create_table "transfers", id: :uuid, force: :cascade do |t|
+    t.uuid "video_id", null: false
+    t.uuid "user_id"
+    t.string "viewer", null: false
+    t.string "client", null: false
+    t.string "kind", null: false
+    t.string "via", default: "file", null: false
+    t.bigint "size"
+    t.bigint "position"
+    t.bigint "bytes_sent", default: 0, null: false
+    t.float "rate"
+    t.datetime "measured_at", null: false
+    t.bigint "measured_bytes", default: 0, null: false
+    t.string "run"
+    t.datetime "active_at", null: false
+    t.datetime "finished_at"
+    t.datetime "cut_off_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active_at"], name: "index_transfers_on_active_at"
+    t.index ["user_id"], name: "index_transfers_on_user_id"
+    t.index ["video_id"], name: "index_transfers_on_video_id"
+    t.index ["viewer", "video_id"], name: "index_transfers_on_viewer_and_video_id"
+  end
+
   create_table "users", id: :uuid, force: :cascade do |t|
     t.string "issuer"
     t.string "subject"
@@ -574,6 +599,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_160000) do
   add_foreign_key "show_sources", "jellyfin_servers"
   add_foreign_key "show_sources", "shows"
   add_foreign_key "taggings", "tags"
+  add_foreign_key "transfers", "media_items", column: "video_id"
+  add_foreign_key "transfers", "users"
   add_foreign_key "video_markers", "media_items", column: "promoted_video_id"
   add_foreign_key "video_markers", "media_items", column: "video_id"
   add_foreign_key "watches", "media_items", column: "video_id"

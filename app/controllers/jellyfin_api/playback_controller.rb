@@ -22,10 +22,11 @@ class JellyfinApi::PlaybackController < JellyfinApi::BaseController
     @video = version_of(@video, query["mediasourceid"])
     # A player takes its Authorization header along to the bucket, which refuses it
     if request.headers["Authorization"].blank? && (url = @video.backend&.direct_url(@video.source_path))
+      Transfer.start(video: @video, viewer: viewer, kind: :stream, via: :bucket)
       return redirect_to url, allow_other_host: true
     end
 
-    send_original
+    send_original :stream
   end
 
   # GET /jellyfin/Items/:id/Download
@@ -34,7 +35,7 @@ class JellyfinApi::PlaybackController < JellyfinApi::BaseController
   def download
     return head :forbidden unless downloadable?
 
-    send_original version: @video.original_file_version
+    send_original :download, version: @video.original_file_version
   end
 
   # GET /jellyfin/Videos/:id/converted.mp4
@@ -50,14 +51,16 @@ class JellyfinApi::PlaybackController < JellyfinApi::BaseController
 
     conversion.start
     if conversion.finished?
-      return send_byte_range(size: conversion.path.size, type: "video/mp4", version: conversion.version) { |range|
+      transfer = {video: @video, viewer: viewer, kind: :download}
+      return send_byte_range(size: conversion.path.size, type: "video/mp4", version: conversion.version, transfer: transfer) { |range|
         Library::LocalBackend.enum_for(:stream_file, conversion.path, range)
       }
     end
 
     # no-transform keeps Rack::Deflater from gzipping video
     response.headers["Cache-Control"] = "private, no-transform"
-    self.response_body = conversion.each_chunk
+    transfer = Transfer.start(video: @video, viewer: viewer, kind: :download, from: 0, via: :conversion)
+    self.response_body = transfer ? Transfer::Meter.new(converted_chunks(conversion, transfer), transfer, from: 0) : conversion.each_chunk
   rescue DownloadConversion::Error => e
     Rails.logger.warn "Video #{@video.id} wasn't converted for a download: #{e.message}"
     head :internal_server_error
@@ -90,8 +93,19 @@ class JellyfinApi::PlaybackController < JellyfinApi::BaseController
       address: "/Videos/#{JellyfinApi::Guid.from_id(@video.id)}/converted.mp4?#{asked.to_query}")
   end
 
-  def send_original(**options)
+  # Nobody knows the size until the end, and a Transfer needs it to count as finished
+  def converted_chunks(conversion, transfer)
+    Enumerator.new do |out|
+      conversion.each_chunk { |chunk| out << chunk }
+      transfer.update!(size: conversion.path.size)
+    end
+  end
+
+  def viewer = Transfer::Viewer.device(@device)
+
+  def send_original(kind, **options)
     type = Marcel::MimeType.for(name: @video.source_path)
-    send_byte_range(size: @video.original_file_size, type: type, **options) { |range| @video.each_original_chunk(range) }
+    transfer = {video: @video, viewer: viewer, kind: kind}
+    send_byte_range(size: @video.original_file_size, type: type, transfer: transfer, **options) { |range| @video.each_original_chunk(range) }
   end
 end
