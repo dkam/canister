@@ -59,21 +59,24 @@ module Streamable
   #              :progressive — FFmpeg pipe (fragmented MP4/WebM, seeks via ?start=)
   #   play_type: only on :direct — MIME type with codecs. The player skips the
   #              stream unless the browser says it can play this.
-  def available_streams
+  #
+  # audio is one of audio_tracks, to hear that one. Without it, FFmpeg or the browser
+  # picks. Browsers can't be told which to play from the original file.
+  def available_streams(audio: nil)
     # A remote backend that's down can serve nothing — don't offer streams
     # the player would only fail to load.
     return [] unless backend_available?
 
     streams = []
 
-    if direct_streamable?
+    if direct_streamable? && (audio.nil? || audio == direct_audio_track)
       streams << {kind: :direct, mime_type: direct_mime_type, play_type: direct_play_type, label: "Direct stream", seek_mode: :byte_range, video_copy: true, audio_transcode: false}
     end
 
-    hls_stream = build_hls_stream
+    hls_stream = build_hls_stream(audio)
     streams << hls_stream if hls_stream
 
-    mp4_stream = build_mp4_stream
+    mp4_stream = build_mp4_stream(audio)
     streams << mp4_stream if mp4_stream
 
     streams
@@ -118,7 +121,7 @@ module Streamable
 
   # FFmpeg converts these two, so they do for any codec, such as the MPEG-4 of an old
   # AVI. A blank one hasn't been probed yet.
-  def build_hls_stream
+  def build_hls_stream(audio = nil)
     return nil if video_codec.blank?
 
     video_copy = video_codec == "h264" && hls_copy_safe == true
@@ -136,15 +139,16 @@ module Streamable
       # Copied audio starts at the keyframe before the place that was asked for, but
       # converted video starts exactly there. Together they'd put the segments after a
       # seek out of step, so the audio is only copied along with the video.
-      audio_transcode: !video_copy || !audio_codec.in?(%w[aac mp3])
+      audio_transcode: !video_copy || !copyable_audio?(audio),
+      audio_index: audio&.fetch("index")
     }
   end
 
-  def build_mp4_stream
+  def build_mp4_stream(audio = nil)
     return nil if video_codec.blank?
 
     video_copy = video_codec == "h264"
-    audio_copy = audio_codec.in?(%w[aac mp3])
+    audio_copy = copyable_audio?(audio)
 
     label_parts = []
     label_parts << "MP4"
@@ -157,7 +161,15 @@ module Streamable
       label: label_parts.join(" "),
       seek_mode: :timestamp,
       video_copy: video_copy,
-      audio_transcode: !audio_copy
+      audio_transcode: !audio_copy,
+      audio_index: audio&.fetch("index")
     }
   end
+
+  # The stored codec is that of the first track
+  def copyable_audio?(audio) = (audio ? audio["codec"] : audio_codec).in?(%w[aac mp3])
+
+  # What a browser plays from the file: the first track, whichever is marked as the
+  # default. A transcode has only the one that FFmpeg picked.
+  def direct_audio_track = transcoded? ? default_audio_track : audio_tracks.first
 end

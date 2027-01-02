@@ -373,6 +373,24 @@ html[data-film-playing] .film-cover {
   pointer-events: none;
 }
 
+/* The audio menu. Video.js makes its menus narrow and lower case, for playback speeds. */
+.video-js .vjs-audio-button.vjs-menu-button-popup .vjs-menu .vjs-menu-content {
+  right: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: 24em;
+}
+
+.video-js .vjs-audio-button .vjs-menu .vjs-menu-item {
+  padding-inline: 1em;
+  text-transform: none;
+}
+
+/* On the narrowest phones there isn't room for both */
+.vjs-layout-x-small .vjs-control-bar:has(.vjs-audio-button) .vjs-picture-in-picture-control {
+  display: none;
+}
+
 /* Markers drawn on the seek bar */
 .vjs-marker {
   position: absolute;

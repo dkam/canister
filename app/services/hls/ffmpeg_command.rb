@@ -8,6 +8,7 @@ module Hls
       cmd += input_opts(input)
       cmd += ["-ss", (from_segment * Hls::StreamManager::SEGMENT_DURATION).to_s] if from_segment > 0
       cmd += ["-i", input]
+      cmd += audio_map(config[:audio_index])
       cmd += video_opts(config)
       cmd += audio_opts(config)
 
@@ -48,6 +49,11 @@ module Hls
       analyze = ENV.fetch("CANISTER_HTTP_ANALYZEDURATION", "10000000") # 10s
       probe = ENV.fetch("CANISTER_HTTP_PROBESIZE", "50000000")         # 50MB cap
       ["-analyzeduration", analyze, "-probesize", probe]
+    end
+
+    # Picks an audio track by its number in the file. Without one, FFmpeg chooses.
+    def self.audio_map(index)
+      index ? ["-map", "0:V:0", "-map", "0:#{index}"] : []
     end
 
     def self.video_opts(config)

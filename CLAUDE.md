@@ -120,6 +120,16 @@ Detection and embedding run in-process from the models in `vendor/models` (`bin/
 
 The player is as wide as the window and never taller than it, with black bars where the video's shape doesn't fit. `#video-player .video-js` in the stylesheet sizes it from `--video-shape`, which the page sets from the database and the player corrects once the video loads. Video.js's own `fluid` sizing has no limit on height, so leave it off.
 
+## Audio Tracks
+
+A video with several audio tracks has an audio menu in the player. `Video#tracks` is what's in the file, and `audio_choices` gives the player each audio track with streams of its own.
+
+- Browsers can't be told which track of the original file to play, and play the first. So the direct stream is only offered for that one, and the others are converted: `?audio=` on the HLS and MP4 streams is the track's number in the file.
+- The sound is in the HLS segments, so each track has its own folder and its own FFmpeg (`Hls::SegmentCache.key`).
+- `Video#learn_tracks` looks at a video scanned before tracks were kept: when its page is opened if the file is local, and otherwise when the player asks (`Videos::AudioTracksController`).
+- The choice is kept in the browser's `localStorage`, for the whole show or for the one video. It's found again by its name and then its language, because every episode's file is different.
+- Shares and videos made from markers still take the first track.
+
 ## Narrow Windows
 
 Pages are used on phones, so nothing may be wider than the window: a browser zooms the whole page out to fit it. Check a new page at 320 and 390 pixels wide.

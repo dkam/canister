@@ -17,6 +17,7 @@ class MarkersController < ApplicationController
   # GET /markers/:id
   def show
     @marker = VideoMarker.find(params[:id])
+    @marker.video.learn_tracks if @marker.video.local?
   end
 
   private

@@ -88,21 +88,45 @@ module ApplicationHelper
   end
 
   # Where the player can get a video from, best first
-  def stream_endpoints(video)
+  def stream_endpoints(video, audio: nil)
+    index = audio&.fetch("index")
     url_for_kind = {
       direct: stream_video_path(video),
-      hls: stream_hls_video_path(video),
-      progressive: stream_mp4_video_path(video)
+      hls: stream_hls_video_path(video, audio: index),
+      progressive: stream_mp4_video_path(video, audio: index)
     }
 
-    video.available_streams.map do |s|
-      s.except(:kind).merge(
+    video.available_streams(audio: audio).map do |s|
+      s.except(:kind, :audio_index).merge(
         url: url_for_kind.fetch(s[:kind]),
         seek_mode: s[:seek_mode].to_s,
         video_copy: s[:video_copy],
         audio_transcode: s[:audio_transcode]
       )
     end
+  end
+
+  # What the player's audio menu offers, each with its own streams. Empty if there's
+  # nothing to choose between.
+  def audio_choices(video)
+    tracks = video.audio_tracks
+    return [] unless tracks.many?
+
+    tracks.each_with_index.map do |track, i|
+      {
+        label: audio_label(track, i + 1),
+        language: track["language"],
+        default: track == video.default_audio_track,
+        streams: stream_endpoints(video, audio: track)
+      }
+    end
+  end
+
+  # "Spanish · EAC3 5.1"
+  def audio_label(track, number)
+    language = JellyfinApi.language(track["language"])
+    sound = [track["codec"]&.upcase, track["layout"]&.delete_suffix("(side)")].compact_blank.join(" ")
+    [language || ("Track #{number}" if track["title"].blank?), track["title"].presence, sound.presence].compact.uniq.join(" · ")
   end
 
   # Marker descriptors for the player timeline overlay.

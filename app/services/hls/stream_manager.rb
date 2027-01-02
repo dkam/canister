@@ -21,23 +21,27 @@ module Hls
     def initialize
       @mutex = Mutex.new
       @cv = ConditionVariable.new
-      @streams = {} # video_id => TranscodeProcess
+      @streams = {} # SegmentCache.key => TranscodeProcess
       @cache = SegmentCache.new
       @monitor_thread = nil
       @shutting_down = false
     end
 
+    def segment_path(video, segment_idx, config)
+      @cache.hls_dir(key_for(video, config)).join("#{segment_idx}.ts")
+    end
+
     # Called from stream_hls_segment — returns :ok or :not_found.
     def request_segment(video, segment_idx, config)
-      hls_dir = @cache.hls_dir(video.id)
-      segment_path = hls_dir.join("#{segment_idx}.ts")
+      key = key_for(video, config)
+      segment_path = segment_path(video, segment_idx, config)
 
       # Fast path: segment already on disk
       if segment_path.exist?
         @mutex.synchronize do
-          tp = @streams[video.id]
+          tp = @streams[key]
           tp&.touch(segment_idx)
-          @cache.touch(video.id)
+          @cache.touch(key)
         end
         log_seg(video, segment_idx, "cache_hit")
         return :ok
@@ -52,7 +56,7 @@ module Hls
       end
 
       @mutex.synchronize do
-        @cache.touch(video.id)
+        @cache.touch(key)
 
         # Restarting an FFmpeg with `-ss` input-seeks the source; for some inputs
         # (notably Opus-in-MKV over HTTP) that intermittently dies with a decode
@@ -61,17 +65,17 @@ module Hls
         # collapses the player to its MP4 fallback.
         attempt = 0
         loop do
-          tp = @streams[video.id]
+          tp = @streams[key]
 
           if tp.nil? || !tp.running?
-            tp = ensure_transcode(video, config)
+            tp = ensure_transcode(key)
             log_seg(video, segment_idx, "start", attempt: attempt, from: segment_idx)
-            tp.start(video, config, segment_idx, @cache)
+            tp.start(video, config, segment_idx, @cache.ensure_dir(key))
             ensure_monitor_running
           elsif needs_restart?(tp, segment_idx)
             log_seg(video, segment_idx, "restart", highest: tp.highest_generated)
             tp.stop
-            tp.start(video, config, segment_idx, @cache)
+            tp.start(video, config, segment_idx, @cache.ensure_dir(key))
           else
             log_seg(video, segment_idx, "wait", highest: tp.highest_generated)
             tp.touch(segment_idx)
@@ -122,6 +126,8 @@ module Hls
 
     private
 
+    def key_for(video, config) = SegmentCache.key(video.id, config[:audio_index])
+
     # One structured line per segment decision so a playthrough can be traced
     # end-to-end: cache_hit → start/restart/wait → ok/timeout/ffmpeg_died.
     def log_seg(video, segment_idx, event, **fields)
@@ -133,8 +139,8 @@ module Hls
       Rails.logger.info(["[HLS]", "video=#{video.id}", "seg=#{segment_idx}", event, *parts].join(" "))
     end
 
-    def ensure_transcode(video, config)
-      @streams[video.id] ||= TranscodeProcess.new
+    def ensure_transcode(key)
+      @streams[key] ||= TranscodeProcess.new
     end
 
     def needs_restart?(tp, segment_idx)
@@ -165,7 +171,7 @@ module Hls
         broadcast = false
 
         @mutex.synchronize do
-          @streams.each do |video_id, tp|
+          @streams.each do |key, tp|
             next unless tp.stream
 
             # Monitor tick: rename dotfiles, detect exit
@@ -173,13 +179,13 @@ module Hls
 
             # Buffer limit: stop transcode if enough segments buffered ahead
             if tp.running? && buffer_full?(tp)
-              Rails.logger.debug "HLS StreamManager: buffer full for video #{video_id}, pausing transcode"
+              Rails.logger.debug "HLS StreamManager: buffer full for #{key}, pausing transcode"
               tp.stop
             end
 
             # Idle cleanup: stop transcode if no activity
             if tp.running? && tp.idle_seconds > MAX_IDLE_TIME
-              Rails.logger.info "HLS StreamManager: idle timeout for video #{video_id}"
+              Rails.logger.info "HLS StreamManager: idle timeout for #{key}"
               tp.stop
             end
           end
@@ -187,8 +193,8 @@ module Hls
           @cv.broadcast if broadcast
 
           # Evict cache (skip videos with active transcodes)
-          active_ids = @streams.select { |_, tp| tp.running? }.keys.to_set
-          @cache.evict_if_needed(skip_video_ids: active_ids)
+          active_keys = @streams.select { |_, tp| tp.running? }.keys.to_set
+          @cache.evict_if_needed(skip_keys: active_keys)
         end
 
         sleep MONITOR_INTERVAL
