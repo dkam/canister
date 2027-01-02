@@ -47,9 +47,10 @@ class ScanService
       end
       Rails.logger.info("Starting scan of #{scan_paths.count} files in #{library.name} (#{library.path})")
       filer = EpisodeFiler.new(library)
-      scan&.listed(scan_paths.count)
+      slow = unknown_files(library, scan_paths)
+      scan&.listed(scan_paths.count, slow: slow.size)
       scan_paths.each_with_index do |relative_path, done|
-        break if scan && !scan.continue?(done)
+        break if scan && !scan.continue?(done, slow: slow.include?(relative_path))
 
         ScanService.new(path: relative_path, library: library, filer: filer).start
       rescue ScriptError, StandardError => e
@@ -59,6 +60,13 @@ class ScanService
     end
   end
   private_class_method :scan_libraries
+
+  # The files that will have to be read. If there are none, every file takes about as long.
+  def self.unknown_files(library, paths)
+    unknown = paths.to_set - library.media_files.pluck(:path) - Gallery.pluck(:path)
+    unknown.presence || paths.to_set
+  end
+  private_class_method :unknown_files
 
   def self.generate_pictures(video)
     GenerateScreenshotJob.perform_later(video.id)

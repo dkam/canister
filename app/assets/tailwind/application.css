@@ -45,6 +45,18 @@
   inset: 4rem max(1rem, (100vw - var(--breakpoint-2xl)) / 2 + 1.5rem) auto auto;
 }
 
+/* Goes if a minute passes without news of the scan. Every update replaces the element, which
+   starts the minute again. See Scan::STALLED_AFTER. */
+.scan-time-left {
+  animation: scan-time-left 1ms 60s forwards;
+}
+
+@keyframes scan-time-left {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* The links in the header: a row where there's room, and otherwise a menu under the header.
    A popover is hidden by the browser's own styles, which the row has to undo. */
 .nav-links {

@@ -8,6 +8,9 @@
         Listing files…
       <% else %>
         Scanning: <%= number_with_delimiter(scan.done) %> of <%= number_with_delimiter(scan.total) %>
+        <% if (left = scan_time_left(scan)) %>
+          <span class="scan-time-left text-gray-500 dark:text-gray-400">· <%= left %></span>
+        <% end %>
       <% end %>
     </p>
     <%= button_to "Stop", scan_library_path(scan.library_id), method: :delete, "aria-label": "Stop scanning #{scan.library.name}",

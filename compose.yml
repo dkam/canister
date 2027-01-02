@@ -1,36 +1,46 @@
+# Runs Canister from the published image:
+#
+#   docker compose up -d
+#   docker compose logs web     # shows the setup code for signing in the first time
+#
+# and then open http://localhost:5002. Settings go in a .env file beside this one:
+# see .env.example.
+#
+# To build the image from this checkout instead, with its commit shown in Settings:
+#
+#   GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+
 # The web server and the job worker share these settings. They need the same volumes,
 # because the web server shows files that the worker makes.
 x-app: &app
+  image: ghcr.io/dkam/canister:${CANISTER_TAG:-latest}
   build:
     context: .
     args:
-      # Shown under Settings > General > About, to tell one build from another:
-      #   GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
       GIT_SHA: ${GIT_SHA:-unknown}
+  restart: unless-stopped
   volumes:
-    # The app looks for a library's path under /app, so /videos is /app/videos here
-    - /videos:/app/videos
-    - /transcodes:/transcodes
-    - /storage:/app/storage
+    # Your media. The app looks for a library's path under /app, so this is /videos to it.
+    - ${VIDEOS_DIR:-./videos}:/app/videos
+    # Converted videos, which can be made again
+    - ${TRANSCODES_DIR:-./transcodes}:/transcodes
+    # The databases, pictures and clips. Back this one up.
+    - ${STORAGE_DIR:-./storage}:/app/storage
   environment:
-    - RAILS_ENV=production
-    - RAILS_LOG_TO_STDOUT=true
-    - DEFAULT_LIBRARY_PATH=/videos
     - TRANSCODE_PATH=/transcodes
+    # Where exports of the library go, and imports come from. In storage, so they're kept.
     - STASH_PATH=/app/storage/metadata
     # Passed through if set in the shell or .env
     - SECRET_KEY_BASE
     - RAILS_MASTER_KEY
-    # Uncomment to report errors to Splat, with the DSN from your project there
-    # - SENTRY_DSN=https://public_key@splat.example.com/canister
-    # It gets timings too. 0 sends only errors.
-    # - SENTRY_TRACES_SAMPLE_RATE=1
+    - SENTRY_DSN
+    - SENTRY_TRACES_SAMPLE_RATE
 
 services:
   web:
     <<: *app
     ports:
-      - "5002:3000"
+      - "${CANISTER_PORT:-5002}:3000"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
       interval: 30s
@@ -46,20 +56,3 @@ services:
     depends_on:
       web:
         condition: service_healthy
-
-#  tuber:
-#    image: ghcr.io/tuberq/tuber:latest
-#    command: server
-#    ports:
-#      - "${HOST_IP}:11352:11300"           # protocol — distinct host port from the PG-flavour tuber (11330)
-#      - "${HOST_IP}:9132:9100"             # metrics — Prometheus / Uptime Kuma reachable here
-#    restart: unless-stopped
-#    mem_limit: 500M
-#    environment:
-#      - TUBER_NAME=Canister
-#      - TUBER_MAX_JOBS_SIZE=350mb     # leave headroom for binary + buffers + connections
-#    logging:
-#      driver: "json-file"
-#      options:
-#        max-size: "10m"
-#        max-file: "3"
