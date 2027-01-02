@@ -61,6 +61,7 @@ class ExportService
           }
           marker_json[:end_seconds] = marker.end_seconds if marker.end_seconds.present?
           marker_json[:picture_seconds] = marker.picture_seconds if marker.picture_seconds
+          marker_json[:rating] = marker.rating if marker.rating
           json[:markers].push(marker_json)
         }
       elsif !json[:markers].nil?

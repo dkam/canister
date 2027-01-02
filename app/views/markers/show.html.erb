@@ -13,7 +13,8 @@
         <span class="ml-2 font-mono"><%= format_duration(@marker.seconds) %><%= " → #{format_duration(@marker.end_seconds)}" if @marker.end_seconds %></span>
       </p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= render "shared/star_rating", item: @marker, url: video_video_marker_path(video, @marker) %>
       <%= render "video_markers/loop_button", marker: @marker if @marker.end_seconds %>
       <%= link_to "View in video", video_path(video, t: @marker.seconds.to_f), data: {controller: "marker-card", action: "marker-card#open"},
             class: "px-3 py-1.5 text-sm font-medium rounded bg-indigo-600 text-white hover:bg-indigo-700" %>

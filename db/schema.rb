@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_110000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -554,6 +554,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
     t.uuid "promoted_video_id"
     t.string "promotion"
     t.float "picture_seconds"
+    t.integer "rating"
     t.index ["promoted_video_id"], name: "index_video_markers_on_promoted_video_id"
     t.index ["video_id"], name: "index_video_markers_on_video_id"
   end

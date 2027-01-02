@@ -276,6 +276,7 @@ class ImportService
             new_marker.seconds = marker["seconds"]
             new_marker.end_seconds = marker["end_seconds"] if marker["end_seconds"]
             new_marker.picture_seconds = marker["picture_seconds"]
+            new_marker.rating = marker["rating"]
 
             # Exports from before markers were simplified name a main tag separately
             marker_tags = get_tags([marker["primary_tag"], *marker["tags"]].compact.uniq)

@@ -29,11 +29,12 @@ class MarkersController < ApplicationController
     case params[:sort]
     when "random" then shuffle(markers)
     when "title" then markers.reorder(Arel.sql("#{VideoMarker::LABEL_SQL} COLLATE NOCASE #{direction}, video_markers.id #{direction}"))
+    when "rating" then markers.reorder(rating: direction, id: direction)
     else markers.reorder(created_at: direction, id: direction)
     end
   end
 
   def filter_params
-    params.permit(tags: [], filter_people: []).to_h.compact_blank
+    params.permit(:rating, tags: [], filter_people: []).to_h.compact_blank
   end
 end

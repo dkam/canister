@@ -301,6 +301,7 @@ A `VideoMarker` is a spot in a video worth jumping to, or a stretch of one if it
 
 - **B** while watching marks the moment and carries on, and offers a box for its tags over the player (`video_markers/_quick_tags`). T goes to the box, and it leaves by itself if ignored. "Add marker" pauses and opens the editor.
 - Naming someone on a marker also adds them to the video.
+- A marker has a `rating` of its own, as a video does. "Make video" copies it, and after that the two are separate.
 - `video_markers/_list` carries the markers as JSON, and the `markers` controller hands it to the player, which draws dots for spots and stacked bars for stretches.
 - `/markers` (`MarkersController`) is the first of two tabs, with Clips (`markers/_tabs`). It shows them all as playing clips. `GenerateMarkerClipJob` cuts a marker's clip when it's made or moved, and "Generate missing marker clips" on the Jobs page catches any without one.
 - `/markers/:id` plays only that marker, in the ordinary player (`videos/_player` with a `marker`), and "View in video" opens the film there. A spot plays for ten seconds. Until it plays it shows the frame picked for it, or the first of the marker's clip (`marker_still_path`), and nothing if there's no clip yet.

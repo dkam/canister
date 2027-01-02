@@ -34,7 +34,7 @@ class ImageExportImportTest < ActiveSupport::TestCase
     video = videos(:video)
     video.checksums.create!(checksum_type: :opensubtitles, hash_value: "cd" * 8)
     marker = video_markers(:marker)
-    marker.update!(title: nil, end_seconds: 7.5, tags: [tags(:tag_1)], people: [people(:person)])
+    marker.update!(title: nil, end_seconds: 7.5, rating: 80, tags: [tags(:tag_1)], people: [people(:person)])
     video.choose_kind("music_video")
 
     ExportService.new.start
@@ -44,8 +44,8 @@ class ImageExportImportTest < ActiveSupport::TestCase
     copy = Video.find(video.id)
     assert_equal ["music_video", true], [copy.kind, copy.kind_chosen?]
     copy = VideoMarker.find(marker.id)
-    assert_equal [nil, 5, 7.5, ["Tag 1"], ["Person"]],
-      [copy.title, copy.seconds, copy.end_seconds, copy.tag_list, copy.people.map(&:name)]
+    assert_equal [nil, 5, 7.5, 80, ["Tag 1"], ["Person"]],
+      [copy.title, copy.seconds, copy.end_seconds, copy.rating, copy.tag_list, copy.people.map(&:name)]
   end
 
   test "people who share a name come back as themselves, with their aliases and what they did" do
