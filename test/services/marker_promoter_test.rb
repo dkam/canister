@@ -16,7 +16,7 @@ class MarkerPromoterTest < ActiveSupport::TestCase
     library = @films = Library.create!(name: "Films", kind: "local", path: @dir.join("films").relative_path_from(Rails.root).to_s)
     video.update_columns(path: "it's a film.mkv", library_id: library.id, duration: 10)
     @marker = video_markers(:marker)
-    @marker.update!(title: "Car: chase/1", seconds: 2.5, end_seconds: 5, tags: [tags(:tag_1)], people: [people(:person)])
+    @marker.update!(title: "Car: chase/1", seconds: 2.5, end_seconds: 5, rating: 80, tags: [tags(:tag_1)], people: [people(:person)])
   end
 
   teardown do
@@ -29,6 +29,7 @@ class MarkerPromoterTest < ActiveSupport::TestCase
     assert_enqueued_with(job: GenerateScreenshotJob) { clip = MarkerPromoter.new(@marker).promote }
 
     assert_equal ["Car: chase/1", ["Tag 1"], [people(:person)], "Clips"], [clip.title, clip.tag_list, clip.people.to_a, clip.library.name]
+    assert_equal 80, clip.rating
     assert_equal ["h264", "aac"], [clip.video_codec, clip.audio_codec]
     assert_in_delta 2.5, clip.duration, 0.1
     assert_equal [clip.path], Dir.children(@clips)

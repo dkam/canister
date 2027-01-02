@@ -57,30 +57,28 @@
 <%= render "shared/filter_sort", f: f, sorts: sorts if sorts %>
 
 <%# Rating %>
-<% if frame != "markers" %>
-  <div>
-    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2">Rating</p>
-    <div class="space-y-1">
+<div>
+  <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2">Rating</p>
+  <div class="space-y-1">
+    <label class="flex items-center gap-2 cursor-pointer group">
+      <input type="radio" name="rating" value=""
+             <%= "checked" if params[:rating].blank? %>
+             class="text-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+             data-action="change->filter#submit">
+      <span class="text-sm text-gray-700 dark:text-gray-300">All Ratings</span>
+    </label>
+    <% [5, 4, 3, 2, 1].each do |r| %>
       <label class="flex items-center gap-2 cursor-pointer group">
-        <input type="radio" name="rating" value=""
-               <%= "checked" if params[:rating].blank? %>
+        <input type="radio" name="rating" value="<%= r * 20 %>"
+               <%= "checked" if params[:rating].to_i == r * 20 %>
                class="text-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-400"
                data-action="change->filter#submit">
-        <span class="text-sm text-gray-700 dark:text-gray-300">All Ratings</span>
+        <span class="text-sm text-amber-400"><%= "★" * r %><span class="text-gray-300"><%= "★" * (5 - r) %></span></span>
+        <span class="text-xs text-gray-500 dark:text-gray-400">& up</span>
       </label>
-      <% [5, 4, 3, 2, 1].each do |r| %>
-        <label class="flex items-center gap-2 cursor-pointer group">
-          <input type="radio" name="rating" value="<%= r * 20 %>"
-                 <%= "checked" if params[:rating].to_i == r * 20 %>
-                 class="text-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-                 data-action="change->filter#submit">
-          <span class="text-sm text-amber-400"><%= "★" * r %><span class="text-gray-300"><%= "★" * (5 - r) %></span></span>
-          <span class="text-xs text-gray-500 dark:text-gray-400">& up</span>
-        </label>
-      <% end %>
-    </div>
+    <% end %>
   </div>
-<% end %>
+</div>
 
 <%# Resolution %>
 <% if frame == "videos" %>

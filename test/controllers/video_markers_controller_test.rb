@@ -38,6 +38,15 @@ class VideoMarkersControllerTest < ActionDispatch::IntegrationTest
     assert_empty @marker.reload.tags
   end
 
+  test "rates a marker and changes nothing else" do
+    patch video_video_marker_path(@video, @marker), params: {video_marker: {rating: 80, title: "Other"}}, as: :json
+
+    assert_equal({"success" => true, "rating" => 80}, response.parsed_body)
+    assert_equal ["Marker", 80], [@marker.reload.title, @marker.rating]
+    get video_path(@video)
+    assert_select "#marker-list [data-star-rating-rating-value='80']"
+  end
+
   test "keeps a new marker within the video" do
     post video_video_markers_path(@video), params: {seconds: "99"}
     assert_equal 60, @video.video_markers.last.seconds

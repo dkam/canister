@@ -23,5 +23,8 @@
     <% if names.any? %>
       <p class="mt-1 text-xs text-indigo-500 dark:text-indigo-300 truncate"><%= names.join(", ") %></p>
     <% end %>
+    <% if marker.rating.to_i.positive? %>
+      <div class="mt-1 text-xs"><%= rating_stars(marker.rating) %></div>
+    <% end %>
   </div>
 <% end %>

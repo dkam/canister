@@ -25,6 +25,7 @@
       <div class="flex flex-wrap items-center gap-3 pl-6 pb-2 text-xs">
         <%= link_to "View marker", marker_path(marker), data: {controller: "marker-card", action: "marker-card#open"},
               class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        <%= render "shared/star_rating", item: marker, url: video_video_marker_path(video, marker) %>
         <%= render "video_markers/promotion", marker: marker if marker.end_seconds %>
       </div>
     </div>

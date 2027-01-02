@@ -21,7 +21,10 @@ class VideoMarkersController < ApplicationController
   end
 
   # PATCH /videos/:video_id/video_markers/:id
+  # The stars send JSON, and an open editor stays as it is
   def update
+    return rate if request.format.json?
+
     unless @video_marker.update(video_marker_params)
       return render turbo_stream: editor_stream(@video_marker), status: :unprocessable_entity
     end
@@ -45,6 +48,11 @@ class VideoMarkersController < ApplicationController
 
   def set_video_marker
     @video_marker = @video.video_markers.find(params[:id])
+  end
+
+  def rate
+    saved = @video_marker.update(params.require(:video_marker).permit(:rating))
+    render json: {success: saved, rating: @video_marker.rating}, status: saved ? :ok : :unprocessable_entity
   end
 
   def video_marker_params

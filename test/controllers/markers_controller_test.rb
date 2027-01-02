@@ -95,6 +95,25 @@ class MarkersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "filters and sorts by rating, and shows it" do
+    @chase.update!(rating: 80)
+    @talk.update!(rating: 40)
+    {
+      {rating: 60} => [@chase],
+      {rating: 40} => [@talk, @chase],
+      {rating: 100} => [],
+      {sort: "rating"} => [@chase, @talk],
+      {sort: "rating", direction: "asc"} => [@talk, @chase]
+    }.each do |query, expected|
+      get markers_path(query)
+      assert_equal expected, shown, query.inspect
+    end
+    assert_select "input[type=radio][name=rating]"
+
+    get marker_path(@chase)
+    assert_select "[data-star-rating-rating-value='80'][data-star-rating-param-value=video_marker][data-star-rating-url-value=?]", video_video_marker_path(@video, @chase)
+  end
+
   test "sorts by the name on the card, for markers without a title as well" do
     @talk.update!(title: nil)
     @chase.update!(title: "zoo")

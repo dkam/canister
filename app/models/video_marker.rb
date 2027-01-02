@@ -24,6 +24,8 @@ class VideoMarker < ApplicationRecord
     person_ids.inject(all) { |markers, id| markers.where(id: unscoped.joins(:people).where(people: {id: id}).select(:id)) }
   }
 
+  scope :rating, ->(rating) { where("video_markers.rating >= ?", Array(rating).first.to_i) }
+
   # Each word has to be in the marker's title, its video's, or the name of a tag or person,
   # whichever of their names it is
   scope :matching, ->(query) {

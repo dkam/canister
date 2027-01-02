@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Always-interactive 5-star rating. Click to set, click same star to clear.
-// Values: param (video|image), url (PATCH endpoint), rating (current 0-100 DB value)
+// Values: param (video|image|show|video_marker), url (PATCH endpoint), rating (current 0-100 DB value)
 export default class extends Controller {
   static targets = ["star"]
   static values = { url: String, rating: Number, param: { type: String, default: "video" } }
@@ -14,6 +14,7 @@ export default class extends Controller {
     this.render()
   }
 
+  // Also after a page refresh, which puts back the unlit stars that the server sent
   render() {
     const stars = this.ratingValue / 20
     this.starTargets.forEach((el, i) => {
