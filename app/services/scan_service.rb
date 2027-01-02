@@ -35,6 +35,11 @@ class ScanService
   # scan: the Scan to count in, which can also stop it. It then ends without having seen
   # every file.
   def self.run(library_id: nil, scan: nil)
+    # Two small reads for each new file, so a remote library's would mostly be connecting
+    HttpConnections.keep { scan_libraries(library_id, scan) }
+  end
+
+  def self.scan_libraries(library_id, scan)
     libraries = library_id ? Library.where(id: library_id) : Library.all
     libraries.each do |library|
       scan_paths = ActiveSupport::Notifications.instrument("list_files.scan_service", library: library.name) do
@@ -54,6 +59,7 @@ class ScanService
       end
     end
   end
+  private_class_method :scan_libraries
 
   # The files that will have to be read. If there are none, every file takes about as long.
   def self.unknown_files(library, paths)

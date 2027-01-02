@@ -327,6 +327,7 @@ A `Scan` is a library's latest scan: how far it has got, and how it ended. `Libr
 - "About 20 min left" is `Scan::Pace`'s guess, from how long recent files took. It counts only the files that weren't known when the scan began, because the others take no time. It's hidden until a minute has been measured, and when a file has taken over a minute.
 - A local library's path is inside the app's folder: `/videos` and `/app/videos` are the same place in Docker. `LocalBackend#folder_problem` says why a folder can't be read, and `nothing_found_reason` why a scan of it found nothing.
 - A scan only adds. One can end early, so nothing may treat the files it didn't reach as missing. `CleanService` asks the storage about each file instead.
+- A scan keeps one connection open to each server (`HttpConnections.keep`), because connecting takes two round trips and each of its small reads only one. Requests to a library's server go through `HttpConnections.request`, which uses it.
 - Stopping leaves the picture jobs of the videos already found in the queue.
 - `rails metadata:scan` runs without a `Scan`, so it shows no progress. Ctrl-C stops it.
 

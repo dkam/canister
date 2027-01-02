@@ -93,8 +93,6 @@ class Library::HttpBackend < Library::Backend
 
   def read_range(relative_path, range)
     uri = build_uri(relative_path)
-    http = http_client(uri)
-
     request = Net::HTTP::Get.new(uri.request_uri)
     authorize(request)
 
@@ -104,7 +102,7 @@ class Library::HttpBackend < Library::Backend
       request["Range"] = "bytes=#{range}-#{range + 64 * 1024 - 1}"
     end
 
-    response = http.request(request)
+    response = send_request(uri, request)
     response.is_a?(Net::HTTPSuccess) ? response.body : nil
   rescue => e
     Rails.logger.error "HTTP read_range error: #{e.message}"
@@ -148,7 +146,7 @@ class Library::HttpBackend < Library::Backend
     uri = URI.parse(library.path)
     request = Net::HTTP::Head.new(uri.path.presence || "/")
     authorize(request)
-    http_client(uri).request(request)
+    send_request(uri, request)
     true
   rescue => e
     Rails.logger.warn "Library #{library.id} (#{library.path}) unreachable: #{e.class}: #{e.message}"
@@ -161,6 +159,12 @@ class Library::HttpBackend < Library::Backend
     request.basic_auth(library.username, library.password) if library.username.present?
   end
 
+  # For an answer that's read whole. It shares a connection if the caller is keeping one.
+  def send_request(uri, request)
+    HttpConnections.request(uri, request, open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT)
+  end
+
+  # A connection of its own, for streaming, which can be abandoned halfway
   def http_client(uri)
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = uri.scheme == "https"
@@ -171,12 +175,9 @@ class Library::HttpBackend < Library::Backend
 
   def head(relative_path)
     uri = build_uri(relative_path)
-    http = http_client(uri)
-
     request = Net::HTTP::Head.new(uri.request_uri)
     authorize(request)
-
-    http.request(request)
+    send_request(uri, request)
   end
 
   def build_uri(relative_path)
@@ -230,7 +231,7 @@ class Library::HttpBackend < Library::Backend
   def fetch_index(uri)
     request = Net::HTTP::Get.new(uri.request_uri)
     authorize(request)
-    response = http_client(uri).request(request)
+    response = send_request(uri, request)
     response.is_a?(Net::HTTPSuccess) ? response.body : nil
   rescue => e
     Rails.logger.warn "HTTP index fetch failed for #{uri}: #{e.class}: #{e.message}"
