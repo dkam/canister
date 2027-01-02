@@ -57,6 +57,7 @@ Rails.application.routes.draw do
   get "movies", to: "videos#index", defaults: {video_kind: "movie"}
   get "movies/matching", to: "movies/matching#index", as: :movies_matching
   get "tv/matching", to: "shows/matching#index", as: :shows_matching
+  get "tv/unfiled", to: "shows/unfiled#index", as: :shows_unfiled
   get "tv", to: "videos#index", defaults: {video_kind: "tv"}
   get "music-videos", to: "videos#index", defaults: {video_kind: "music_video"}, as: :music_videos
   get "clips", to: "videos#index", defaults: {video_kind: "clip"}

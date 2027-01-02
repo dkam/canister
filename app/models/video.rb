@@ -34,6 +34,8 @@ class Video < MediaItem
   # like it, or taken off again by somebody, who doesn't want it found again
   enum :movie_match, {found: "found", picked: "picked", unsure: "unsure", nothing: "nothing", removed: "removed"}, prefix: true
   NO_MOVIE = {movie_id: nil, movie_match: nil, movie_guesses: nil}.freeze
+  # TV that isn't in a show, because its file's name doesn't say which episode it is
+  scope :unfiled, -> { kind_tv.where(season_id: nil) }
   scope :needing_a_pick, -> { kind_movie.where(movie_match: %w[unsure nothing]) }
 
   # What it is, which VideoKind works out unless somebody chose it (kind_chosen)

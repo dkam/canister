@@ -23,6 +23,9 @@
         <div class="flex items-center justify-between mb-4">
           <p class="text-sm text-gray-500 dark:text-gray-400">
             <%= render "shared/grid_count", pagy: @pagy %>
+            <% if @unfiled.to_i.positive? %>
+              · <%= link_to "#{pluralize(@unfiled, "video")} not in a show", shows_unfiled_path, data: {turbo_frame: "_top"}, class: "text-indigo-600 dark:text-indigo-400 hover:underline" %>
+            <% end %>
           </p>
           <div class="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
             <button data-action="click->view-mode#grid"

@@ -9,6 +9,7 @@
   <%= render "videos/movies/file", video: @video %>
 
   <%= form_with url: video_episode_path(@video), method: :patch, class: "mt-5 space-y-4" do |f| %>
+    <%= hidden_field_tag :from, "unfiled", id: nil if params[:from] == "unfiled" %>
     <% if @problem %>
       <p role="alert" class="text-sm text-amber-700 dark:text-amber-300"><%= @problem %></p>
     <% end %>
