@@ -135,6 +135,10 @@ Rails.application.routes.draw do
     post :ask_visage, on: :member
     post :make_primary, on: :member
   end
+  resources :strangers, only: [:update, :destroy] do
+    post :combine, on: :collection
+    post :ask_visage, on: :member
+  end
   resources :face_groups, only: [:update, :destroy] do
     post :ask_visage, on: :member
   end

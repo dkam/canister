@@ -1,0 +1,7 @@
+<%# Locals: stranger, size. Some from every video, as they can look different in each. %>
+<% each_video = [6 / stranger.face_groups.size, 1].max %>
+<div class="flex flex-wrap gap-2">
+  <% stranger.face_groups.flat_map { |group| group.faces.first(each_video) }.each do |face| %>
+    <%= image_tag picture_path(face.crop), alt: "", loading: "lazy", class: "#{size} object-cover rounded" if face.crop.attached? %>
+  <% end %>
+</div>

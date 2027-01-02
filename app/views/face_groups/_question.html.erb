@@ -8,6 +8,11 @@
     </label>
     <%= render "face_groups/faces", group: group %>
   </div>
+  <% if group.elsewhere.any? %>
+    <p class="mb-3 text-sm text-gray-500 dark:text-gray-400 break-words">
+      Also in <%= safe_join(group.elsewhere.map { |other| link_to(other.video.full_title, video_path(other.video, anchor: dom_id(other)), class: "text-indigo-600 dark:text-indigo-400 hover:underline") }, ", ") %>
+    </p>
+  <% end %>
   <div class="flex flex-wrap items-start gap-3">
     <div class="flex-1 min-w-48">
       <%= render "faces/name_form", record: group, form_url: face_group_path(group), embedding: group.embedding, ask_url: ask_visage_face_group_path(group) %>

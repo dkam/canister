@@ -1,0 +1,29 @@
+<%# Locals: strangers, lookalikes (by stranger's id), more (whether there are older ones). %>
+<section data-controller="combine-faces">
+  <p class="mb-1 text-sm text-gray-500 dark:text-gray-400"><span id="strangers-count"><%= pluralize(Stranger.count, "person") %></span> to name, newest first</p>
+  <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">If someone is here more than once, tick each of them to combine them. You don’t need to know their name.</p>
+
+  <div data-endless-list="strangers" class="grid lg:grid-cols-2 gap-4 items-start">
+    <% strangers.each do |stranger| %>
+      <%= render "strangers/stranger", stranger: stranger, lookalikes: lookalikes[stranger.id] %>
+    <% end %>
+  </div>
+
+  <% if strangers.empty? %>
+    <div class="text-center py-16 text-gray-400">
+      <p class="text-lg">No one is waiting for a name.</p>
+      <p class="mt-2 text-sm">People show up here once a video has been looked through for who’s in it.</p>
+    </div>
+  <% end %>
+
+  <%= render "face_groups/combine_bar", url: combine_strangers_path %>
+
+  <% if more %>
+    <%# As in shared/_load_more, but it goes on from the last one shown. Page numbers would
+        skip people as others are named. %>
+    <div data-endless-target="more" class="mt-6 text-center">
+      <%= link_to "Show more", people_path(unnamed: true, after: strangers.last.id), data: {action: "endless#load:prevent"},
+            class: "inline-block px-4 py-3 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+    </div>
+  <% end %>
+</section>

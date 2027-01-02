@@ -115,7 +115,7 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
     answer = -> {
       @video.face_groups.each do |group|
         next group.destroy! if Faces::Similarity.between(group.embedding, embedding(2)) > 0.9
-        Faces::Namer.call(group.faces, person: Faces::Namer.person_from(name: "Annie"), video: Video.find(@video.id))
+        Faces::Namer.call(group.faces, person: Faces::Namer.person_from(name: "Annie"))
       end
     }
 
@@ -171,6 +171,16 @@ class Faces::CastCheckTest < ActiveSupport::TestCase
     assert_empty [found.id, missed.id] - @video.face_groups.ids
     assert_equal 3, @video.face_groups.count
     assert_equal [10, 4], [found, missed].map { |group| group.reload.appearances }
+  end
+
+  test "looking again keeps someone who was found in another video too" do
+    group = group_of(@video, 1)
+    Stranger.combine([group.stranger, group_of(Video.create!(path: "other.mp4"), 1).stranger])
+
+    check({0 => [2], 1 => [2]})
+
+    assert FaceGroup.exists?(group.id)
+    assert_equal 2, @video.face_groups.count
   end
 
   test "gives up early when nothing can be read" do

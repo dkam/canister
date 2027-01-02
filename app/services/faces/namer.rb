@@ -30,24 +30,26 @@ module Faces
       Person.create!(name: new_name.presence || name)
     end
 
-    def self.call(faces, person:, video:)
+    # The faces can be from several videos
+    def self.call(faces, person:)
       faces = faces.to_a
+      videos = Video.where(id: faces.map(&:video_id).uniq).to_a
       group_ids = faces.filter_map(&:face_group_id).uniq
 
       Face.transaction do
         faces.each { |face| face.update!(person: person, face_group: nil) }
         FaceGroup.where(id: group_ids).destroy_all
-        video.people << person unless video.person_ids.include?(person.id)
+        videos.each { |video| video.people << person unless video.person_ids.include?(person.id) }
       end
 
       add_image(person, faces)
-      drop_answered_groups(video, person)
+      videos.each { |video| drop_answered_groups(video, person) }
     end
 
     def self.add_image(person, faces)
       return if person.image.attached?
 
-      best = faces.select { |face| face.crop.attached? }.max_by { |face| face.score.to_f * face.width * face.height }
+      best = faces.select { |face| face.crop.attached? }.max_by(&:quality)
       person.picture_from(best) if best
     end
     private_class_method :add_image

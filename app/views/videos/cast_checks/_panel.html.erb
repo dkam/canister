@@ -5,7 +5,7 @@
   <p class="hidden group-has-[[data-question]~[data-question]]/cast:block mb-3 text-sm text-gray-500 dark:text-gray-400">If someone is here more than once, tick each of them to combine them. You don’t need to know their name.</p>
   <%# CastCheck adds to this while it runs %>
   <div id="cast-check-questions" class="space-y-3">
-    <%= render partial: "face_groups/question", collection: video.face_groups.most_seen_first.includes(faces: {crop_attachment: :blob}), as: :group %>
+    <%= render partial: "face_groups/question", collection: video.face_groups.most_seen_first.includes(faces: {crop_attachment: :blob}, stranger: {face_groups: :video}), as: :group %>
   </div>
   <%= render "face_groups/combine_bar", url: video_face_combination_path(video) %>
 </section>

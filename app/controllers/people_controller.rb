@@ -1,8 +1,12 @@
 class PeopleController < ApplicationController
   before_action :set_person, only: [:show, :edit, :update]
 
+  STRANGERS_SHOWN = 24
+
   # GET /people
   def index
+    return list_strangers if params[:unnamed] == "true"
+
     @people = Person.with_attached_image.order(:name)
     # By id, because Rails can't page a search that joins the aliases when the ids are binary
     @people = @people.where(id: Person.search_for(params[:q]).ids) if params[:q].present?
@@ -51,6 +55,16 @@ class PeopleController < ApplicationController
   end
 
   private
+
+  # Goes on after the last one shown, as the list gets shorter while someone answers
+  def list_strangers
+    strangers = Stranger.newest_first.with_faces
+    strangers = strangers.older_than(params[:after]) if params[:after].present?
+    strangers = strangers.limit(STRANGERS_SHOWN + 1).to_a
+    @more = strangers.size > STRANGERS_SHOWN
+    @strangers = strangers.first(STRANGERS_SHOWN)
+    @lookalikes = Faces::Lookalikes.call(@strangers)
+  end
 
   def set_person
     @person = Person.find(params[:id])

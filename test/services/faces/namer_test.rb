@@ -33,7 +33,7 @@ class Faces::NamerTest < ActiveSupport::TestCase
     group = group_of(@video, 1)
     annie = person_named("Annie")
 
-    Faces::Namer.call(group.faces, person: annie, video: @video)
+    Faces::Namer.call(group.faces, person: annie)
 
     assert_equal [annie], @video.reload.people
     assert_equal 2, annie.faces.count
@@ -43,7 +43,7 @@ class Faces::NamerTest < ActiveSupport::TestCase
 
   test "naming someone twice links them once and keeps their picture" do
     annie = person_named("Annie")
-    2.times { |i| Faces::Namer.call(group_of(@video, i + 1).faces, person: annie, video: @video) }
+    2.times { |i| Faces::Namer.call(group_of(@video, i + 1).faces, person: annie) }
 
     assert_equal [annie], @video.reload.people
     assert_equal 1, ActiveStorage::Attachment.where(record_type: "Person", record_id: annie.id).count
@@ -54,7 +54,7 @@ class Faces::NamerTest < ActiveSupport::TestCase
     same = group_of(@video, 1)
     other = group_of(@video, 2)
 
-    Faces::Namer.call(first.faces, person: person_named("Annie"), video: @video)
+    Faces::Namer.call(first.faces, person: person_named("Annie"))
 
     refute FaceGroup.exists?(same.id)
     assert FaceGroup.exists?(other.id)
