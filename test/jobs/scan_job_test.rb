@@ -56,6 +56,31 @@ class ScanJobTest < ActiveSupport::TestCase
     assert_equal ["finished", 5], scan.reload.values_at(:status, :done)
   end
 
+  test "only the files it doesn't know yet count towards the time left" do
+    paces = []
+    original = Scan::Pace.method(:new)
+    Scan::Pace.define_singleton_method(:new) { |left| original.call(left).tap { |pace| paces << [left, pace] } }
+
+    perform(@library.scan)
+    2.times { |n| File.binwrite(@dir.join("new#{n}.mp4"), "new#{n}" * 50) }
+    perform(@library.reload.scan)
+    perform(@library.reload.scan)
+
+    # With nothing new, they all count
+    assert_equal [5, 2, 7], paces.map(&:first)
+  ensure
+    Scan::Pace.singleton_class.remove_method(:new)
+  end
+
+  test "a scan that starts again forgets the time it had left" do
+    scan = @library.scan
+    scan.update!(status: "running", seconds_left: 600)
+    assert_equal 600, scan.time_left
+
+    scan.claim
+    assert_nil scan.time_left
+  end
+
   test "a scan stopped before it starts reads nothing" do
     scan = @library.scan
     @library.latest_scan.stop

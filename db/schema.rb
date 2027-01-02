@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
   create_table "active_storage_attachments", id: :uuid, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
@@ -371,6 +371,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_170000) do
     t.string "active_job_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "seconds_left"
     t.index ["library_id"], name: "index_scans_on_library_id", unique: true
   end
 

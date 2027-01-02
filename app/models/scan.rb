@@ -7,6 +7,9 @@
 class Scan < ApplicationRecord
   # How often the count is saved and shown
   SAVE_EVERY = 1.second
+  # A scan that has said nothing for this long is stuck on a file, so its time left is no
+  # longer shown. The stylesheet hides it on pages that are already open.
+  STALLED_AFTER = 1.minute
 
   belongs_to :library
 
@@ -45,7 +48,7 @@ class Scan < ApplicationRecord
   # For the job, which starts again from the top after a restart. False if there's
   # nothing to do because the scan was stopped.
   def claim
-    claimed = row.where.not(status: [:stopped, :finished]).update_all(status: :running, total: nil, done: 0, updated_at: Time.current)
+    claimed = row.where.not(status: [:stopped, :finished]).update_all(status: :running, total: nil, done: 0, seconds_left: nil, updated_at: Time.current)
     return false unless claimed == 1
 
     reload
@@ -53,14 +56,18 @@ class Scan < ApplicationRecord
     true
   end
 
-  def listed(total)
+  # slow: how many of the files will take time, because they aren't known yet
+  def listed(total, slow: total)
     self.total = total
+    @pace = Pace.new(slow)
     save_progress
   end
 
   # Asked before each file, with how many are done. False once it's been stopped.
-  def continue?(done)
+  # slow: whether the file about to start is one of those that take time
+  def continue?(done, slow: true)
     self.done = done
+    @pace&.next_file(measured: slow)
     # A job's queries are cached, and this answer changes in another process
     unless self.class.uncached { row.running.exists? }
       row.update_all(done: done)
@@ -85,6 +92,11 @@ class Scan < ApplicationRecord
     finish_as(:failed, from: :running, done: done)
   end
 
+  # Nil if there's no telling yet, or not any more
+  def time_left
+    seconds_left if running? && updated_at.after?(STALLED_AFTER.ago)
+  end
+
   def percent
     total.to_i.positive? ? (done * 100 / total) : 0
   end
@@ -107,8 +119,9 @@ class Scan < ApplicationRecord
   end
 
   def save_progress
-    @saved_at = Time.current
-    row.update_all(total: total, done: done, updated_at: @saved_at)
+    self.updated_at = @saved_at = Time.current
+    self.seconds_left = @pace&.seconds_left
+    row.update_all(total: total, done: done, seconds_left: seconds_left, updated_at: @saved_at)
     [library, "scans"].each do |stream|
       broadcast_replace_to stream, target: ActionView::RecordIdentifier.dom_id(self), partial: "scans/scan", locals: {scan: self}
     end

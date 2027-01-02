@@ -324,6 +324,7 @@ A `Share` is a link to one video (`/s/:token`) for people who can't sign in. Onl
 A `Scan` is a library's latest scan: how far it has got, and how it ended. `Library#scan` makes the row and queues its `ScanJob`. The library's page, the Libraries list and the Jobs page show "28 of 412" and a Stop button.
 
 - `Scan#continue?` is asked before each file, so Stop takes effect once the current file is done. A stopped scan's row is what keeps it stopped when its job runs again after a restart. An interrupted one starts again from the top, skipping what it has.
+- "About 20 min left" is `Scan::Pace`'s guess, from how long recent files took. It counts only the files that weren't known when the scan began, because the others take no time. It's hidden until a minute has been measured, and when a file has taken over a minute.
 - A local library's path is inside the app's folder: `/videos` and `/app/videos` are the same place in Docker. `LocalBackend#folder_problem` says why a folder can't be read, and `nothing_found_reason` why a scan of it found nothing.
 - A scan only adds. One can end early, so nothing may treat the files it didn't reach as missing. `CleanService` asks the storage about each file instead.
 - Stopping leaves the picture jobs of the videos already found in the queue.
