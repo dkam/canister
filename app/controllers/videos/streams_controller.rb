@@ -2,10 +2,11 @@ class Videos::StreamsController < ApplicationController
   include ActionController::Live
 
   before_action :set_video
+  before_action :set_audio
 
   # Progressive MP4 streaming — FFmpeg pipe, fragmented MP4, smart codec selection
   def stream_mp4
-    stream_config = @video.available_streams.find { |s| s[:kind] == :progressive && s[:mime_type] == "video/mp4" }
+    stream_config = @video.available_streams(audio: @audio).find { |s| s[:kind] == :progressive && s[:mime_type] == "video/mp4" }
 
     return head :not_found unless stream_config
 
@@ -62,11 +63,11 @@ class Videos::StreamsController < ApplicationController
 
   # HLS manifest — estimated uniform segments, process starts on first segment request
   def stream_hls
-    stream_config = @video.available_streams.find { |s| s[:kind] == :hls }
+    stream_config = @video.available_streams(audio: @audio).find { |s| s[:kind] == :hls }
     return head :not_found unless stream_config
 
     manifest = Hls::ManifestBuilder.resolve(@video, stream_config) do |segment_idx|
-      stream_hls_segment_video_url(@video, segment: segment_idx)
+      stream_hls_segment_video_url(@video, segment: segment_idx, audio: @audio&.fetch("index"))
     end
 
     render plain: manifest, content_type: "application/vnd.apple.mpegurl"
@@ -75,13 +76,13 @@ class Videos::StreamsController < ApplicationController
   # HLS segment — delegates to StreamManager for FFmpeg lifecycle
   def stream_hls_segment
     segment = params[:segment].to_i
-    config = @video.available_streams.find { |s| s[:kind] == :hls }
+    config = @video.available_streams(audio: @audio).find { |s| s[:kind] == :hls }
     return head :not_found unless config
 
     result = Hls::StreamManager.instance.request_segment(@video, segment, config)
     case result
     when :ok
-      file = Hls::StreamManager.instance.cache.hls_dir(@video.id).join("#{segment}.ts")
+      file = Hls::StreamManager.instance.segment_path(@video, segment, config)
       start_transfer&.sent(file.size)
       send_file file,
         disposition: "inline", type: "video/MP2T"
@@ -105,6 +106,14 @@ class Videos::StreamsController < ApplicationController
     @video = Video.find(params[:id])
   end
 
+  # Which audio track to play, by its number in the file
+  def set_audio
+    return if params[:audio].blank?
+
+    @audio = @video.audio_tracks.find { |track| track["index"].to_s == params[:audio] }
+    head :not_found unless @audio
+  end
+
   def start_transfer
     Transfer.start(video: @video, viewer: Transfer::Viewer.browser(Current.session, request), kind: :stream, via: :conversion)
   end
@@ -116,6 +125,8 @@ class Videos::StreamsController < ApplicationController
     cmd += Hls::FfmpegCommand.input_opts(input)
     cmd += ["-ss", start_time.to_s] if start_time > 0
     cmd += ["-i", input]
+
+    cmd += Hls::FfmpegCommand.audio_map(config[:audio_index])
 
     # Video codec — shared encoder selection (hardware-accelerated when available,
     # caps resolution, forces yuv420p). No forced keyframes: progressive MP4 isn't

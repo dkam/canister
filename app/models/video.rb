@@ -465,6 +465,12 @@ class Video < MediaItem
     Rails.logger.warn "Video #{id}: couldn't look for its tracks: #{e.class}"
   end
 
+  # The sound in the file, in any number of languages. Empty until its tracks are known.
+  def audio_tracks = tracks.to_a.select { |track| track["type"] == "audio" }
+
+  # The one that players start with
+  def default_audio_track = audio_tracks.find { |track| track["default"] } || audio_tracks.first
+
   # Records whether HLS can stream-copy this video's keyframes onto the segment
   # grid, or whether it must be re-encoded with forced keyframes. Only h264 can
   # ever be copied; everything else is transcoded for HLS regardless.
@@ -508,8 +514,7 @@ class Video < MediaItem
   end
 
   def delete_converted_files
-    hls_dir = Rails.root.join("tmp", "hls", id.to_s)
-    FileUtils.rm_rf(hls_dir) if hls_dir.exist?
+    FileUtils.rm_rf(Hls::SegmentCache.dirs_of(id))
     DownloadConversion.delete_for(self)
   end
 end

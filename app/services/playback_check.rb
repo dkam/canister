@@ -30,7 +30,9 @@ class PlaybackCheck
 
   # The end of FFmpeg's log from the last time the video was converted while it played
   def conversion_log
-    log = Hls::StreamManager.instance.cache.hls_dir(@video.id).join("ffmpeg.log")
+    log = Hls::SegmentCache.dirs_of(@video.id).map { |dir| dir.join("ffmpeg.log") }.select(&:exist?).max_by(&:mtime)
+    return unless log
+
     {at: log.mtime, lines: log.readlines.last(LOG_LINES).join} if log.size?
   rescue SystemCallError
     nil

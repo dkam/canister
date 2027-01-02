@@ -37,8 +37,7 @@ class DownloadConversion
 
     # The audio track with this number, or else the one that players start with
     def audio(video, index = nil)
-      tracks = video.tracks.to_a.select { |track| track["type"] == "audio" }
-      tracks.find { |track| track["index"] == index } || tracks.find { |track| track["default"] } || tracks.first
+      video.audio_tracks.find { |track| track["index"] == index } || video.default_audio_track
     end
 
     # The picture's own length. The file's can be seconds more, because newer versions of

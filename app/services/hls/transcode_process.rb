@@ -13,10 +13,8 @@ module Hls
       @stream = nil
     end
 
-    def start(video, config, from_segment, cache)
+    def start(video, config, from_segment, output_dir)
       stop if @stream&.pid
-
-      output_dir = cache.ensure_dir(video.id)
 
       # Clean old segments and manifests when restarting
       cleanup_segments(output_dir) if from_segment > 0

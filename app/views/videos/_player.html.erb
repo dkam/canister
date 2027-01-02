@@ -14,6 +14,9 @@
      data-frame-faces-url-value="<%= video_frame_faces_path(video) %>"
      data-frame-picture-url-value="<%= marker ? marker_picture_path(marker) : video_picture_path(video) %>"
      data-player-streams-value="<%= streams.to_json %>"
+     data-player-audio-choices-value="<%= audio_choices(video).to_json %>"
+     data-player-audio-scope-value="<%= video.season&.show_id || video.id %>"
+     <%= tag.attributes(data: {player_audio_url_value: video_audio_tracks_path(video)}) if video.tracks.nil? && streams.any? %>
      data-player-poster-value="<%= marker ? marker_still_path(marker) : video_still_path(video) %>"
      data-player-vtt-value="<%= chapter_vtt_video_path(video) %>"
      data-player-problem-url-value="<%= video_playback_problem_path(video) %>"

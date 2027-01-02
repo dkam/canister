@@ -49,6 +49,11 @@
     <div>
       <dt class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Audio</dt>
       <dd class="font-medium text-gray-900 dark:text-gray-100 text-xs"><%= video.audio_codec %></dd>
+      <% if video.audio_tracks.many? %>
+        <% video.audio_tracks.each_with_index do |track, i| %>
+          <dd class="text-xs text-gray-600 dark:text-gray-300"><%= audio_label(track, i + 1) %></dd>
+        <% end %>
+      <% end %>
     </div>
   <% end %>
 </dl>

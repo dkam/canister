@@ -23,6 +23,9 @@ export default class extends Controller {
     previousUrl: String,
     title: String,
     markers: { type: Array, default: [] },
+    audioChoices: { type: Array, default: [] }, // the audio tracks, if there are several
+    audioScope: String, // the show or video that a choice of audio is remembered for
+    audioUrl: String, // where to ask for them, if they aren't known yet
     loopMarkers: Boolean, // the "Loop markers by default" setting
   }
 
@@ -73,6 +76,8 @@ export default class extends Controller {
   // depending on whether the current video has a playable stream. Called on
   // connect and whenever the streams value changes (Turbo navigation).
   _render() {
+    this._audioTracks = this.audioChoicesValue
+    this._audio = this._rememberedAudio()
     this._streams = this._playableStreams(this.element.querySelector("video"))
     const first = this._streams[0]
 
@@ -178,6 +183,9 @@ export default class extends Controller {
 
     // Overlay visibility
     this._setupOverlay()
+
+    this._addAudioMenu()
+    if (this.audioUrlValue) this._learnAudio()
 
     // Markers drawn on the seek bar
     this._addTimelineMarkers()
@@ -684,6 +692,92 @@ export default class extends Controller {
     localStorage.setItem("canister-muted", this.player.muted())
   }
 
+  // --- Audio tracks ---
+
+  // What was picked for this show last time, or else the file's own default. Each
+  // episode is another file, so it goes by the name and then by the language.
+  _rememberedAudio() {
+    const choices = this._audioTracks
+    let picked
+    try { picked = JSON.parse(localStorage.getItem(`canister-audio-${this.audioScopeValue}`)) } catch {}
+    return (picked && (choices.find((c) => c.label === picked.label) || choices.find((c) => c.language && c.language === picked.language))) ||
+      choices.find((c) => c.default)
+  }
+
+  _addAudioMenu() {
+    const choices = this._audioTracks
+    const { controlBar } = this.player
+    controlBar.removeChild("audioTrackButton") // Safari's own, for the original file only
+    if (this._audioButton) controlBar.removeChild(this._audioButton)
+    this._audioButton = null
+    if (!choices.length) return
+
+    const MenuButton = window.videojs.getComponent("MenuButton")
+    const MenuItem = window.videojs.getComponent("MenuItem")
+    const controller = this
+    class AudioButton extends MenuButton {
+      buildCSSClass() { return `vjs-audio-button ${super.buildCSSClass()}` }
+      buildWrapperCSSClass() { return `vjs-audio-button ${super.buildWrapperCSSClass()}` }
+
+      createItems() {
+        return choices.map((choice) => {
+          const item = new MenuItem(this.player(), { label: choice.label, selectable: true, selected: choice === controller._audio })
+          item.on(["click", "tap"], () => {
+            this.items.forEach((other) => other.selected(other === item))
+            controller._pickAudio(choice)
+          })
+          return item
+        })
+      }
+    }
+    this._audioButton = new AudioButton(this.player)
+    this._audioButton.controlText("Audio")
+    const fullscreen = controlBar.children().indexOf(controlBar.getChild("fullscreenToggle"))
+    controlBar.addChild(this._audioButton, {}, fullscreen < 0 ? undefined : fullscreen)
+  }
+
+  // Each track has streams of its own, so changing it means a new source at the same place
+  _pickAudio(choice) {
+    localStorage.setItem(`canister-audio-${this.audioScopeValue}`, JSON.stringify({ label: choice.label, language: choice.language }))
+    if (choice !== this._audio) this._switchAudio(choice)
+  }
+
+  _switchAudio(choice) {
+    const before = this._streams[this._sourceIndex]
+    const time = this._time() || (this.hasStartValue ? this.startValue : this.resumeValue)
+    const wasPlaying = !this.player.paused()
+
+    this._audio = choice
+    this._streams = this._playableStreams(this.player.el().querySelector("video"))
+    // One that failed before would fail again
+    this._sourceIndex = Math.max(0, this._streams.findIndex((s) => s.seek_mode === before?.seek_mode))
+    const source = this._streams[this._sourceIndex]
+    if (!source) return
+
+    clearTimeout(this._stallTimeout)
+    this._stallSource = source
+    this._stallAttempts = 0
+    this.player.error(null)
+    this.player.off("seeking")
+    this.player.src([{ src: source.url, type: source.mime_type }])
+    this._attachSeekHandler(source)
+    if (time > 0) this.player.one("loadedmetadata", () => this.player.currentTime(time))
+    if (wasPlaying) this.player.play()
+  }
+
+  async _learnAudio() {
+    const player = this.player
+    const choices = await fetch(this.audioUrlValue).then((r) => r.ok ? r.json() : []).catch(() => [])
+    if (this.player !== player || !choices.length) return
+
+    this._audioTracks = choices
+    const remembered = this._rememberedAudio()
+    // What's playing is the default already, unless the browser can't play that from the file
+    if (remembered.default && remembered.streams.length === this.streamsValue.length) this._audio = remembered
+    else this._switchAudio(remembered)
+    this._addAudioMenu()
+  }
+
   // --- Queue-based Next/Prev Navigation ---
 
   _loadQueue() {
@@ -955,7 +1049,7 @@ export default class extends Controller {
   // a browser missing just one decoder may raise no error, and play the file
   // silently or with a black picture instead.
   _playableStreams(videoEl) {
-    return this.streamsValue.filter(s => !s.play_type || videoEl.canPlayType(s.play_type) !== "")
+    return (this._audio?.streams || this.streamsValue).filter(s => !s.play_type || videoEl.canPlayType(s.play_type) !== "")
   }
 
   // Catches a browser that claimed support but then decoded only the audio

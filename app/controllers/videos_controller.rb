@@ -32,6 +32,7 @@ class VideosController < ApplicationController
   # GET /videos/:id
   def show
     JobQueue.hurry(@video)
+    @video.learn_tracks if @video.local?
     render :film if @video.known_movie
   end
 

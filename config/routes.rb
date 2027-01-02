@@ -75,6 +75,7 @@ Rails.application.routes.draw do
       get "vtt/sprite", to: "videos#sprite_vtt", as: :sprite_vtt
       get :sprite
     end
+    resource :audio_tracks, only: :show, controller: "videos/audio_tracks"
     resource :frame_faces, only: :create, controller: "videos/frame_faces"
     resource :picture, only: [:create, :destroy], controller: "videos/pictures"
     resource :kind, only: :update, controller: "videos/kinds"
