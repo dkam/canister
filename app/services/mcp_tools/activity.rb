@@ -16,7 +16,7 @@ class McpTools::Activity < McpTools::Base
     {
       kind: transfer.kind, state: transfer.state, video: {id: transfer.video_id, title: transfer.video.full_title},
       user: transfer.user&.label || "someone with a shared link", device: transfer.client,
-      from: {"file" => "the file", "conversion" => "converted as it plays", "bucket" => "straight from the bucket, so nothing is measured"}[transfer.via],
+      from: {"file" => "the file", "conversion" => "converted as it is sent", "bucket" => "straight from the bucket, so nothing is measured"}[transfer.via],
       playing_at_seconds: transfer.watch&.position&.round, duration_seconds: (transfer.video.duration.to_f.round if transfer.watch),
       file_bytes: transfer.size, sent_up_to_byte: transfer.position, percent_sent: transfer.percent,
       total_bytes_sent: (transfer.bytes_sent unless transfer.via_bucket?),

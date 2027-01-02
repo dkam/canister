@@ -50,6 +50,14 @@ class Settings::ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["456789", :finished], [response.body, phone.reload.state]
   end
 
+  test "a smaller copy has no size until it's made" do
+    device = @user.devices.create!(name: "Phone", app: "Streamyfin")
+    transfer = Transfer.start(video: @video, viewer: Transfer::Viewer.device(device), kind: :download, from: 0, via: :conversion)
+    transfer.sent(2048, position: 2048)
+    get settings_activity_path
+    assert_equal "Downloading · 2.0 KB so far, converting to a smaller copy", lines.last
+  end
+
   test "a visitor with a shared link has no name, and their address isn't kept" do
     share = Share.create!(video: @video, expires_at: 1.day.from_now)
     share.update!(state: :ready)

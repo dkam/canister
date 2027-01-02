@@ -34,6 +34,7 @@ module ActivityHelper
   end
 
   def sent_so_far(transfer)
+    return "#{format_filesize(transfer.position)} so far, converting to a smaller copy" if transfer.via_conversion? && transfer.position
     "#{format_filesize(transfer.position)} of #{format_filesize(transfer.size)} (#{transfer.percent}%)" if transfer.percent
   end
 

@@ -159,9 +159,11 @@ Canister answers apps made for Jellyfin. It has been built for two free ones: [S
 
 This works with single sign-on, because you approve the app from a browser that's signed in to Canister. The app never asks for a password, and stays connected until you remove it under **Settings > Devices**.
 
-Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, so nothing is converted, and each one holds a web thread while it plays.
+Your place in a video is shared with the website. TV shows appear with their seasons, and the next episode to watch. Tags appear as genres, and markers as chapters. Images don't appear yet. Apps play the original files, whatever quality you choose for playing, and each one holds a web thread while it plays.
 
-A download is the original file as well, whichever quality the app offers, and holds a web thread until it's done. One that's cut off carries on where it stopped. What you watch offline is saved to Canister when the app can reach it again. Videos in a Jellyfin library that doesn't allow downloads can only be streamed.
+A download at the highest quality is the original file. Choose a lower one, and Canister converts the video to a smaller H.264 MP4 while the phone downloads it, wherever the video is stored. HDR becomes ordinary colours, sound becomes stereo in the language you picked, and subtitles come along unless they're pictures (PGS or VobSub). A download can't be faster than the conversion, which takes most of the processor while it runs, and 4K takes longest. The smaller copy stays in `TRANSCODE_PATH/downloads` for a week after its last download.
+
+Each download holds a web thread until it's done. An original that's cut off carries on where it stopped. One that's still being converted starts again from the beginning, and gets what was already made at full speed. What you watch offline is saved to Canister when the app can reach it again. Videos in a Jellyfin library that doesn't allow downloads can only be streamed.
 
 Canister isn't affiliated with Jellyfin.
 
@@ -197,6 +199,7 @@ To have something to show, Canister keeps the last 500 different errors in its d
 |---|---|---|
 | `VIDEO_PATH` | `/videos` | Default library path (used by `db:seed`) |
 | `TRANSCODE_PATH` | `./transcodes` | Directory for transcoded video files |
+| `CANISTER_DOWNLOADS_MAX_SIZE_GB` | `20` | How much space smaller copies for apps can take up |
 | `STASH_PATH` | `./metadata` | Metadata directory (screenshots, VTT, JSON exports) |
 | `RAILS_ENV` | `development` | Set to `production` for Docker/deployment |
 | `RAILS_LOG_TO_STDOUT` | — | Enable for Docker (logs go to stdout instead of files) |

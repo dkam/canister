@@ -14,9 +14,14 @@
         <%= render "shared/filter_sections", f: f, frame: "videos", url: page, sorts: nil %>
       </div>
     </details>
-    <% if @unmatched.to_i.positive? %>
-      <%= link_to "#{@unmatched} #{@unmatched == 1 ? "needs" : "need"} matching", @kind == "tv" ? shows_matching_path : movies_matching_path, class: "ml-auto py-2 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
-    <% end %>
+    <div class="ml-auto flex flex-wrap gap-x-4">
+      <% if @unmatched.to_i.positive? %>
+        <%= link_to "#{@unmatched} #{@unmatched == 1 ? "needs" : "need"} matching", @kind == "tv" ? shows_matching_path : movies_matching_path, class: "py-2 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+      <% end %>
+      <% if @unfiled.to_i.positive? %>
+        <%= link_to "#{pluralize(@unfiled, "video")} not in a show", shows_unfiled_path, class: "py-2 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline" %>
+      <% end %>
+    </div>
   <% end %>
 
   <turbo-frame id="videos" data-turbo-action="advance" data-controller="queue endless">

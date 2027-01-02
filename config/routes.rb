@@ -57,6 +57,7 @@ Rails.application.routes.draw do
   get "movies", to: "videos#index", defaults: {video_kind: "movie"}
   get "movies/matching", to: "movies/matching#index", as: :movies_matching
   get "tv/matching", to: "shows/matching#index", as: :shows_matching
+  get "tv/unfiled", to: "shows/unfiled#index", as: :shows_unfiled
   get "tv", to: "videos#index", defaults: {video_kind: "tv"}
   get "music-videos", to: "videos#index", defaults: {video_kind: "music_video"}, as: :music_videos
   get "clips", to: "videos#index", defaults: {video_kind: "clip"}
@@ -188,6 +189,7 @@ Rails.application.routes.draw do
     match "Items/:id/PlaybackInfo", to: "playback#info", via: [:get, :post]
     get "Items/:id/Download", to: "playback#download"
     get "Videos/:id/stream", to: "playback#stream"
+    get "Videos/:id/converted.mp4", to: "playback#converted"
 
     post "Sessions/Playing", to: "watches#started"
     post "Sessions/Playing/Progress", to: "watches#update"

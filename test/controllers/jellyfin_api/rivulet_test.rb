@@ -179,6 +179,26 @@ class JellyfinApi::RivuletTest < ActionDispatch::IntegrationTest
     assert_equal "tvshows", type.call
   end
 
+  test "a few films among the shows don't turn a library into folders" do
+    type = -> { api(:get, "UserViews")["Items"].sole["CollectionType"] }
+    show_with({1 => 3})
+    assert_nil type.call, "it's called Films, but is mostly episodes"
+    @library.update!(name: "TV Shows (Den)")
+    assert_equal "tvshows", type.call
+    assert_equal ["Lost"], grid("Series")
+    assert_equal ["Alien"], titles(searchTerm: "alien", recursive: true, includeItemTypes: "Movie,Series,Episode")
+
+    @library.update!(name: "Den")
+    assert_nil type.call, "nothing says what it's for"
+    @library.update!(default_video_kind: "tv")
+    assert_equal "tvshows", type.call
+
+    @library.update!(default_video_kind: "movie")
+    %w[Brazil Casablanca Dune].each { |title| film(title) }
+    assert_equal "movies", type.call
+    assert_equal ["Lost"], titles(searchTerm: "lost", recursive: true, includeItemTypes: "Movie,Series,Episode")
+  end
+
   test "a show has seasons, and those have episodes" do
     show = show_with({0 => 1, 1 => 2, 2 => 1}, date: "2004-09-22", rating: 90, details: "A plane crashes.", tvdb_id: "73739")
     show.add_tag("Drama")

@@ -24,7 +24,7 @@ class Videos::EpisodesController < ApplicationController
       @video.choose_episode(show, *numbers)
     end
     @video.look_up_show
-    redirect_to @video, status: :see_other
+    redirect_to (params[:from] == "unfiled") ? shows_unfiled_path : @video, status: :see_other
   end
 
   # DELETE /videos/:video_id/episode

@@ -25,6 +25,7 @@ class VideosController < ApplicationController
     @tags = Tag.order(:name)
     prepare_posters if @posters
     @unmatched = {"movie" => Video, "tv" => Show}[@kind]&.needing_a_pick&.count if Setting.current.tmdb
+    @unfiled = Video.unfiled.count if @kind == "tv"
     render "videos/posters" if @posters
   end
 

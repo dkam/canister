@@ -25,7 +25,7 @@ class Video < MediaItem
   belongs_to :season, optional: true
   after_destroy -> { season&.remove_if_empty }
 
-  before_destroy :cleanup_hls_cache
+  before_destroy :delete_converted_files
 
   # What TMDB says about it, if it's a film
   belongs_to :movie, optional: true
@@ -34,6 +34,8 @@ class Video < MediaItem
   # like it, or taken off again by somebody, who doesn't want it found again
   enum :movie_match, {found: "found", picked: "picked", unsure: "unsure", nothing: "nothing", removed: "removed"}, prefix: true
   NO_MOVIE = {movie_id: nil, movie_match: nil, movie_guesses: nil}.freeze
+  # TV that isn't in a show, because its file's name doesn't say which episode it is
+  scope :unfiled, -> { kind_tv.where(season_id: nil) }
   scope :needing_a_pick, -> { kind_movie.where(movie_match: %w[unsure nothing]) }
 
   # What it is, which VideoKind works out unless somebody chose it (kind_chosen)
@@ -505,8 +507,9 @@ class Video < MediaItem
       .order(Arel.sql("media_items.height DESC, media_items.id"))
   end
 
-  def cleanup_hls_cache
+  def delete_converted_files
     hls_dir = Rails.root.join("tmp", "hls", id.to_s)
     FileUtils.rm_rf(hls_dir) if hls_dir.exist?
+    DownloadConversion.delete_for(self)
   end
 end
