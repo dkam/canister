@@ -71,59 +71,36 @@ Images for `linux/amd64` and `linux/arm64` are published to `ghcr.io/dkam/canist
 | `v1.2.3` | that release |
 | `latest` | the newest release |
 
-To use one, replace the `build:` section in the compose file with `image: ghcr.io/dkam/canister:latest`. To build your own:
+The `compose.yml` in this repository runs the newest release. It's all you need, so there's no need to clone the rest:
 
 ```bash
-docker compose up
+mkdir canister && cd canister
+curl -O https://raw.githubusercontent.com/dkam/canister/main/compose.yml
+docker compose up -d
+docker compose logs web   # shows the setup code
 ```
 
-The databases are created, or migrated, each time the web server starts. If you don't set `SECRET_KEY_BASE` or `RAILS_MASTER_KEY`, a key is made on the first run and kept in `storage/`.
+Open [http://localhost:5002](http://localhost:5002) and enter the setup code (see [Signing In](#signing-in)). Put videos in `videos/`, or point `VIDEOS_DIR` at the ones you have, and scan the library under **Settings > Libraries**.
 
-The default `compose.yml` runs two containers from the same image, the web server and the worker that does scans, thumbnails, previews and transcodes:
+It runs two containers from the same image: the web server, and the worker that does scans, thumbnails, previews and transcodes. To change a setting, put it in a file named `.env` beside `compose.yml` ([`.env.example`](.env.example) lists them all), and run `docker compose up -d` again:
 
-```yaml
-x-app: &app
-  build:
-    context: .
-    args:
-      GIT_SHA: ${GIT_SHA:-unknown}   # shown in Settings
-  volumes:
-    - /videos:/app/videos          # your video library (the app looks for /videos under /app)
-    - /transcodes:/transcodes      # transcoded files
-    - /storage:/app/storage        # SQLite databases, ActiveStorage and metadata
-  environment:
-    - RAILS_ENV=production
-    - RAILS_LOG_TO_STDOUT=true
-    - DEFAULT_LIBRARY_PATH=/videos
-    - TRANSCODE_PATH=/transcodes
-    - STASH_PATH=/app/storage/metadata
-    - SECRET_KEY_BASE              # passed through if set in the shell or .env
-    - RAILS_MASTER_KEY
-    # - SENTRY_DSN=https://public_key@splat.example.com/canister   # report errors to Splat
+| Setting | Default | What it is |
+|---|---|---|
+| `VIDEOS_DIR` | `./videos` | Your media, which Canister sees as `/videos` |
+| `STORAGE_DIR` | `./storage` | SQLite databases, pictures and metadata |
+| `TRANSCODES_DIR` | `./transcodes` | Converted videos, which can be made again |
+| `CANISTER_PORT` | `5002` | The port to open in a browser |
+| `CANISTER_TAG` | `latest` | Which image to run, such as `v0.5.0` |
 
-services:
-  web:
-    <<: *app
-    ports:
-      - "5002:3000"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+Back up `STORAGE_DIR`. It also holds the videos you make from markers (in `clips`, unless you choose another library for them), and losing it means re-scanning your library.
 
-  jobs:
-    <<: *app
-    command: bin/jobs
-    depends_on:
-      web:
-        condition: service_healthy
+To update, run `docker compose pull` and then `docker compose up -d`. The databases are created, or migrated, each time the web server starts. If you don't set `SECRET_KEY_BASE` or `RAILS_MASTER_KEY`, a key is made on the first run and kept in `STORAGE_DIR`.
+
+To build the image from a clone of this repository instead:
+
+```bash
+GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
 ```
-
-Adjust the left side of each volume mount to match your host paths. The `storage/` volume is important — it holds the SQLite databases, and the videos you make from markers (in `storage/clips`, unless you choose another library for them). Losing it means re-scanning your library.
-
-A `.env.example` is provided as a reference for available environment variables.
 
 ## Signing In
 
@@ -213,7 +190,7 @@ To have something to show, Canister keeps the last 500 different errors in its d
 
 ### Error Reporting
 
-Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set it as `SENTRY_DSN` for both the web server and the worker. In `compose.yml`, uncomment the line for it. Without it, nothing is sent.
+Canister can report its errors to [Splat](https://github.com/dkam/splat), or to anything else that accepts Sentry's protocol. Create a project there, copy its DSN and set it as `SENTRY_DSN` for both the web server and the worker. With `compose.yml`, put it in `.env`. Without it, nothing is sent.
 
 Reports cover failed requests and jobs, files that a scan couldn't read, and videos that wouldn't play. They can contain file names and library addresses, but not cookies, form contents, passwords in addresses or S3 signatures.
 
