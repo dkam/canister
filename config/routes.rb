@@ -200,7 +200,11 @@ Rails.application.routes.draw do
     post "UserItems/:id/UserData", to: "watches#user_data"
   end
 
-  resources :studios, only: [:index, :show]
+  resources :studios, only: [:index, :show, :create] do
+    collection do
+      get :search
+    end
+  end
 
   # Before the libraries, because it's under the same address
   resources :jellyfin_servers, path: "libraries/jellyfin", only: [:new, :create, :show, :update, :destroy] do

@@ -21,9 +21,11 @@
              class="w-full text-xl font-bold bg-transparent border border-indigo-400 rounded px-1 py-0.5 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
              hidden>
     </div>
-    <% if item.try(:studio).present? %>
-      <%= link_to item.studio.name, studio_path(item.studio),
-            class: "text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium" %>
+    <% studio_class = "text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium" %>
+    <% if item.is_a?(Video) %>
+      <%= render "videos/studio_link", video: item, link_class: studio_class %>
+    <% elsif item.try(:studio) %>
+      <%= link_to item.studio.name, studio_path(item.studio), class: studio_class %>
     <% end %>
   </div>
   <%= render "shared/star_rating", item: item %>

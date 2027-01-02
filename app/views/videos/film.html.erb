@@ -32,6 +32,7 @@
         <% if movie.directors.any? %>
           <p class="mt-1 text-sm text-gray-300">Directed by <%= movie.directors.to_sentence %></p>
         <% end %>
+        <%= render "videos/studio_link", video: video, link_class: "mt-1 inline-block text-sm text-gray-300 hover:underline" %>
         <div class="mt-4" data-controller="inline-edit" data-inline-edit-url-value="<%= video_path(video) %>" data-inline-edit-field-value="details">
           <p data-inline-edit-target="display" data-action="click->inline-edit#edit" data-placeholder="Click to add details…" class="cursor-pointer leading-relaxed"><%= video.film_details || "Click to add details…" %></p>
           <textarea hidden rows="6" aria-label="Details" data-inline-edit-target="input" data-action="blur->inline-edit#save keydown->inline-edit#keydown"
@@ -71,6 +72,7 @@
       <div class="min-w-0">
         <%= render "video_markers/panel", video: video %>
         <%= render "shared/item_tags", item: video %>
+        <%= render "videos/studio_picker", video: video %>
       </div>
 
       <section class="min-w-0">

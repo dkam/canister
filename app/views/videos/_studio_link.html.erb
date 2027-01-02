@@ -1,0 +1,7 @@
+<%# locals: (video:, link_class:) %>
+<%# Loaded again by the studio picker when the studio changes %>
+<turbo-frame id="studio-link" target="_top">
+  <% if video.studio %>
+    <%= link_to video.studio.name, studio_path(video.studio), class: link_class %>
+  <% end %>
+</turbo-frame>

@@ -41,7 +41,7 @@ class VideosController < ApplicationController
     person_ids = params[:video].delete(:person_ids) if params[:video]&.key?(:person_ids)
     tag_ids = params[:video].delete(:tag_ids) if params[:video]&.key?(:tag_ids)
 
-    scalar_params = params[:video]&.keys&.intersect?(%w[title details date rating])
+    scalar_params = params[:video]&.keys&.intersect?(%w[title details date rating studio_id])
     updated = scalar_params ? @video.update(video_update_params) : true
 
     if updated
@@ -122,7 +122,7 @@ class VideosController < ApplicationController
   end
 
   def video_update_params
-    params.require(:video).permit(:title, :details, :date, :rating)
+    params.require(:video).permit(:title, :details, :date, :rating, :studio_id)
   end
 
   # Videos leaves out clips, unless they're what was asked for
